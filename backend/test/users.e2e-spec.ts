@@ -13,6 +13,8 @@ const stored = async (id: string) => (await db.select().from(users).where(eq(use
 const newUser = {
   firstName: 'Grace',
   lastName: 'Hopper',
+  title: 'Dispatcher',
+  location: 'Corporate office',
   email: 'grace@larkspur.test',
   password: 'compiler-queen',
   roles: ['Dispatcher'],
@@ -136,6 +138,19 @@ describe('POST /users', () => {
     expect(await verifyPassword('compiler-queen', (await stored(res.body.id)).passwordHash)).toBe(true);
   });
 
+  it.each([
+    ['title', undefined],
+    ['title', ''],
+    ['location', undefined],
+    ['location', ''],
+  ])('given the %s %j, responds 400 and creates no user', async (field, value) => {
+    const { header } = await signedInManager();
+
+    await api().post('/users').set(header).send({ ...newUser, [field]: value }).expect(400);
+
+    expect(await db.select().from(users)).toHaveLength(1);
+  });
+
   it('given a duplicate email, responds 409', async () => {
     const { header } = await signedInManager();
     await api().post('/users').set(header).send(newUser).expect(201);
@@ -197,6 +212,27 @@ describe('PATCH /users/:id', () => {
     const res = await api().patch(`/users/${user.id}`).set(header).send({ firstName: 'Renamed' }).expect(200);
 
     expect(res.body.firstName).toBe('Renamed');
+  });
+
+  it.each([
+    ['title', 'Shift lead'],
+    ['location', 'Remote'],
+  ] as const)('updates the %s', async (field, value) => {
+    const { header } = await signedInManager();
+    const user = await createUser();
+
+    const res = await api().patch(`/users/${user.id}`).set(header).send({ [field]: value }).expect(200);
+
+    expect(res.body[field]).toBe(value);
+  });
+
+  it.each(['title', 'location'] as const)('given a blank %s, responds 400 and keeps the old one', async (field) => {
+    const { header } = await signedInManager();
+    const user = await createUser();
+
+    await api().patch(`/users/${user.id}`).set(header).send({ [field]: '' }).expect(400);
+
+    expect((await stored(user.id))[field]).toBe(user[field]);
   });
 
   it('given a password in the body, rejects it (use the password endpoint)', async () => {

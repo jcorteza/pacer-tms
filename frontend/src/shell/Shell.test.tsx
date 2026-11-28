@@ -36,7 +36,17 @@ describe('app shell', () => {
   it('lists the sections in order, with no Home page', () => {
     renderApp('/', { session: operationsManagerSession })
 
-    expectLinks(['Shipments', 'Configuration', 'Account settings'])
+    expectLinks(['Shipments', 'Team', 'Configuration', 'Account settings'])
+  })
+
+  it.each([
+    ['Operations Management', operationsManagerSession, ['Shipments', 'Team', 'Configuration', 'Account settings']],
+    ['Warehouse Management', warehouseManagerSession, ['Shipments', 'Team', 'Configuration', 'Account settings']],
+    ['Accounting Management', accountingManagerSession, ['Shipments', 'Configuration', 'Account settings']],
+  ])('given %s, lists the sections that role may open', (_role: string, roleSession: Session, links: string[]) => {
+    renderApp('/', { session: roleSession })
+
+    expectLinks(links)
   })
 
   it.each([
