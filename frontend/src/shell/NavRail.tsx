@@ -1,0 +1,34 @@
+import { NavLink } from 'react-router'
+import { Icon } from '../components/Icon.tsx'
+import type { NavItem } from '../nav.ts'
+import { useNavExpanded } from './useNavExpanded.ts'
+
+/**
+ * The primary navigation. Collapsed it shows icons only; expanded it adds each page name.
+ * Every link keeps its name either way, so a collapsed rail (and the narrow-screen strip) stays usable.
+ */
+export function NavRail({ items }: { items: NavItem[] }) {
+  const [expanded, toggle] = useNavExpanded()
+
+  return (
+    <nav className={expanded ? 'rail rail-expanded' : 'rail'} aria-label="Primary">
+      <button
+        className="rail-toggle"
+        type="button"
+        aria-expanded={expanded}
+        aria-label={expanded ? 'Collapse navigation' : 'Expand navigation'}
+        onClick={toggle}
+      >
+        <Icon name={expanded ? 'collapse' : 'expand'} />
+        {expanded && <span>Collapse</span>}
+      </button>
+      <div className="rail-sep" role="presentation" />
+      {items.map(({ path, label, icon }) => (
+        <NavLink key={path} to={path} className="nav-item" aria-label={label} title={expanded ? undefined : label}>
+          <Icon name={icon} />
+          {expanded && <span className="nav-label">{label}</span>}
+        </NavLink>
+      ))}
+    </nav>
+  )
+}
