@@ -39,6 +39,8 @@ export class SessionsService {
         .values({
           firstName: 'Demo',
           lastName: 'User',
+          title: 'Demo user',
+          location: 'Corporate office',
           email: `demo-${randomUUID()}@larkspurfreight.test`,
           passwordHash,
           roles: [...ROLES],

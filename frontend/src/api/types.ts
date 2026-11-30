@@ -42,3 +42,14 @@ export type ItemLocation = {
   itemId: number | null
   description: string | null
 }
+
+export type Reportee = {
+  id: string
+  firstName: string
+  lastName: string
+  title: string
+  email: string
+  phone: string | null
+  location: string
+  roles: string[]
+}

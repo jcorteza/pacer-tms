@@ -28,7 +28,7 @@ export class UsersService {
     return buildPage(rows.map(toPublic), { total, page, pageSize });
   }
 
-  async create(body: { firstName: string; lastName: string; email: string; password: string; roles: Role[] }) {
+  async create(body: Pick<UserRow, 'firstName' | 'lastName' | 'email' | 'title' | 'location'> & { password: string; roles: Role[] }) {
     const { password, roles, ...profile } = body;
     const [user] = await this.db
       .insert(users)
@@ -37,7 +37,7 @@ export class UsersService {
     return toPublic(user);
   }
 
-  async update(id: string, body: Partial<Pick<UserRow, 'firstName' | 'lastName' | 'email'>>) {
+  async update(id: string, body: Partial<Pick<UserRow, 'firstName' | 'lastName' | 'email' | 'title' | 'location'>>) {
     const [user] = await this.db.update(users).set(body).where(eq(users.id, id)).returning();
     if (!user) throw new NotFoundException();
     return toPublic(user);

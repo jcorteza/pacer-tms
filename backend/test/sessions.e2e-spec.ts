@@ -133,7 +133,7 @@ describe('POST /sessions in demo mode', () => {
     await api()
       .post('/users')
       .set({ 'x-session-id': session.id })
-      .send({ firstName: 'Grace', lastName: 'Hopper', email: 'grace@larkspur.test', password: 'compiler-queen', roles: ['Dispatcher'] })
+      .send({ firstName: 'Grace', lastName: 'Hopper', title: 'Dispatcher', location: 'Remote', email: 'grace@larkspur.test', password: 'compiler-queen', roles: ['Dispatcher'] })
       .expect(201);
   });
 

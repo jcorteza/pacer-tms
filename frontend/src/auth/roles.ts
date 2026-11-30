@@ -4,5 +4,8 @@ export const MANAGEMENT_ROLES = ['Operations Management', 'Warehouse Management'
 /** The roles that see the Configuration sections (sites, buildings, item locations). */
 export const CONFIGURATION_ROLES = ['Operations Management', 'Warehouse Management'] as const
 
+/** The managers with a Team page. */
+export const TEAM_ROLES = ['Warehouse Management', 'Operations Management'] as const
+
 export const hasAnyRole = (user: { roles: string[] }, allowed: readonly string[]) =>
   user.roles.some((role) => allowed.includes(role))

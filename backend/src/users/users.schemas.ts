@@ -10,13 +10,21 @@ export const createUserBody = z.strictObject({
   firstName: z.string().min(1),
   lastName: z.string().min(1),
   email: z.email(),
+  title: z.string().min(1),
+  location: z.string().min(1),
   password,
   roles: z.array(role).min(1),
 });
 
 /** Profile fields only: passwords go through their own endpoint, roles through theirs. */
 export const updateUserBody = z
-  .strictObject({ firstName: z.string().min(1), lastName: z.string().min(1), email: z.email() })
+  .strictObject({
+    firstName: z.string().min(1),
+    lastName: z.string().min(1),
+    email: z.email(),
+    title: z.string().min(1),
+    location: z.string().min(1),
+  })
   .partial()
   .refine(hasFields, 'Provide at least one field to update');
 
