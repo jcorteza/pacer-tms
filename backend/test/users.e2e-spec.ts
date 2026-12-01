@@ -13,6 +13,8 @@ const stored = async (id: string) => (await db.select().from(users).where(eq(use
 const newUser = {
   firstName: 'Grace',
   lastName: 'Hopper',
+  title: 'Dispatcher',
+  location: 'Corporate office',
   email: 'grace@larkspur.test',
   password: 'compiler-queen',
   roles: ['Dispatcher'],
@@ -136,6 +138,19 @@ describe('POST /users', () => {
     expect(await verifyPassword('compiler-queen', (await stored(res.body.id)).passwordHash)).toBe(true);
   });
 
+  it.each([
+    ['title', undefined],
+    ['title', ''],
+    ['location', undefined],
+    ['location', ''],
+  ])('given the %s %j, responds 400 and creates no user', async (field, value) => {
+    const { header } = await signedInManager();
+
+    await api().post('/users').set(header).send({ ...newUser, [field]: value }).expect(400);
+
+    expect(await db.select().from(users)).toHaveLength(1);
+  });
+
   it('given a duplicate email, responds 409', async () => {
     const { header } = await signedInManager();
     await api().post('/users').set(header).send(newUser).expect(201);
@@ -153,6 +168,243 @@ describe('POST /users', () => {
     const { header } = await signedInManager();
 
     await api().post('/users').set(header).send({ ...newUser, roles: [] }).expect(400);
+  });
+});
+
+/** The rules under test, written out here rather than imported so the spec states them independently. */
+const TEXT_FIELDS = [
+  ['firstName', 'First name'],
+  ['lastName', 'Last name'],
+  ['title', 'Title'],
+  ['location', 'Location'],
+] as const;
+const GOOD_PHONES = ['555-0100', '(312) 555-0143', '+1 312.555.0143', '5'.repeat(30)];
+const BAD_PHONES = ['', '       ', '123456', 'call me maybe', '555-0100 ext 4', '-------', '5'.repeat(31)];
+
+/** Creates a user as a manager would, with `changes` over the valid body. */
+async function postUser(changes: Record<string, unknown> = {}) {
+  const { header } = await signedInManager();
+  return api().post('/users').set(header).send({ ...newUser, ...changes });
+}
+
+/** Edits a fresh user, returning the response and the row as it is now stored. */
+async function patchUser(changes: Record<string, unknown>, existing: Parameters<typeof createUser>[0] = {}) {
+  const { header } = await signedInManager();
+  const user = await createUser(existing);
+  const res = await api().patch(`/users/${user.id}`).set(header).send(changes);
+  return { res, before: user, after: await stored(user.id) };
+}
+
+describe.each(TEXT_FIELDS)('the %s of a user', (field, label) => {
+  it('is saved without surrounding spaces, when creating and when editing', async () => {
+    const created = await postUser({ [field]: '  Trimmed  ' });
+    const { after } = await patchUser({ [field]: '  Edited  ' });
+
+    expect(created.body[field]).toBe('Trimmed');
+    expect(after[field]).toBe('Edited');
+  });
+
+  it('may be 100 characters long', async () => {
+    expect((await postUser({ [field]: 'a'.repeat(100) })).status).toBe(201);
+    expect((await patchUser({ [field]: 'b'.repeat(100) })).res.status).toBe(200);
+  });
+
+  it.each([
+    ['only spaces', '   '],
+    ['101 characters', 'a'.repeat(101)],
+  ])('given %s, is refused when creating and when editing', async (_case: string, value: string) => {
+    const created = await postUser({ [field]: value });
+    const { res, before, after } = await patchUser({ [field]: value });
+
+    expect(created.status).toBe(400);
+    expect(res.status).toBe(400);
+    expect(after[field]).toBe(before[field]);
+  });
+
+  it('given none when creating, says it is required', async () => {
+    const res = await postUser({ [field]: undefined });
+
+    expect(res.status).toBe(400);
+    expect(JSON.stringify(res.body.message)).toContain(`${label} is required`);
+  });
+});
+
+describe('email addresses', () => {
+  it('are saved in lowercase without surrounding spaces, when creating and when editing', async () => {
+    const created = await postUser({ email: '  Grace.Hopper@Larkspur.TEST ' });
+    const { after } = await patchUser({ email: 'ADA@Larkspur.test' });
+
+    expect(created.body.email).toBe('grace.hopper@larkspur.test');
+    expect(after.email).toBe('ada@larkspur.test');
+  });
+
+  it('given one that differs from another only by capitals, responds 409', async () => {
+    await createUser({ email: 'grace@larkspur.test' });
+
+    expect((await postUser({ email: 'GRACE@larkspur.test' })).status).toBe(409);
+  });
+
+  it('given something that is not an address, says so', async () => {
+    const res = await postUser({ email: 'grace' });
+
+    expect(res.status).toBe(400);
+    expect(JSON.stringify(res.body.message)).toContain('Email');
+  });
+});
+
+describe('refusals only the database can see', () => {
+  const EMAIL_TAKEN = 'Email is already used by another user';
+
+  it('given an email another user has, says the email is taken, when creating and when editing', async () => {
+    await createUser({ email: 'taken@larkspur.test' });
+
+    const created = await postUser({ email: 'taken@larkspur.test' });
+    const { res } = await patchUser({ email: 'Taken@larkspur.test' });
+
+    expect([created.status, res.status]).toEqual([409, 409]);
+    expect(created.body.message).toBe(EMAIL_TAKEN);
+    expect(res.body.message).toBe(EMAIL_TAKEN);
+  });
+
+  it('given a manager set as their own manager, says so', async () => {
+    const { header } = await signedInManager();
+    const user = await createUser({ roles: ['Warehouse Management'] });
+
+    const res = await api().patch(`/users/${user.id}`).set(header).send({ managerId: user.id }).expect(400);
+
+    expect(res.body.message).toBe('Manager cannot be the user themselves');
+  });
+});
+
+describe('password length', () => {
+  it.each([
+    [7, 400],
+    [8, 201],
+    [64, 201],
+    [65, 400],
+  ])('given a new user with %i characters, responds %i', async (length: number, status: number) => {
+    expect((await postUser({ password: 'p'.repeat(length) })).status).toBe(status);
+  });
+
+  it.each([
+    [7, 400],
+    [8, 204],
+    [64, 204],
+    [65, 400],
+  ])('given a password change to %i characters, responds %i', async (length: number, status: number) => {
+    const { user, header } = await signedIn({ passwordHash: await hashPassword('old-pass') });
+
+    await api()
+      .post(`/users/${user.id}/password`)
+      .set(header)
+      .send({ currentPassword: 'old-pass', newPassword: 'p'.repeat(length) })
+      .expect(status);
+  });
+});
+
+describe('phone numbers', () => {
+  it('are optional', async () => {
+    const res = await postUser();
+
+    expect(res.status).toBe(201);
+    expect(res.body.phone).toBeNull();
+  });
+
+  it.each(GOOD_PHONES)('accepts %j when creating and when editing', async (phone) => {
+    expect((await postUser({ phone })).body.phone).toBe(phone);
+    expect((await patchUser({ phone })).after.phone).toBe(phone);
+  });
+
+  it.each(BAD_PHONES)('refuses %j, naming the field', async (phone) => {
+    const created = await postUser({ phone });
+    const { res, after } = await patchUser({ phone }, { phone: '555-0100' });
+
+    expect(created.status).toBe(400);
+    expect(res.status).toBe(400);
+    expect(JSON.stringify(res.body.message)).toContain('Phone');
+    expect(after.phone).toBe('555-0100');
+  });
+
+  it('given null when editing, is cleared', async () => {
+    const { res, after } = await patchUser({ phone: null }, { phone: '555-0100' });
+
+    expect(res.status).toBe(200);
+    expect(after.phone).toBeNull();
+  });
+});
+
+describe("a user's manager", () => {
+  const createManager = (role: Role = 'Warehouse Management') => createUser({ roles: [role] });
+
+  it('is optional', async () => {
+    const res = await postUser();
+
+    expect(res.status).toBe(201);
+    expect(res.body.managerId).toBeNull();
+  });
+
+  it.each(MANAGEMENT)('may hold %s, when creating and when editing', async (role) => {
+    const manager = await createManager(role);
+
+    expect((await postUser({ managerId: manager.id })).body.managerId).toBe(manager.id);
+    expect((await patchUser({ managerId: manager.id })).after.managerId).toBe(manager.id);
+  });
+
+  it('given a user with no management role, is refused when creating and when editing', async () => {
+    const notManager = await createUser({ roles: NON_MANAGEMENT });
+
+    const created = await postUser({ managerId: notManager.id });
+    const { res, after } = await patchUser({ managerId: notManager.id });
+
+    expect(created.status).toBe(400);
+    expect(JSON.stringify(created.body.message)).toContain('Manager');
+    expect(res.status).toBe(400);
+    expect(after.managerId).toBeNull();
+    expect(await db.select().from(users).where(eq(users.email, newUser.email))).toEqual([]);
+  });
+
+  it.each([
+    ['no such user', '6f1c2f0e-8f3b-4d57-9a38-3f1d2f9a0c11'],
+    ['not an id at all', 'priya'],
+  ])('given %s, responds 400', async (_case: string, managerId: string) => {
+    expect((await postUser({ managerId })).status).toBe(400);
+  });
+
+  it('given the user themselves, even as a manager, responds 400', async () => {
+    const { header } = await signedInManager();
+    const user = await createManager();
+
+    await api().patch(`/users/${user.id}`).set(header).send({ managerId: user.id }).expect(400);
+
+    expect((await stored(user.id)).managerId).toBeNull();
+  });
+
+  it('given null when editing, is cleared', async () => {
+    const manager = await createManager();
+
+    const { res, after } = await patchUser({ managerId: null }, { managerId: manager.id });
+
+    expect(res.status).toBe(200);
+    expect(after.managerId).toBeNull();
+  });
+
+  it('keeps their reports when they lose their management role', async () => {
+    const { header } = await signedInManager();
+    const manager = await createUser({ roles: ['Warehouse', 'Warehouse Management'] });
+    const report = await createUser({ managerId: manager.id });
+
+    await api().delete(`/users/${manager.id}/roles/Warehouse Management`).set(header).expect(200);
+
+    expect((await stored(report.id)).managerId).toBe(manager.id);
+  });
+
+  it('given an edit to something else, is left alone even if the manager lost their role since', async () => {
+    const former = await createUser({ roles: ['Warehouse'] });
+
+    const { res, after } = await patchUser({ title: 'Shift lead' }, { managerId: former.id });
+
+    expect(res.status).toBe(200);
+    expect(after.managerId).toBe(former.id);
   });
 });
 
@@ -197,6 +449,27 @@ describe('PATCH /users/:id', () => {
     const res = await api().patch(`/users/${user.id}`).set(header).send({ firstName: 'Renamed' }).expect(200);
 
     expect(res.body.firstName).toBe('Renamed');
+  });
+
+  it.each([
+    ['title', 'Shift lead'],
+    ['location', 'Remote'],
+  ] as const)('updates the %s', async (field, value) => {
+    const { header } = await signedInManager();
+    const user = await createUser();
+
+    const res = await api().patch(`/users/${user.id}`).set(header).send({ [field]: value }).expect(200);
+
+    expect(res.body[field]).toBe(value);
+  });
+
+  it.each(['title', 'location'] as const)('given a blank %s, responds 400 and keeps the old one', async (field) => {
+    const { header } = await signedInManager();
+    const user = await createUser();
+
+    await api().patch(`/users/${user.id}`).set(header).send({ [field]: '' }).expect(400);
+
+    expect((await stored(user.id))[field]).toBe(user[field]);
   });
 
   it('given a password in the body, rejects it (use the password endpoint)', async () => {

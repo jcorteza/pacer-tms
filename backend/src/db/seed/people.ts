@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { eq } from 'drizzle-orm';
+import { eq, ne } from 'drizzle-orm';
 import { nextCode } from '../../common/codes.js';
 import { ROLES, type Role } from '../../users/roles.js';
 import { hashPassword } from '../../users/password.js';
@@ -8,22 +8,40 @@ import { buildingCodes, itemLocations, users, warehouseCodes } from '../schema.j
 
 export const DEMO_USER_EMAIL = 'demo@larkspurfreight.test';
 
-type Person = { first: string; last: string; roles: Role[] };
+type Person = { first: string; last: string; roles: Role[]; title: string; location: string };
+
+const OFFICE = 'Corporate office';
+const RENO = 'Reno Distribution Center';
+const SALT_LAKE = 'Salt Lake Cross-Dock';
+
+const staff = (first: string, last: string, role: Role, title: string, location: string): Person => ({
+  first,
+  last,
+  roles: [role],
+  title,
+  location,
+});
 
 const STAFF: Person[] = [
-  { first: 'Marcus', last: 'Webb', roles: ['Operations Management'] },
-  { first: 'Priya', last: 'Nair', roles: ['Warehouse Management'] },
-  { first: 'Gareth', last: 'Lindqvist', roles: ['Warehouse Management'] },
-  { first: 'Dana', last: 'Kowalski', roles: ['Dispatcher'] },
-  { first: 'Luis', last: 'Ortega', roles: ['Accounting Operations'] },
-  { first: 'Hannah', last: 'Cho', roles: ['Accounting Management'] },
-  { first: 'Tessa', last: 'Ruiz', roles: ['Customer Service'] },
-  { first: 'Omar', last: 'Haddad', roles: ['Customer Service'] },
-  ...[
-    ['Ben', 'Carter'], ['Alina', 'Petrov'], ['Jamal', 'Brooks'], ['Sofia', 'Marin'], ['Kenji', 'Tanaka'],
-    ['Rosa', 'Delgado'], ['Evan', 'Holt'], ['Mei', 'Lin'], ['Tobias', 'Reed'], ['Nadia', 'Farouk'],
-  ].map(([first, last]): Person => ({ first, last, roles: ['Warehouse'] })),
-  { first: 'Demo', last: 'User', roles: [...ROLES] },
+  staff('Marcus', 'Webb', 'Operations Management', 'Operations manager', OFFICE),
+  staff('Priya', 'Nair', 'Warehouse Management', 'Warehouse manager', RENO),
+  staff('Gareth', 'Lindqvist', 'Warehouse Management', 'Warehouse manager', SALT_LAKE),
+  staff('Dana', 'Kowalski', 'Dispatcher', 'Dispatcher', OFFICE),
+  staff('Luis', 'Ortega', 'Accounting Operations', 'Accounting specialist', OFFICE),
+  staff('Hannah', 'Cho', 'Accounting Management', 'Accounting manager', OFFICE),
+  staff('Tessa', 'Ruiz', 'Customer Service', 'Customer support specialist', 'Remote'),
+  staff('Omar', 'Haddad', 'Customer Service', 'Customer support specialist', 'Remote'),
+  staff('Ben', 'Carter', 'Warehouse', 'Shift lead', RENO),
+  staff('Alina', 'Petrov', 'Warehouse', 'Receiving clerk', RENO),
+  staff('Jamal', 'Brooks', 'Warehouse', 'Forklift operator', RENO),
+  staff('Sofia', 'Marin', 'Warehouse', 'Picker / packer', RENO),
+  staff('Kenji', 'Tanaka', 'Warehouse', 'Dock loader', RENO),
+  staff('Rosa', 'Delgado', 'Warehouse', 'Shift lead', SALT_LAKE),
+  staff('Evan', 'Holt', 'Warehouse', 'Inventory control specialist', SALT_LAKE),
+  staff('Mei', 'Lin', 'Warehouse', 'Picker / packer', SALT_LAKE),
+  staff('Tobias', 'Reed', 'Warehouse', 'Forklift operator', SALT_LAKE),
+  staff('Nadia', 'Farouk', 'Warehouse', 'Dock loader', SALT_LAKE),
+  { first: 'Demo', last: 'User', roles: [...ROLES], title: 'Demo user', location: OFFICE },
 ];
 
 const email = ({ first, last, roles }: Person) =>
@@ -34,19 +52,25 @@ const unknowablePasswordHash = () => hashPassword(randomBytes(24).toString('hex'
 
 export async function seedUsers(tx: Tx) {
   const rows = await Promise.all(
-    STAFF.map(async (p) => ({
+    STAFF.map(async (p, i) => ({
       firstName: p.first,
       lastName: p.last,
       email: email(p),
       roles: p.roles,
+      title: p.title,
+      location: p.location,
+      phone: `555-01${String(i).padStart(2, '0')}`,
       passwordHash: await unknowablePasswordHash(),
     })),
   );
   const all = await tx.insert(users).values(rows).returning();
+  const demo = all.find((u) => u.email === DEMO_USER_EMAIL)!;
+  // Everyone else, managers included, is the Demo User's direct report.
+  await tx.update(users).set({ managerId: demo.id }).where(ne(users.id, demo.id));
   const withRole = (role: Role) => all.filter((u) => u.roles.length === 1 && u.roles[0] === role);
   return {
     all,
-    demo: all.find((u) => u.email === DEMO_USER_EMAIL)!,
+    demo,
     /** One per site, in the same order as SITES. */
     warehouseManagers: withRole('Warehouse Management'),
     dispatcher: withRole('Dispatcher')[0],

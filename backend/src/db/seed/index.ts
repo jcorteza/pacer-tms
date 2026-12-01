@@ -27,9 +27,10 @@ async function wipe(tx: Tx) {
 /**
  * Fills an empty database with Larkspur Freight sample data. Refuses to touch a
  * database that already has data unless `reset` is set, which wipes it first.
+ * It all happens in one transaction, or inside the caller's when given one. Returns the Demo User.
  */
-export async function seedDatabase(db: Db, { reset = false }: { reset?: boolean } = {}) {
-  await db.transaction(async (tx) => {
+export async function seedDatabase(db: Db | Tx, { reset = false }: { reset?: boolean } = {}) {
+  return db.transaction(async (tx) => {
     if (reset) await wipe(tx);
     else if (!(await isEmpty(tx))) throw new Error('Database is not empty; run with reset to wipe and reseed it');
 
@@ -43,5 +44,6 @@ export async function seedDatabase(db: Db, { reset = false }: { reset?: boolean 
     await seedInvoices(tx, logistics);
     await seedDocuments(tx, now, logistics);
     await seedStatusLog(tx, logistics, { dispatcher: people.dispatcher.id, warehouse: people.warehouseStaff[0].id });
+    return people.demo;
   });
 }

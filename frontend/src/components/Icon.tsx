@@ -5,6 +5,8 @@ const PATHS: Record<string, ReactNode> = {
   shipments: <><path d="M2 7h11v9H2z" /><path d="M13 10h4l4 3v3h-8" /><circle cx="6.5" cy="18.5" r="1.8" /><circle cx="17.5" cy="18.5" r="1.8" /></>,
   configuration: <><path d="M4 7h8" /><path d="M18 7h2" /><path d="M4 17h2" /><path d="M12 17h8" /><circle cx="15" cy="7" r="2.5" /><circle cx="9" cy="17" r="2.5" /></>,
   account: <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></>,
+  team: <><circle cx="9" cy="7.5" r="3.5" /><path d="M2.5 19.5a6.5 6.5 0 0 1 13 0" /><path d="M16.5 4.6a3.5 3.5 0 0 1 0 6.8" /><path d="M18.5 14a6.5 6.5 0 0 1 3 5.5" /></>,
+  search: <><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L20 20" /></>,
   collapse: <><path d="M4 5h16v14H4z" /><path d="M9 5v14" /><path d="M16 10l-2 2 2 2" /></>,
   expand: <><path d="M4 5h16v14H4z" /><path d="M9 5v14" /><path d="M14 10l2 2-2 2" /></>,
   plus: <><path d="M12 5v14" /><path d="M5 12h14" /></>,

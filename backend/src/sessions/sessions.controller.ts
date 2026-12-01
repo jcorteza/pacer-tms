@@ -14,9 +14,10 @@ import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { z } from 'zod';
 import { LOGIN_LIMIT } from '../auth/rate-limits.js';
 import { isDemoMode } from '../common/demo-mode.js';
+import { email } from '../users/user-fields.schemas.js';
 import { SessionsService } from './sessions.service.js';
 
-const loginBody = z.strictObject({ email: z.email(), password: z.string().min(1) });
+const loginBody = z.strictObject({ email, password: z.string().min(1) });
 
 /** No body at all, or an empty one. */
 const isEmpty = (body: unknown) => body == null || (typeof body === 'object' && Object.keys(body).length === 0);

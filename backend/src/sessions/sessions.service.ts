@@ -1,11 +1,10 @@
-import { randomUUID } from 'node:crypto';
 import { ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { eq } from 'drizzle-orm';
 import type { Db } from '../db/db.js';
 import { sessions, users } from '../db/schema.js';
-import { hashPassword, verifyPassword } from '../users/password.js';
-import { ROLES } from '../users/roles.js';
+import { seedDatabase } from '../db/seed/index.js';
+import { verifyPassword } from '../users/password.js';
 
 type SessionRow = typeof sessions.$inferSelect;
 type UserRow = typeof users.$inferSelect;
@@ -30,20 +29,13 @@ export class SessionsService {
     return withUser(session, user);
   }
 
-  /** Demo mode: no credentials. Each visit gets its own Demo User holding every role, so it can edit every page. */
+  /**
+   * Demo mode: no credentials. DELETES EVERY ROW in the database, reseeds the sample data and signs in as its
+   * Demo User, so each demo starts clean and earlier sessions end. One transaction: if reseeding fails, nothing changes.
+   */
   async startDemo() {
-    const passwordHash = await hashPassword(randomUUID()); // nobody knows it, so the account can't be logged into
     return this.db.transaction(async (tx) => {
-      const [user] = await tx
-        .insert(users)
-        .values({
-          firstName: 'Demo',
-          lastName: 'User',
-          email: `demo-${randomUUID()}@larkspurfreight.test`,
-          passwordHash,
-          roles: [...ROLES],
-        })
-        .returning();
+      const user = await seedDatabase(tx, { reset: true });
       const [session] = await tx.insert(sessions).values({ userId: user.id, isDemoUser: true }).returning();
       return withUser(session, user);
     });

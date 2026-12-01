@@ -80,3 +80,16 @@ export function serveConfiguration({ pageSize = 50 }: { pageSize?: number } = {}
 
   return { log, tables, failNext, calls: (method: string, path: string) => log.filter((r) => r.method === method && r.path === path) }
 }
+
+/** A stand-in for `GET /team`. `log` records each request for it. */
+export function serveTeam(reportees: unknown[], { pageSize = 50 }: { pageSize?: number } = {}) {
+  const log: string[] = []
+  server.use(
+    http.get('*/api/team', ({ request }) => {
+      log.push(request.url)
+      const page = Number(new URL(request.url).searchParams.get('page') ?? 1)
+      return HttpResponse.json(pageOf(reportees.slice((page - 1) * pageSize, page * pageSize), page, pageSize, reportees.length))
+    }),
+  )
+  return { log }
+}

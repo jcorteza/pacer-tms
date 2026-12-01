@@ -1,6 +1,7 @@
 import { CONFIGURATION_ROLES, hasAnyRole } from '../auth/roles.ts'
 import { useAuth } from '../auth/useAuth.ts'
 import { Message } from '../components/Message.tsx'
+import { NoAccess } from '../components/NoAccess.tsx'
 import { BuildingsSection } from './configuration/BuildingsSection.tsx'
 import { ItemsSection } from './configuration/ItemsSection.tsx'
 import { SitesSection } from './configuration/SitesSection.tsx'
@@ -17,12 +18,7 @@ export function ConfigurationPage() {
   const { session } = useAuth()
 
   if (!hasAnyRole(session!.user, CONFIGURATION_ROLES)) {
-    return (
-      <>
-        <h1 className="page-title">Configuration</h1>
-        <Message>Nothing to see here.</Message>
-      </>
-    )
+    return <NoAccess title="Configuration" />
   }
   return <ConfigurationSections />
 }

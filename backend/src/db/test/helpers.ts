@@ -43,6 +43,8 @@ export async function createUser(over: Partial<typeof schema.users.$inferInsert>
     .values({
       firstName: 'Ada',
       lastName: 'Lovelace',
+      title: 'Picker / packer',
+      location: 'Central DC',
       email: `user${next()}@larkspur.test`,
       passwordHash: 'hashed',
       roles: ['Warehouse'],

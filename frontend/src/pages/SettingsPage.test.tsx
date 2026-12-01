@@ -85,6 +85,32 @@ describe('account settings page', () => {
     expect(calls).toHaveLength(0)
   })
 
+  it('given a new password over 64 characters, explains and sends nothing', async () => {
+    const calls = servePasswordChange()
+    const user = userEvent.setup()
+    renderApp('/settings')
+    const tooLong = 'p'.repeat(65)
+
+    await fillForm(user, { current: 'old-password', next: tooLong, confirm: tooLong })
+    await user.click(update())
+
+    expect(await screen.findByText(/64 characters or fewer/i)).toBeInTheDocument()
+    expect(calls).toHaveLength(0)
+  })
+
+  it('given a new password of exactly 64 characters, sends it', async () => {
+    const calls = servePasswordChange()
+    const user = userEvent.setup()
+    renderApp('/settings')
+    const longest = 'p'.repeat(64)
+
+    await fillForm(user, { current: 'old-password', next: longest, confirm: longest })
+    await user.click(update())
+
+    expect(await screen.findByRole('status')).toHaveTextContent(/password updated/i)
+    expect(calls).toHaveLength(1)
+  })
+
   it('given missing fields, asks for them and sends nothing', async () => {
     const calls = servePasswordChange()
     const user = userEvent.setup()

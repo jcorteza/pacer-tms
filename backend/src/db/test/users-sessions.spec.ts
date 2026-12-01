@@ -21,7 +21,7 @@ describe('users', () => {
     await expectPgError(
       db
         .insert(users)
-        .values({ firstName: 'A', lastName: 'B', email: 'x@y.test', passwordHash: 'h' } as never),
+        .values({ firstName: 'A', lastName: 'B', title: 'T', location: 'L', email: 'x@y.test', passwordHash: 'h' } as never),
       '23502',
     );
   });
@@ -40,9 +40,48 @@ describe('users', () => {
     await expectPgError(
       db
         .insert(users)
-        .values({ firstName: 'A', lastName: 'B', email: 'x@y.test', roles: ['Warehouse'] } as never),
+        .values({ firstName: 'A', lastName: 'B', title: 'T', location: 'L', email: 'x@y.test', roles: ['Warehouse'] } as never),
       '23502',
     );
+  });
+});
+
+describe('job and reporting details', () => {
+  it.each(['title', 'location'] as const)('given a user without a %s, when saved, then it is rejected', async (field) => {
+    const complete = { firstName: 'A', lastName: 'B', title: 'T', location: 'L', email: 'x@y.test', passwordHash: 'h', roles: ['Warehouse'] };
+
+    await expectPgError(db.insert(users).values({ ...complete, [field]: undefined } as never), '23502');
+  });
+
+  it('given a title, phone, location and manager, when saved, then they round-trip', async () => {
+    const manager = await createUser();
+    const details = { title: 'Dock loader', phone: '(312) 555-0147', location: 'Central DC', managerId: manager.id };
+
+    expect(await createUser(details)).toMatchObject(details);
+  });
+
+  it('given no phone or manager, when saved, then they are empty', async () => {
+    expect(await createUser()).toMatchObject({ phone: null, managerId: null });
+  });
+
+  it('given a manager who does not exist, when saved, then it is rejected', async () => {
+    await expectPgError(createUser({ managerId: '6f1c2f0e-8f3b-4d57-9a38-3f1d2f9a0c11' }), '23503');
+  });
+
+  it('given a user set to report to themselves, when saved, then it is rejected', async () => {
+    const user = await createUser();
+
+    await expectPgError(db.update(users).set({ managerId: user.id }).where(eq(users.id, user.id)), '23514');
+  });
+
+  it('given a manager is deleted, when their reportees are read, then they remain with no manager', async () => {
+    const manager = await createUser();
+    const reportee = await createUser({ managerId: manager.id });
+
+    await db.delete(users).where(eq(users.id, manager.id));
+
+    const [after] = await db.select().from(users).where(eq(users.id, reportee.id));
+    expect(after.managerId).toBeNull();
   });
 });
 
