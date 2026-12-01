@@ -1,32 +1,27 @@
 import { z } from 'zod';
 import { pageQuery } from '../common/crud/crud.schemas.js';
 import { ROLES } from './roles.js';
+import { email, managerId, password, phone, requiredText } from './user-fields.schemas.js';
 
 const role = z.enum(ROLES);
-const password = z.string().min(8);
 const hasFields = (body: object) => Object.keys(body).length > 0;
 
-export const createUserBody = z.strictObject({
-  firstName: z.string().min(1),
-  lastName: z.string().min(1),
-  email: z.email(),
-  title: z.string().min(1),
-  location: z.string().min(1),
-  password,
-  roles: z.array(role).min(1),
-});
+/** What a manager may set about a user, both when creating and when editing. */
+const profile = {
+  firstName: requiredText('First name'),
+  lastName: requiredText('Last name'),
+  email,
+  title: requiredText('Title'),
+  location: requiredText('Location'),
+  /** Optional; null clears them. */
+  phone: phone.nullable().optional(),
+  managerId: managerId.nullable().optional(),
+};
+
+export const createUserBody = z.strictObject({ ...profile, password, roles: z.array(role).min(1) });
 
 /** Profile fields only: passwords go through their own endpoint, roles through theirs. */
-export const updateUserBody = z
-  .strictObject({
-    firstName: z.string().min(1),
-    lastName: z.string().min(1),
-    email: z.email(),
-    title: z.string().min(1),
-    location: z.string().min(1),
-  })
-  .partial()
-  .refine(hasFields, 'Provide at least one field to update');
+export const updateUserBody = z.strictObject(profile).partial().refine(hasFields, 'Provide at least one field to update');
 
 export const changePasswordBody = z.strictObject({ currentPassword: z.string().min(1), newPassword: password });
 

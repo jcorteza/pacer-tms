@@ -217,10 +217,11 @@ describe('signing in outside demo mode', () => {
     expect(await db.select().from(users)).toHaveLength(1);
   });
 
-  it.each(['ADA@LARKSPUR.TEST', 'Ada@Larkspur.test', '  ada@larkspur.test  '])(
+  // An address no other test signs in with: the login limit counts attempts per email across this whole file.
+  it.each(['LIN@LARKSPUR.TEST', 'Lin@Larkspur.test', '  lin@larkspur.test  '])(
     'given the email typed as %j, signs in',
     async (email: string) => {
-      await createUser({ email: 'ada@larkspur.test', passwordHash: await hashPassword('s3cret-pass') });
+      await createUser({ email: 'lin@larkspur.test', passwordHash: await hashPassword('s3cret-pass') });
 
       await api().post('/sessions').send({ email, password: 's3cret-pass' }).expect(201);
     },

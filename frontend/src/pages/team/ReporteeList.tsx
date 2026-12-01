@@ -2,14 +2,14 @@ import { useState } from 'react'
 import type { Reportee } from '../../api/types.ts'
 import { Icon } from '../../components/Icon.tsx'
 import { SearchField } from '../../components/SearchField.tsx'
-import { SegmentedControl, type Segment } from '../../components/SegmentedControl.tsx'
+import { ToggleButtonGroup, type ToggleOption } from '../../components/ToggleButtonGroup.tsx'
 import { COLUMNS } from './columns.tsx'
 import { matchesSearch, type TeamView } from './grouping.ts'
 
 const ALL = 'all'
 
 /** "All", then each location in alphabetical order, with how many people are at each. */
-function locationSegments(reportees: Reportee[]): Segment[] {
+function locationOptions(reportees: Reportee[]): ToggleOption[] {
   const locations = [...new Set(reportees.map((person) => person.location))].sort()
   return [
     { value: ALL, label: 'All', count: reportees.length },
@@ -51,7 +51,7 @@ export function ReporteeList({ view, reportees }: { view: TeamView; reportees: R
         <div className="toolbar">
           <SearchField label="Search team" placeholder="Search name or title" value={search} onChange={setSearch} />
           {view === 'operations' && (
-            <SegmentedControl label="Filter by location" segments={locationSegments(reportees)} value={location} onChange={setLocation} />
+            <ToggleButtonGroup label="Filter by location" options={locationOptions(reportees)} value={location} onChange={setLocation} />
           )}
         </div>
       )}
