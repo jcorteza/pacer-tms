@@ -3,7 +3,7 @@ import { hasAnyRole, TEAM_ROLES } from '../auth/roles.ts'
 import { useAuth } from '../auth/useAuth.ts'
 import { Message } from '../components/Message.tsx'
 import { NoAccess } from '../components/NoAccess.tsx'
-import { SegmentedControl } from '../components/SegmentedControl.tsx'
+import { ToggleButtonGroup } from '../components/ToggleButtonGroup.tsx'
 import { groupByView, type TeamView } from './team/grouping.ts'
 import { ReporteeList } from './team/ReporteeList.tsx'
 import { useTeam } from './team/useTeam.ts'
@@ -42,9 +42,9 @@ function Team({ roles }: { roles: string[] }) {
           {shown && <div className="caption">{countLabel(shown.length)}</div>}
         </div>
         {groups && (
-          <SegmentedControl
+          <ToggleButtonGroup
             label="Team view"
-            segments={views.map(({ value, label }) => ({ value, label, count: groups[value].length }))}
+            options={views.map(({ value, label }) => ({ value, label, count: groups[value].length }))}
             value={view}
             onChange={(next) => setView(next as TeamView)}
           />

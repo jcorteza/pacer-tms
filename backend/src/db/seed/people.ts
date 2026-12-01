@@ -1,13 +1,12 @@
 import { randomBytes } from 'node:crypto';
 import { eq, ne } from 'drizzle-orm';
 import { nextCode } from '../../common/codes.js';
-import { DEMO_USER_EMAIL } from '../../users/demo-user.js';
 import { ROLES, type Role } from '../../users/roles.js';
 import { hashPassword } from '../../users/password.js';
 import type { Tx } from '../db.js';
 import { buildingCodes, itemLocations, users, warehouseCodes } from '../schema.js';
 
-export { DEMO_USER_EMAIL };
+export const DEMO_USER_EMAIL = 'demo@larkspurfreight.test';
 
 type Person = { first: string; last: string; roles: Role[]; title: string; location: string };
 

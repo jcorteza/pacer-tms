@@ -172,10 +172,10 @@ h1, h2 { margin: 0; }
 .search:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
 .search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-stretch: 105%; color: var(--ink); }
 .search input::placeholder { color: var(--ink-muted); opacity: 1; }
-.segmented { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border: 1px solid var(--control-border); border-radius: var(--radius-md); background: var(--surface-card); }
-.segmented button { min-height: 2.25rem; padding: 0 14px; border: 0; border-radius: 7px; background: transparent; color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
-.segmented button[aria-pressed="true"] { background: var(--ink); color: var(--ink-inverse); }
-.segment-count { font-weight: 400; font-variant-numeric: tabular-nums; }
+.toggle-group { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border: 1px solid var(--control-border); border-radius: var(--radius-md); background: var(--surface-card); }
+.toggle-group button { min-height: 2.25rem; padding: 0 14px; border: 0; border-radius: 7px; background: transparent; color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.toggle-group button[aria-pressed="true"] { background: var(--ink); color: var(--ink-inverse); }
+.toggle-count { font-weight: 400; font-variant-numeric: tabular-nums; }
 
 /* ---- Team ---- */
 .page-header-split { flex-direction: row; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
