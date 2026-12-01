@@ -7,6 +7,7 @@ import { ComingSoonPage } from './pages/ComingSoonPage.tsx'
 import { ConfigurationPage } from './pages/ConfigurationPage.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
 import { SettingsPage } from './pages/SettingsPage.tsx'
+import { TeamPage } from './pages/TeamPage.tsx'
 import { Shell } from './shell/Shell.tsx'
 
 export function AppRoutes() {
@@ -31,6 +32,7 @@ export function AppRoutes() {
             </RequireRole>
           }
         />
+        <Route path="team" element={<TeamPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

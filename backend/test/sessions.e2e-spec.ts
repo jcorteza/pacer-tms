@@ -1,11 +1,12 @@
 import type { INestApplication } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
-import { sessions, users } from '../src/db/schema.js';
+import { eq, sql } from 'drizzle-orm';
+import { DEMO_USER_EMAIL } from '../src/db/seed/people.js';
+import { clients, sessions, users } from '../src/db/schema.js';
 import { closeDatabase, db, resetDatabase } from '../src/db/test/helpers.js';
 import { hashPassword } from '../src/users/password.js';
 import { ROLES } from '../src/users/roles.js';
 import { apiClient, createTestApp, signedIn } from './support/app.js';
-import { createUser } from '../src/db/test/helpers.js';
+import { createClient, createUser } from '../src/db/test/helpers.js';
 
 let app: INestApplication;
 const api = () => apiClient(app);
@@ -104,14 +105,6 @@ describe('POST /sessions in demo mode', () => {
     expect(stored).toMatchObject({ userId: res.body.user.id, isDemoUser: true });
   });
 
-  it('gives every session its own user', async () => {
-    const first = await api().post('/sessions').expect(201);
-    const second = await api().post('/sessions').expect(201);
-
-    expect(second.body.user.id).not.toBe(first.body.user.id);
-    expect(await db.select().from(users)).toHaveLength(2);
-  });
-
   it('lets the demo session write, like any signed-in user', async () => {
     const { body: session } = await api().post('/sessions').expect(201);
 
@@ -133,7 +126,7 @@ describe('POST /sessions in demo mode', () => {
     await api()
       .post('/users')
       .set({ 'x-session-id': session.id })
-      .send({ firstName: 'Grace', lastName: 'Hopper', email: 'grace@larkspur.test', password: 'compiler-queen', roles: ['Dispatcher'] })
+      .send({ firstName: 'Grace', lastName: 'Hopper', title: 'Dispatcher', location: 'Remote', email: 'grace@larkspur.test', password: 'compiler-queen', roles: ['Dispatcher'] })
       .expect(201);
   });
 
@@ -143,7 +136,96 @@ describe('POST /sessions in demo mode', () => {
     await api().post('/sessions').send({ email: 'ada@larkspur.test', password: 's3cret-pass' }).expect(403);
 
     expect(await db.select().from(sessions)).toHaveLength(0);
+    expect(await db.select().from(users)).toHaveLength(1); // a refused sign-in resets nothing
   });
+});
+
+describe('resetting the data for a new demo session', () => {
+  beforeEach(() => {
+    vi.stubEnv('DEMO_MODE', 'true');
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const startDemo = async () => (await api().post('/sessions').expect(201)).body;
+  const demoUsers = () => db.select().from(users).where(eq(users.email, DEMO_USER_EMAIL));
+  const leftoverClients = () => db.select().from(clients).where(eq(clients.name, 'Leftover'));
+
+  it('wipes what was there and fills the database with the sample data', async () => {
+    await createClient({ name: 'Leftover' });
+
+    await startDemo();
+
+    expect(await leftoverClients()).toEqual([]);
+    expect((await db.select().from(clients)).length).toBeGreaterThan(0);
+    expect((await db.select().from(users)).length).toBeGreaterThan(1);
+  }, 30_000);
+
+  it('leaves exactly one Demo User, signed in, with everyone else reporting to them', async () => {
+    await startDemo();
+    const session = await startDemo();
+
+    const found = await demoUsers();
+    expect(found.map((u) => u.id)).toEqual([session.user.id]);
+    const others = (await db.select().from(users)).filter((u) => u.id !== session.user.id);
+    expect(others.filter((u) => u.managerId !== session.user.id)).toEqual([]);
+  }, 30_000);
+
+  it('ends the previous demo session', async () => {
+    const first = await startDemo();
+
+    const second = await startDemo();
+
+    await api().get('/team').set({ 'x-session-id': first.id }).expect(401);
+    await api().get('/team').set({ 'x-session-id': second.id }).expect(200);
+  }, 30_000);
+
+  it('given two sessions started at once, finishes both and leaves one clean set of data', async () => {
+    await Promise.all([startDemo(), startDemo()]);
+
+    expect(await demoUsers()).toHaveLength(1);
+    expect(await db.select().from(sessions)).toHaveLength(1);
+  }, 30_000);
+
+  it('given the sample data cannot be written, keeps the data and sessions that were there', async () => {
+    await createClient({ name: 'Leftover' });
+    const { session } = await signedIn();
+    // The status log is written last, so refusing it fails the reset after the wipe and most of the refill.
+    await db.execute(sql`create function refuse_insert() returns trigger language plpgsql as $$ begin raise exception 'refused'; end $$`);
+    await db.execute(sql`create trigger refuse_status_log before insert on status_change_log execute function refuse_insert()`);
+
+    try {
+      await api().post('/sessions').expect(500);
+    } finally {
+      await db.execute(sql`drop function refuse_insert cascade`);
+    }
+
+    expect(await leftoverClients()).toHaveLength(1);
+    expect((await db.select().from(sessions)).map((s) => s.id)).toEqual([session.id]);
+  }, 30_000);
+});
+
+describe('signing in outside demo mode', () => {
+  it('changes no other data', async () => {
+    await createClient({ name: 'Keep me' });
+    await createUser({ email: 'ada@larkspur.test', passwordHash: await hashPassword('s3cret-pass') });
+
+    await api().post('/sessions').send({ email: 'ada@larkspur.test', password: 's3cret-pass' }).expect(201);
+
+    expect(await db.select().from(clients)).toHaveLength(1);
+    expect(await db.select().from(users)).toHaveLength(1);
+  });
+
+  // An address no other test signs in with: the login limit counts attempts per email across this whole file.
+  it.each(['LIN@LARKSPUR.TEST', 'Lin@Larkspur.test', '  lin@larkspur.test  '])(
+    'given the email typed as %j, signs in',
+    async (email: string) => {
+      await createUser({ email: 'lin@larkspur.test', passwordHash: await hashPassword('s3cret-pass') });
+
+      await api().post('/sessions').send({ email, password: 's3cret-pass' }).expect(201);
+    },
+  );
 });
 
 describe('DELETE /sessions/:id', () => {

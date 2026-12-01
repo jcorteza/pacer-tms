@@ -1,9 +1,9 @@
 import type { IconName } from './components/Icon.tsx'
-import { MANAGEMENT_ROLES } from './auth/roles.ts'
+import { MANAGEMENT_ROLES, TEAM_ROLES } from './auth/roles.ts'
 
 export const COMPANY_NAME = 'Larkspur Freight'
 
-type NavItem = {
+export type NavItem = {
   path: string
   label: string
   icon: IconName
@@ -14,6 +14,7 @@ type NavItem = {
 /** The nav bar, in order. The first entry is also where the app opens, so it must be open to everyone. */
 export const NAV_ITEMS: NavItem[] = [
   { path: '/shipments', label: 'Shipments', icon: 'shipments' },
+  { path: '/team', label: 'Team', icon: 'team', roles: TEAM_ROLES },
   { path: '/configuration', label: 'Configuration', icon: 'configuration', roles: MANAGEMENT_ROLES },
   { path: '/settings', label: 'Account settings', icon: 'account' },
 ]

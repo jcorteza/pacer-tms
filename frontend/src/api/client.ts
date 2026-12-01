@@ -36,8 +36,8 @@ export type Api = {
 
 type Options = {
   getSessionId: () => string | null
-  /** Called on any 401: the session is no longer valid. */
-  onUnauthorized: () => void
+  /** Called on any 401 with the session id that request sent: that session is no longer valid. */
+  onUnauthorized: (sessionId: string | null) => void
   baseUrl?: string
 }
 
@@ -74,7 +74,7 @@ export function createApi({ getSessionId, onUnauthorized, baseUrl = '/api' }: Op
     } catch {
       throw new ApiError(0, 'Could not reach the server')
     }
-    if (response.status === 401) onUnauthorized()
+    if (response.status === 401) onUnauthorized(sessionId)
     if (!response.ok) throw new ApiError(response.status, await messageOf(response), retryAfterSeconds(response))
     if (response.status === 204) return undefined as T
     return response.json()

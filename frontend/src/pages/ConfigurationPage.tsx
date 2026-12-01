@@ -1,5 +1,7 @@
 import { CONFIGURATION_ROLES, hasAnyRole } from '../auth/roles.ts'
 import { useAuth } from '../auth/useAuth.ts'
+import { Message } from '../components/Message.tsx'
+import { NoAccess } from '../components/NoAccess.tsx'
 import { BuildingsSection } from './configuration/BuildingsSection.tsx'
 import { ItemsSection } from './configuration/ItemsSection.tsx'
 import { SitesSection } from './configuration/SitesSection.tsx'
@@ -16,12 +18,7 @@ export function ConfigurationPage() {
   const { session } = useAuth()
 
   if (!hasAnyRole(session!.user, CONFIGURATION_ROLES)) {
-    return (
-      <>
-        <h1 className="page-title">Configuration</h1>
-        <div className="message">Nothing to see here.</div>
-      </>
-    )
+    return <NoAccess title="Configuration" />
   }
   return <ConfigurationSections />
 }
@@ -43,9 +40,7 @@ function ConfigurationSections() {
         </div>
       </div>
       {failed && !data && (
-        <div className="message message-alert" role="alert">
-          Could not load the configuration. Refresh the page to try again.
-        </div>
+        <Message tone="alert">Could not load the configuration. Refresh the page to try again.</Message>
       )}
       {data && (
         <>

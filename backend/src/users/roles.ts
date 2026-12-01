@@ -13,3 +13,6 @@ export type Role = (typeof ROLES)[number];
 
 /** The roles that manage people: they can list, create and edit users and change their roles. */
 export const MANAGEMENT_ROLES: readonly Role[] = ['Operations Management', 'Warehouse Management', 'Accounting Management'];
+
+/** The managers with a Team page. */
+export const TEAM_ROLES: readonly Role[] = ['Operations Management', 'Warehouse Management'];

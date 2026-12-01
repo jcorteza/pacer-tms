@@ -82,3 +82,25 @@ export const itemLocations = [
   { id: 2, code: 'A2', buildingId: 4, itemId: 2, description: 'Aisle 2 · Rack F · Shelf 3' },
   { id: 3, code: 'A3', buildingId: 2, itemId: null, description: 'Aisle 1 · Rack A · Shelf 1' },
 ]
+
+const reportee = (id: string, firstName: string, lastName: string, title: string, role: string, location: string, phone: string | null) => ({
+  id,
+  firstName,
+  lastName,
+  title,
+  email: `${firstName}.${lastName}@larkspurfreight.test`.toLowerCase(),
+  phone,
+  location,
+  roles: [role],
+})
+
+/** Rows as `GET /team` returns them: two warehouse staff and three who are not. */
+export const warehouseReportees = [
+  reportee('r-aisha', 'Aisha', 'Bello', 'Receiving clerk', 'Warehouse', 'Central DC', '(312) 555-0150'),
+  reportee('r-jun', 'Jun', 'Park', 'Dock loader', 'Warehouse', 'Central DC', '(312) 555-0148'),
+]
+export const operationsReportees = [
+  reportee('r-gabriela', 'Gabriela', 'Santos', 'Carrier coordinator', 'Dispatcher', 'Remote', '(312) 555-0164'),
+  reportee('r-ines', 'Ines', 'Moreau', 'Lead dispatcher', 'Dispatcher', 'Central DC', '(312) 555-0161'),
+  reportee('r-lucy', 'Lucy', 'Frost', 'Customer support specialist', 'Customer Service', 'Corporate office', null),
+]
