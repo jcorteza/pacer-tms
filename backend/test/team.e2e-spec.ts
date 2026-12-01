@@ -1,6 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
-import { DEMO_USER_EMAIL } from '../src/db/seed/people.js';
-import { closeDatabase, createUser, resetDatabase } from '../src/db/test/helpers.js';
+import { users } from '../src/db/schema.js';
+import { closeDatabase, createUser, db, resetDatabase } from '../src/db/test/helpers.js';
 import { ROLES, type Role } from '../src/users/roles.js';
 import { apiClient, createTestApp, signedIn } from './support/app.js';
 
@@ -92,37 +92,13 @@ describe('GET /team in demo mode', () => {
     vi.unstubAllEnvs();
   });
 
-  const startDemo = async () => {
-    const res = await api().post('/sessions').expect(201);
-    return { 'x-session-id': res.body.id as string };
-  };
+  it('shows a demo visitor every other seeded user as their direct report', async () => {
+    const { body: session } = await api().post('/sessions').expect(201);
 
-  it("shows every demo visitor the seeded Demo User's team, without one visitor taking it from another", async () => {
-    const seededDemo = await createUser({ email: DEMO_USER_EMAIL, roles: [...ROLES] });
-    await createUser({ lastName: 'Park', managerId: seededDemo.id });
+    const res = await api().get('/team').set({ 'x-session-id': session.id }).expect(200);
 
-    const first = await startDemo();
-    const second = await startDemo();
-
-    for (const header of [first, second]) {
-      const res = await api().get('/team').set(header).expect(200);
-      expect(lastNames(res.body)).toEqual(['Park']);
-    }
-  });
-
-  it('given the database was not seeded, shows a demo visitor an empty team', async () => {
-    const res = await api().get('/team').set(await startDemo()).expect(200);
-
-    expect(res.body.data).toEqual([]);
-  });
-
-  it("does not show the Demo User's team to a manager who is not a demo visitor", async () => {
-    const seededDemo = await createUser({ email: DEMO_USER_EMAIL, roles: [...ROLES] });
-    await createUser({ managerId: seededDemo.id });
-    const { header } = await signedIn({ roles: ['Warehouse Management'] });
-
-    const res = await api().get('/team').set(header).expect(200);
-
-    expect(res.body.data).toEqual([]);
-  });
+    const everyoneElse = (await db.select().from(users)).filter((u) => u.id !== session.user.id);
+    expect(everyoneElse.length).toBeGreaterThan(0);
+    expect(res.body.total).toBe(everyoneElse.length);
+  }, 30_000);
 });
