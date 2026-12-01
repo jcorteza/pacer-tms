@@ -6,6 +6,10 @@ import { TextField } from '../components/fields.tsx'
 import { hasErrors, useForm, type Errors } from '../components/form.ts'
 import { Message } from '../components/Message.tsx'
 
+/** The same limits the API enforces. */
+const PASSWORD_MIN = 8
+const PASSWORD_MAX = 64
+
 const BLANK = { current: '', next: '', confirm: '' }
 type Values = typeof BLANK
 
@@ -13,7 +17,8 @@ function validate({ current, next, confirm }: Values): Errors<Values> {
   const errors: Errors<Values> = {}
   if (!current) errors.current = 'Enter your current password.'
   if (!next) errors.next = 'Enter a new password.'
-  else if (next.length < 8) errors.next = 'New password must be at least 8 characters.'
+  else if (next.length < PASSWORD_MIN) errors.next = `New password must be at least ${PASSWORD_MIN} characters.`
+  else if (next.length > PASSWORD_MAX) errors.next = `New password must be ${PASSWORD_MAX} characters or fewer.`
   if (!confirm) errors.confirm = 'Confirm your new password.'
   else if (next && confirm !== next) errors.confirm = 'Passwords do not match.'
   return errors

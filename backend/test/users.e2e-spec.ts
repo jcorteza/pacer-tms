@@ -252,6 +252,30 @@ describe('email addresses', () => {
   });
 });
 
+describe('refusals only the database can see', () => {
+  const EMAIL_TAKEN = 'Email is already used by another user';
+
+  it('given an email another user has, says the email is taken, when creating and when editing', async () => {
+    await createUser({ email: 'taken@larkspur.test' });
+
+    const created = await postUser({ email: 'taken@larkspur.test' });
+    const { res } = await patchUser({ email: 'Taken@larkspur.test' });
+
+    expect([created.status, res.status]).toEqual([409, 409]);
+    expect(created.body.message).toBe(EMAIL_TAKEN);
+    expect(res.body.message).toBe(EMAIL_TAKEN);
+  });
+
+  it('given a manager set as their own manager, says so', async () => {
+    const { header } = await signedInManager();
+    const user = await createUser({ roles: ['Warehouse Management'] });
+
+    const res = await api().patch(`/users/${user.id}`).set(header).send({ managerId: user.id }).expect(400);
+
+    expect(res.body.message).toBe('Manager cannot be the user themselves');
+  });
+});
+
 describe('password length', () => {
   it.each([
     [7, 400],
