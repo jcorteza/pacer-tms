@@ -53,8 +53,8 @@ export const managers = [
 ]
 
 export const sites = [
-  { id: 1, code: 'A1', name: 'Central DC', address: '1200 Industrial Pkwy', city: 'Columbus', state: 'OH', zip: '43228', phone: '614-555-0100', managerId: 'u-priya' },
-  { id: 2, code: 'A2', name: 'Northgate Depot', address: '88 Harbor Rd', city: 'Cleveland', state: 'OH', zip: '44113', phone: '216-555-0111', managerId: 'u-gareth' },
+  { id: 1, code: 'A1', name: 'Central DC', address: '1200 Industrial Pkwy', city: 'Columbus', state: 'OH', zip: '43228', phone: '614-555-0100', managerId: 'u-priya', timezone: 'America/New_York' },
+  { id: 2, code: 'A2', name: 'Northgate Depot', address: '88 Harbor Rd', city: 'Cleveland', state: 'OH', zip: '44113', phone: '216-555-0111', managerId: 'u-gareth', timezone: 'America/New_York' },
 ]
 
 export const buildings = [
@@ -100,7 +100,7 @@ export const warehouseReportees = [
   reportee('r-jun', 'Jun', 'Park', 'Dock loader', 'Warehouse', 'Central DC', '(312) 555-0148'),
 ]
 export const operationsReportees = [
-  reportee('r-gabriela', 'Gabriela', 'Santos', 'Carrier coordinator', 'Dispatcher', 'Remote', '(312) 555-0164'),
+  reportee('r-gabriela', 'Gabriela', 'Santos', 'Carrier coordinator', 'Dispatcher', 'Northgate Depot', '(312) 555-0164'),
   reportee('r-ines', 'Ines', 'Moreau', 'Lead dispatcher', 'Dispatcher', 'Central DC', '(312) 555-0161'),
   reportee('r-lucy', 'Lucy', 'Frost', 'Customer support specialist', 'Customer Service', 'Corporate office', null),
 ]

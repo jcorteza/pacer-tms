@@ -45,14 +45,13 @@ describe('GET /team', () => {
       title: 'Dock loader',
       email: 'jun.park@larkspur.test',
       phone: '(312) 555-0148',
-      location: 'Central DC',
       roles: ['Warehouse' as const],
     };
     const reportee = await createUser({ ...details, managerId: user.id, settings: { theme: 'dark' } });
 
     const res = await api().get('/team').set(header).expect(200);
 
-    expect(res.body.data).toEqual([{ id: reportee.id, ...details }]);
+    expect(res.body.data).toEqual([{ id: reportee.id, ...details, location: 'Corporate office' }]);
   });
 
   it('given more reportees than fit on a page, serves the rest on the next page', async () => {

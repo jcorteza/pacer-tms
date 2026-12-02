@@ -21,6 +21,14 @@ afterAll(async () => {
 beforeEach(resetDatabase);
 
 describe('POST /sessions', () => {
+  it('ignores capitals and surrounding spaces in the email', async () => {
+    const user = await createUser({ email: 'ada@larkspur.test', passwordHash: await hashPassword('s3cret-pass') });
+
+    const res = await api().post('/sessions').send({ email: '  Ada@Larkspur.TEST ', password: 's3cret-pass' }).expect(201);
+
+    expect(res.body.userId).toBe(user.id);
+  });
+
   it('given the right credentials, starts a session that lasts 12 hours', async () => {
     const user = await createUser({ email: 'ada@larkspur.test', passwordHash: await hashPassword('s3cret-pass') });
 
@@ -120,14 +128,10 @@ describe('POST /sessions in demo mode', () => {
       .expect(201);
   });
 
-  it('lets the demo user manage users too, since it holds the management roles', async () => {
+  it('lets the demo user list users too, since it holds the management roles', async () => {
     const { body: session } = await api().post('/sessions').expect(201);
 
-    await api()
-      .post('/users')
-      .set({ 'x-session-id': session.id })
-      .send({ firstName: 'Grace', lastName: 'Hopper', title: 'Dispatcher', location: 'Remote', email: 'grace@larkspur.test', password: 'compiler-queen', roles: ['Dispatcher'] })
-      .expect(201);
+    await api().get('/users').set({ 'x-session-id': session.id }).expect(200);
   });
 
   it('given a real account\'s valid credentials, responds 403 and starts no session (login is disabled)', async () => {

@@ -199,6 +199,7 @@ export const resources: Resource[] = [
         city: 'Reno',
         state: 'NV',
         zip: '89502',
+        timezone: 'America/Los_Angeles',
       });
     },
     patch: { phone: '555-0199' },

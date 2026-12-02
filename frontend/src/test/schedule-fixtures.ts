@@ -1,0 +1,75 @@
+/** A week at Reno shaped like the backend's schedule responses. "Today" in these tests is Tue 17 Nov 2026. */
+
+/** The instant a Reno clock shows `time` on `date`. Only for dates on standard time (UTC−8), as this week is. */
+export const reno = (date: string, time: string) => new Date(`${date}T${time}:00-08:00`).toISOString()
+
+export const renoShift = (date: string, from: string, to: string) => ({ startsAt: reno(date, from), endsAt: reno(date, to) })
+
+/** Noon in Reno on Tue 17; already Wed 18 in Tokyo, where the tests run. */
+export const NOW = new Date('2026-11-17T20:00:00.000Z')
+export const WEEK = '2026-11-16'
+
+export const renoWarehouse = { id: 1, name: 'Reno Distribution Center', timezone: 'America/Los_Angeles' }
+export const saltLakeWarehouse = { id: 2, name: 'Salt Lake Cross-Dock', timezone: 'America/Denver' }
+
+const member = (id: string, firstName: string, lastName: string, title: string, currentStatus: string) => ({
+  id,
+  firstName,
+  lastName,
+  title,
+  currentStatus,
+})
+
+export const staff = [
+  member('s-jamal', 'Jamal', 'Brooks', 'Forklift operator', 'lunch'),
+  member('s-ben', 'Ben', 'Carter', 'Shift lead', 'break'),
+  member('s-sofia', 'Sofia', 'Marin', 'Picker / packer', 'off'),
+  member('s-alina', 'Alina', 'Petrov', 'Receiving clerk', 'on_shift'),
+  member('s-kenji', 'Kenji', 'Tanaka', 'Dock loader', 'off'),
+]
+
+const HOURS = {
+  E: ['05:00', '13:00'],
+  M: ['09:00', '17:00'],
+  L: ['13:00', '21:00'],
+  C: ['07:00', '12:00'],
+} as const
+
+/** One entry per day from Mon 16; letters are the shifts that day (two letters are two shifts). */
+const ROTA: Record<string, string[]> = {
+  's-ben': ['E', 'E', 'EL', 'E', 'E', '', ''], // 48h
+  's-alina': ['E', 'E', 'E', '', 'E', 'M', ''], // 40h, leave Thu
+  's-jamal': ['M', 'M', 'M', 'M', '', 'M', ''], // 40h
+  's-sofia': ['L', '', '', 'L', 'M', '', 'L'], // 32h, vacation Tue and Wed
+  's-kenji': ['L', 'M', 'C', 'L', 'L', '', ''], // 37h, sick Tue
+}
+
+let nextId = 1
+const shifts = Object.entries(ROTA).flatMap(([userId, days]) =>
+  days.flatMap((letters, day) =>
+    [...letters].map((letter) => {
+      const [from, to] = HOURS[letter as keyof typeof HOURS]
+      return { id: nextId++, userId, ...renoShift(`2026-11-${16 + day}`, from, to) }
+    }),
+  ),
+)
+
+export const timeOff = [
+  { userId: 's-sofia', type: 'vacation', startDate: '2026-11-17', endDate: '2026-11-18' },
+  { userId: 's-alina', type: 'leave', startDate: '2026-11-19', endDate: '2026-11-19' },
+  { userId: 's-kenji', type: 'sick', startDate: '2026-11-17', endDate: '2026-11-17' },
+]
+
+/**
+ * Headcount: Mon 5 of 4, Tue 3 of 4 (Kenji is sick), Wed 4 of 4, Thu 4 of 4, Fri 4 of 4,
+ * Sat 2 of 2, Sun 1 of 2.
+ */
+export const renoWeek = { warehouse: renoWarehouse, weekStart: WEEK, staff, shifts, timeOff }
+
+export const emptyWeek = (warehouse = renoWarehouse, weekStart = WEEK) => ({
+  warehouse,
+  weekStart,
+  staff,
+  shifts: [],
+  timeOff: [],
+})
