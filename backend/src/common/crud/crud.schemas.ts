@@ -25,15 +25,17 @@ const clientWritable = (table: SoftDeletable) =>
   );
 
 /** Body schemas for POST (all required fields) and PATCH (any non-empty subset); unknown keys are rejected. */
-export function crudSchemas(table: SoftDeletable, { generatedCode = false } = {}) {
+export function crudSchemas(table: SoftDeletable, { generatedCode = false, fields = {} as z.ZodRawShape } = {}) {
   const keep = clientWritable(table);
   const insertBase = createInsertSchema(table as never) as unknown as BodySchema;
   const updateBase = createUpdateSchema(table as never) as unknown as BodySchema;
 
-  const picked = insertBase.pick(keep);
+  /** `fields` tightens individual columns beyond what their type says. */
+  const picked = insertBase.pick(keep).extend(fields);
   const insert = (generatedCode ? picked.partial({ code: true }) : picked).strict();
   const update = updateBase
     .pick(keep)
+    .extend(z.object(fields).partial().shape)
     .strict()
     .refine((body) => Object.keys(body).length > 0, 'Provide at least one field to update');
   return { insert, update };

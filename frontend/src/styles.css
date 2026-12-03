@@ -112,9 +112,16 @@ h1, h2 { margin: 0; }
 
 /* ---- Forms ---- */
 .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-/* Fields side by side share the row, each at least ~10rem before wrapping to the next line. */
-.row { display: flex; flex-wrap: wrap; gap: 12px; }
-.row > .field { flex: 1 1 10rem; }
+/*
+ * Fields side by side share the row, each at least ~10rem before wrapping to the next line. Their labels, inputs,
+ * hints and errors share tracks (subgrid), so inputs stay level when one label wraps or one field has an error.
+ * The spacing is margins, as a row gap would also open space under empty tracks.
+ */
+.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); column-gap: 12px; margin-bottom: -12px; }
+.row > .field { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 0; margin-bottom: 12px; }
+.row > .field > * + * { margin-top: 6px; }
+.row > .field > .label { align-self: end; }
+.row > .field > .error { align-self: start; }
 .label { font-size: 13px; line-height: 18px; font-weight: 600; }
 .hint { font-size: 12px; line-height: 16px; color: var(--ink-muted); }
 .error { display: flex; gap: 6px; align-items: flex-start; font-size: 13px; line-height: 18px; font-weight: 700; color: var(--ink); }
@@ -206,3 +213,56 @@ h1, h2 { margin: 0; }
 .login-sub { margin: 0; font-size: 16px; line-height: 24px; color: var(--ink-muted); text-align: center; }
 .login-card { width: 100%; max-width: 27.5rem; display: flex; flex-direction: column; gap: 20px; padding: clamp(1.25rem, 4vw, 1.75rem); background: var(--surface-card); border: 1px solid var(--line); border-radius: var(--radius-lg); }
 .login-note { width: 100%; max-width: 27.5rem; }
+
+/* ---- Schedule ---- */
+.pill { display: inline-flex; align-self: flex-start; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap; }
+.pill-info { background: var(--msg-info-bg); color: var(--ink); }
+.pill-status { background: var(--msg-status-bg); color: var(--msg-status-ink); }
+.pill-warning { background: var(--msg-warning-bg); color: var(--msg-warning-ink); }
+.strong { font-weight: 700; }
+.num { font-variant-numeric: tabular-nums; }
+.schedule-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.week-picker { display: flex; align-items: center; gap: 8px; }
+.week-picker .icon-btn { border: 1px solid var(--control-border); background: var(--surface-card); }
+.week-picker .previous svg { transform: rotate(90deg); }
+.week-picker .next svg { transform: rotate(-90deg); }
+.week-picker .strong { min-width: 10rem; text-align: center; }
+.schedule-layout { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px; }
+.calendar-card { flex: 999 1 40rem; overflow: hidden; }
+.calendar-scroll { overflow-x: auto; }
+/* Two shared rows, so every day's header is as tall as the tallest and the hour lines stay level. */
+.calendar { --hour: 2.25rem; display: grid; grid-template-columns: 3.25rem repeat(7, minmax(6.5rem, 1fr)); grid-template-rows: auto auto; min-width: 48.75rem; }
+.calendar-axis, .calendar-day { display: grid; grid-row: span 2; grid-template-rows: subgrid; min-width: 0; }
+.calendar-day { border-left: 1px solid var(--line); }
+.calendar-day[aria-current="date"] { background: var(--surface-subtle); }
+.calendar-day-head { display: flex; flex-direction: column; gap: 6px; padding: 10px 6px; border-bottom: 1px solid var(--line); }
+.calendar-day-name { font-size: 15px; font-weight: 700; }
+/* Fixed height per hour, with a little room above and below for the first and last labels. */
+.calendar-body { position: relative; height: calc(var(--hour) * var(--hours)); margin: 10px 0; }
+.calendar-grid { background-image: linear-gradient(to bottom, var(--line-subtle) 1px, transparent 1px); background-size: 100% var(--hour); }
+.calendar-hour { position: absolute; right: 6px; transform: translateY(-50%); font-size: 12px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.shift-block { position: absolute; overflow: auto; padding: 4px; border: 1px solid transparent; border-radius: 8px; font-size: 12px; line-height: 16px; }
+.shift-early { background: var(--msg-info-bg); border-color: var(--disabled-border); }
+.shift-mid { background: var(--msg-status-bg); color: var(--msg-status-ink); }
+.shift-late { background: var(--ink); color: var(--ink-inverse); }
+.shift-custom { background: var(--surface-card); border-color: var(--control-border); }
+.shift-title { font-weight: 700; overflow-wrap: anywhere; }
+.shift-names { margin: 4px 0 0; padding: 0; list-style: none; font-weight: 600; }
+.shift-names li { padding: 0 4px; }
+.off-card { margin: 0 3px; padding: 6px; border: 1px dashed var(--control-border); border-radius: 8px; background: var(--surface-card); font-size: 12px; font-weight: 600; }
+.calendar-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 12px 16px; border-top: 1px solid var(--line); background: var(--surface-subtle); font-size: 12px; }
+.calendar-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.legend-swatch { width: 14px; height: 14px; border: 1px solid var(--disabled-border); border-radius: 4px; }
+.schedule-side { flex: 1 1 18rem; overflow: hidden; }
+.side-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; padding: 16px; }
+.side-head h2, .summary h2 { font-size: 16px; line-height: 22px; font-weight: 700; }
+.side-list { display: flex; flex-direction: column; }
+.staff-row { display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 10px 16px; border: 0; border-top: 1px solid var(--line-subtle); background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.staff-row:hover, .staff-row[aria-pressed="true"] { background: var(--line-subtle); }
+.staff-line { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.hours-bar { position: relative; display: block; height: 6px; border-radius: 999px; background: var(--msg-info-bg); }
+.hours-fill { position: absolute; left: 0; top: 0; height: 100%; border-radius: 999px; background: var(--ink); }
+.hours-target { position: absolute; top: -3px; width: 2px; height: 12px; background: var(--ink-muted); }
+.summary { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; padding: 16px; }
+.summary-close { margin-left: auto; }
+.figure { font-size: 28px; line-height: 34px; font-weight: 700; font-stretch: 112%; font-variant-numeric: tabular-nums; }

@@ -11,6 +11,7 @@ export type Site = {
   zip: string
   phone: string
   managerId: string
+  timezone: string
 }
 
 export type Building = {
@@ -52,4 +53,23 @@ export type Reportee = {
   phone: string | null
   location: string
   roles: string[]
+}
+
+export type ScheduleWarehouse = { id: number; name: string; timezone: string }
+
+export type CurrentStatus = 'on_shift' | 'training' | 'lunch' | 'break' | 'off'
+
+export type StaffMember = { id: string; firstName: string; lastName: string; title: string; currentStatus: CurrentStatus }
+
+export type Shift = { id: number; userId: string; startsAt: string; endsAt: string }
+
+/** Whole days, both included. */
+export type TimeOff = { userId: string; type: 'vacation' | 'sick' | 'leave'; startDate: string; endDate: string }
+
+export type ScheduleWeek = {
+  warehouse: ScheduleWarehouse
+  weekStart: string
+  staff: StaffMember[]
+  shifts: Shift[]
+  timeOff: TimeOff[]
 }

@@ -5,12 +5,13 @@ import { changedFields, hasErrors, requiredErrors, useForm, type Errors } from '
 import { Modal } from '../../components/Modal.tsx'
 import { SectionCard } from './SectionCard.tsx'
 import { STATES } from './states.ts'
+import { TIME_ZONES } from './timeZones.ts'
 import type { Site } from '../../api/types.ts'
 import { createSite, updateSite } from '../../api/warehouse-codes.ts'
 import type { SectionProps } from './types.ts'
 import type { User } from '../../auth/session.ts'
 
-type Values = { name: string; address: string; city: string; state: string; zip: string; phone: string; managerId: string }
+type Values = { name: string; address: string; city: string; state: string; zip: string; phone: string; managerId: string; timezone: string }
 
 const LABELS: Record<keyof Values, string> = {
   name: 'Site name',
@@ -20,6 +21,7 @@ const LABELS: Record<keyof Values, string> = {
   zip: 'ZIP code',
   phone: 'Phone',
   managerId: 'Manager',
+  timezone: 'Time zone',
 }
 
 function validate(values: Values): Errors<Values> {
@@ -40,8 +42,14 @@ function SiteDialog({ site, managers, onClose, onSaved }: DialogProps) {
     zip: site?.zip ?? '',
     phone: site?.phone ?? '',
     managerId: site?.managerId ?? '',
+    timezone: site?.timezone ?? '',
   }
   const { values, errors, setErrors, set } = useForm(initial)
+  // A zone set outside this list still shows as the current choice.
+  const zones =
+    !site || TIME_ZONES.some((z) => z.value === site.timezone)
+      ? TIME_ZONES
+      : [...TIME_ZONES, { value: site.timezone, label: site.timezone }]
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
 
@@ -74,6 +82,7 @@ function SiteDialog({ site, managers, onClose, onSaved }: DialogProps) {
         <SelectField label="State" required placeholder="Select state" options={STATES} value={values.state} onChange={set('state')} error={errors.state} />
         <TextField label="ZIP code" required inputMode="numeric" value={values.zip} onChange={set('zip')} error={errors.zip} />
       </div>
+      <SelectField label="Time zone" required placeholder="Select time zone" options={zones} value={values.timezone} onChange={set('timezone')} error={errors.timezone} />
       <TextField label="Phone" required type="tel" value={values.phone} onChange={set('phone')} error={errors.phone} />
       <SelectField
         label="Manager"

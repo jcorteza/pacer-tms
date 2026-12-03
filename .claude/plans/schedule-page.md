@@ -63,6 +63,27 @@ Second half of the Teams & Schedule mockups (Team is built). The mockups are the
 - The shift and all its hours belong to the day and week it starts in. It's drawn on that day up to midnight, marked "+1".
 - It can't run into the person's vacation or leave. A shift ending exactly at midnight doesn't count as running into the next day.
 
+## Approved, not yet built (adjusted and unscheduled mockups)
+Where these differ from earlier sections, these win. Phase 1 as committed doesn't include any of them.
+
+### Reading views (finish before phase 2)
+- Each shift saves its `preset` (early, mid, late). It's "adjusted" when its times differ from the preset's. There are no shifts without a preset, so custom hours no longer get their own block.
+- Employee view: adjusted blocks are white with a dark border and read "Mid, adjusted"; the day says "· adjusted"; the summary counts adjusted shifts; the employee list tags them; the legend explains them.
+- Team view: adjusted people stay in their preset's block with a small clock icon that opens their week.
+- People needed per preset (Early/Mid/Late): weekdays 2/1/1, weekends 1/0/1. The sample data follows this.
+- Open slots show wherever a preset still needs people. A day is short when it has any open slot, even if the people total is met.
+- A week with no shifts says nothing is scheduled and lists the shifts needed.
+
+### Audit log (finish before phase 2)
+- Remove the log's edit and delete routes. Entries can't be changed.
+- Keep the create route, but take the user from the session, never from the request.
+
+### Editing (phase 2)
+- Each preset can be added once per person per day, then adjusted or reset to the preset.
+- Every adjustment needs a reason and logs the old and new hours. A copy reuses the original reason. Over 12h still needs the override.
+- Overlapping shifts show a warning. Start and end are dropdowns in 30-minute steps; an earlier end means the next day.
+- No time off controls. Presets stay 8h with no lunch deduction, and overlaps count once.
+
 ## Mockup details to build
 ### All views
 - Week range with previous and next; today's column highlighted.
@@ -71,13 +92,13 @@ Second half of the Teams & Schedule mockups (Team is built). The mockups are the
 
 ### Team view (`Schedule`)
 - Subtitle with the warehouse and employee count; Copy last week and Edit schedule.
-- Warning banner naming the short days and who is sick.
-- Blocks list first names alphabetically. A sick name has a dashed border and a plus icon.
+- Warning banner naming the short days and who called in.
+- Blocks list first names alphabetically. Someone who called in has their name crossed out; the schedule doesn't say why (it shows "Called in", never "Sick").
 - **Hours this week** list: name, title, hours, overtime pill, time off, and a bar out of 48h with a mark at 40h (full when above 48h).
 - Picking an employee filters the view (Decision #46). The prototype only highlights them.
 
 ### Employee view (`Schedule_Employee`)
-- Show everyone and Edit <name>'s schedule.
+- An X at the far right of the summary card returns to everyone; Edit <name>'s schedule.
 - Summary card: initials, name, title, status now, scheduled hours, shift count, over/on/under 40h, and time off.
 - Day header: hours or time off, with a caption (shift name, Not working or Not scheduled). Days that take the week past 40h are marked overtime.
 - Blocks show the name, times and scheduled hours; time off days show a dashed card.
@@ -127,7 +148,7 @@ Second half of the Teams & Schedule mockups (Team is built). The mockups are the
   - user id ref, unique (one current status each)
   - status: on shift, training, lunch, break, off. A user with no row is off.
 
-**Migration (changed with the phase 1 tests, pending approval):** set time zones for existing sites to each state's main zone (NV → `America/Los_Angeles`, UT → `America/Denver`, OH → `America/New_York`). Match each user's `location` to a warehouse name before dropping the column; anything unmatched becomes Corporate office.
+**Migration:** set time zones for existing sites to each state's main zone (NV → `America/Los_Angeles`, UT → `America/Denver`, OH → `America/New_York`). A site whose state isn't one of the 50 or DC stops the migration with an error. The API refuses to save such a state. Match each user's `location` to a warehouse name before dropping the column; anything unmatched becomes Corporate office.
 
 ## API
 | Route | Purpose |

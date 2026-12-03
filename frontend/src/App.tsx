@@ -6,6 +6,7 @@ import { NAV_ITEMS } from './nav.ts'
 import { ComingSoonPage } from './pages/ComingSoonPage.tsx'
 import { ConfigurationPage } from './pages/ConfigurationPage.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
+import { SchedulePage } from './pages/SchedulePage.tsx'
 import { SettingsPage } from './pages/SettingsPage.tsx'
 import { TeamPage } from './pages/TeamPage.tsx'
 import { Shell } from './shell/Shell.tsx'
@@ -32,6 +33,7 @@ export function AppRoutes() {
             </RequireRole>
           }
         />
+        <Route path="schedule" element={<SchedulePage />} />
         <Route path="team" element={<TeamPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>

@@ -1,0 +1,35 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "828f7b9b-793d-4ca7-8b0b-fff8d00c1479",
+  "prevIds": [
+    "d65916ac-1e6c-4e2a-8a32-234c129975bb"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "location"
+      ],
+      "writes": [
+        "s|col|public.users.location",
+        "n|col|public.users.location",
+        "e|col|public.users.location"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"users\",\"location\"]"
+    }
+  ]
+}

@@ -19,6 +19,8 @@ import { SessionGuard } from '../auth/session.guard.js';
 import type { CrudConfig, SoftDeletable } from '../common/crud/crud.config.js';
 import { crudSchemas, pageQuery } from '../common/crud/crud.schemas.js';
 import { CrudService } from '../common/crud/crud.service.js';
+import { timeZone } from '../common/time-zone.js';
+import { usState } from '../common/us-states.js';
 import { warehouseCodes } from '../db/schema.js';
 import { CONFIGURATION_WRITERS } from './configuration-writers.js';
 
@@ -28,7 +30,10 @@ const WAREHOUSE_CODES: CrudConfig = {
   pageSize: 50,
   generatedCode: true,
 };
-const { insert: createBody, update: updateBody } = crudSchemas(WAREHOUSE_CODES.table, { generatedCode: true });
+const { insert: createBody, update: updateBody } = crudSchemas(WAREHOUSE_CODES.table, {
+  generatedCode: true,
+  fields: { state: usState, timezone: timeZone },
+});
 
 /** Every route needs a signed-in session, and each user's requests to a route are rate limited. */
 @Controller('warehouse-codes')

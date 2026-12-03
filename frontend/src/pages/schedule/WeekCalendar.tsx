@@ -1,0 +1,106 @@
+import type { CSSProperties, ReactNode } from 'react'
+import { dayName } from './dates.ts'
+import { type Block, visibleHours } from './layout.ts'
+import { PRESETS } from './presets.ts'
+
+export type CalendarDay = {
+  date: string
+  header: ReactNode
+  blocks: Block[]
+  /** What goes inside each block. */
+  renderBlock: (block: Block) => ReactNode
+  /** Shown at the top of the column, e.g. a time off card. */
+  note?: ReactNode
+}
+
+const pad = (hour: number) => `${String(hour % 24).padStart(2, '0')}:00`
+
+/** Someone who called in: crossed out, and said aloud because a line through may not be. The reason isn't shown. */
+export const CalledIn = ({ children }: { children: ReactNode }) => (
+  <>
+    <s>{children}</s>
+    <span className="visually-hidden"> called in</span>
+  </>
+)
+
+/**
+ * Seven day columns against an hour axis. Each hour has a fixed height on purpose, so that a block's
+ * size matches how long it lasts; a narrow window scrolls the calendar sideways.
+ */
+export function WeekCalendar({ days, today }: { days: CalendarDay[]; today: string }) {
+  const { from, to } = visibleHours(days.flatMap((day) => day.blocks))
+  const hours = Array.from({ length: to - from + 1 }, (_, i) => from + i)
+  /** Distance down a column for a time given in minutes from midnight. */
+  const offset = (minutes: number) => `calc(var(--hour) * ${minutes / 60 - from})`
+
+  const blockStyle = (block: Block): CSSProperties => ({
+    top: offset(block.startMinutes),
+    height: `calc(var(--hour) * ${(block.endMinutes - block.startMinutes) / 60})`,
+    left: `calc(${(block.lane / block.lanes) * 100}% + 2px)`,
+    width: `calc(${100 / block.lanes}% - 4px)`,
+  })
+
+  return (
+    <section className="card calendar-card" aria-label="Weekly calendar">
+      <div className="calendar-scroll">
+        <div className="calendar" style={{ '--hours': to - from } as CSSProperties}>
+          <div className="calendar-axis" aria-hidden="true">
+            <div />
+            <div className="calendar-body">
+              {hours.map((hour) => (
+                <span key={hour} className="calendar-hour" style={{ top: offset(hour * 60) }}>
+                  {pad(hour)}
+                </span>
+              ))}
+            </div>
+          </div>
+          {days.map((day) => (
+            <div
+              key={day.date}
+              role="group"
+              aria-label={dayName(day.date)}
+              aria-current={day.date === today ? 'date' : undefined}
+              className="calendar-day"
+            >
+              <div className="calendar-day-head">
+                <span className="calendar-day-name">{dayName(day.date)}</span>
+                {day.header}
+              </div>
+              <div className="calendar-body calendar-grid">
+                {day.note}
+                {day.blocks.map((block) => {
+                  const times = `${block.start}–${block.end}`
+                  const name = [block.preset, times, block.endsNextDay && '+1'].filter(Boolean).join(' ')
+                  return (
+                    <div
+                      key={`${block.start} ${block.end}`}
+                      role="group"
+                      aria-label={name}
+                      className={`shift-block shift-${block.preset?.toLowerCase() ?? 'custom'}`}
+                      style={blockStyle(block)}
+                    >
+                      <div className="shift-title">
+                        {block.label}
+                        {block.endsNextDay && ' +1'}
+                      </div>
+                      {day.renderBlock(block)}
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="calendar-legend">
+        {PRESETS.map((preset) => (
+          <span key={preset.name}>
+            <span aria-hidden="true" className={`legend-swatch shift-${preset.name.toLowerCase()}`} />
+            {preset.name} {preset.from}–{preset.to}
+          </span>
+        ))}
+        <span className="caption">Crossed out = called in</span>
+      </div>
+    </section>
+  )
+}

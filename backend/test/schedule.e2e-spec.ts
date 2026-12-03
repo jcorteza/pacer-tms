@@ -1,6 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
-import { shifts, users, warehouseCodes } from '../src/db/schema.js';
+import { shifts, warehouseCodes } from '../src/db/schema.js';
 import {
   closeDatabase,
   createShift,
@@ -305,6 +305,43 @@ describe('a site’s time zone', () => {
 
     const [stored] = await db.select().from(warehouseCodes);
     expect(stored.timezone).toBe('America/Denver');
+  });
+});
+
+describe('a site’s state', () => {
+  const body = (managerId: string, state: string) => ({
+    name: 'Eastside',
+    managerId,
+    phone: '555-0103',
+    address: '5 Depot Way',
+    city: 'Reno',
+    state,
+    zip: '89502',
+    timezone: RENO,
+  });
+
+  it.each(['PR', 'NX', 'nv', 'Nevada', ''])('given %j, a new site is refused with 400 and not saved', async (state) => {
+    const { user, header } = await signedIn({ roles: ['Operations Management'] });
+
+    await api().post('/warehouse-codes').set(header).send(body(user.id, state)).expect(400);
+
+    expect(await db.select().from(warehouseCodes)).toEqual([]);
+  });
+
+  it('given a change to something that is not a US state, refuses it and keeps the old one', async () => {
+    const { header } = await signedIn({ roles: ['Operations Management'] });
+    const warehouse = await site('A1');
+
+    await api().patch(`/warehouse-codes/${warehouse.id}`).set(header).send({ state: 'ZZ' }).expect(400);
+
+    const [stored] = await db.select().from(warehouseCodes);
+    expect(stored.state).toBe(warehouse.state);
+  });
+
+  it.each(['NV', 'DC', 'HI'])('given %s, saves the site', async (state) => {
+    const { user, header } = await signedIn({ roles: ['Operations Management'] });
+
+    await api().post('/warehouse-codes').set(header).send(body(user.id, state)).expect(201);
   });
 });
 

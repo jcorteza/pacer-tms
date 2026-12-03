@@ -1,6 +1,6 @@
 # Pacer TMS frontend
 
-React, TypeScript and Vite. Built so far: sign in, account settings, and configuration (sites, buildings, item locations). Shipments is a placeholder.
+React, TypeScript and Vite. Built so far: sign in, account settings, configuration (sites, buildings, item locations), Team, and the read-only weekly Schedule. Shipments is a placeholder.
 
 ## Commands
 
@@ -42,6 +42,7 @@ Built for desktop and tablet widths. Phones are not a target: below 760px the la
 - **Shell:** a two-column grid, a nav rail of `clamp(13.75rem, 16vw, 17rem)` beside a flexible page. At 760px and under, the rail becomes a horizontally scrolling strip above the page and the account button shows only its icon.
 - **Content width:** pages are capped at `90rem`, so tables and forms don't stretch edge to edge on a very wide screen. Single-column forms (Account settings) are capped at `45rem` for readability.
 - **Tables** sit in a horizontally scrolling wrapper, so a wide table scrolls inside its card and not the whole page.
+- **Schedule calendar** also scrolls sideways inside its card. Its side panel wraps below it when there isn't room beside it.
 - **Forms:** fields stack in one column. Fields placed together in a row wrap onto the next line once each would be narrower than `10rem`.
 - **Dialogs** are at most `35rem` wide and shrink with the window. A tall dialog scrolls inside the dimmed overlay, and its top margin shrinks on short windows.
 - **Login:** the title and the card's padding scale with the window (`clamp`).
@@ -51,7 +52,7 @@ Built for desktop and tablet widths. Phones are not a target: below 760px the la
 - Sizes are `rem`, so they follow the browser's text size setting.
 - Controls use `min-height`, never `height`: the standard is `2.75rem` (44px), so larger text or a wrapped label grows the control instead of clipping it.
 - Widths are maximums with `width: 100%`, so they shrink with the window.
-- Fixed sizes that stay on purpose: the 1px header divider's short height, table row height (on a table cell it acts as a minimum), and the full-viewport overlay behind dialogs.
+- Fixed sizes that stay on purpose: the schedule calendar's height per hour (so a shift's size matches its length), the 1px header divider's short height, table row height (on a table cell it acts as a minimum), and the full-viewport overlay behind dialogs.
 - Don't set `flex: 1 1 <size>` on a field outside a `.row`: in a column layout that size becomes a height.
 
 ## Expanding the ESLint configuration

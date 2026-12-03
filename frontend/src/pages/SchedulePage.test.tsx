@@ -145,6 +145,12 @@ describe('schedule page', () => {
       expect(api.weekRequests()).toEqual([{ warehouseId: '1', week: '2026-11-16' }])
     })
 
+    it('given a date in the address that does not exist, shows this week instead of failing', async () => {
+      const { api } = await open({ route: '/schedule?week=2026-02-30' })
+
+      expect(api.weekRequests()).toEqual([{ warehouseId: '1', week: '2026-11-16' }])
+    })
+
     it('groups people into blocks, listing first names alphabetically', async () => {
       await open()
 
@@ -188,22 +194,25 @@ describe('schedule page', () => {
       }
     })
 
-    it('keeps a sick shift on the calendar, marked', async () => {
+    it('keeps someone who called in on the calendar, with their name crossed out', async () => {
       await open()
 
       const kenji = block('Tue 17', /^Mid/)
         .getAllByRole('listitem')
         .find((item) => item.textContent?.includes('Kenji'))!
-      expect(within(kenji).getByRole('img', { name: 'Out sick' })).toBeInTheDocument()
-      expect(block('Mon 16', /^Late/).queryByRole('img', { name: 'Out sick' })).not.toBeInTheDocument()
+      expect(within(kenji).getByText('Kenji').tagName).toBe('S')
+      expect(kenji).toHaveTextContent('called in') // said aloud too, since a line through may not be
+      expect(kenji).not.toHaveTextContent(/sick/i)
+      expect(within(kenji).queryByRole('img')).not.toBeInTheDocument()
+      expect(block('Mon 16', /^Late/).getByText('Kenji').tagName).not.toBe('S')
     })
 
-    it('warns which days are short and who is sick on them', async () => {
+    it('warns which days are short and who called in on them, without saying why', async () => {
       await open()
 
       const warning = screen.getByText(/below the needed headcount/i).closest('[role="status"]')
       expect(warning).toHaveTextContent('Tue 17 and Sun 22 are below the needed headcount.')
-      expect(warning).toHaveTextContent('Kenji Tanaka called in sick on Tue 17.')
+      expect(warning).toHaveTextContent('Kenji Tanaka called in on Tue 17.')
     })
 
     it('given every day is covered, shows no warning', async () => {
@@ -267,10 +276,10 @@ describe('schedule page', () => {
       expect(calendar().queryByText('Alina')).not.toBeInTheDocument()
     })
 
-    it('when Show everyone is pressed, returns to the team week', async () => {
+    it("when the X on the employee's summary is pressed, returns to the team week", async () => {
       const { user } = await open({ route: '/schedule?employee=s-ben' })
 
-      await user.click(screen.getByRole('link', { name: 'Show everyone' }))
+      await user.click(summary().getByRole('link', { name: 'Show everyone' }))
 
       expect(blockNames('Mon 16', /^Early/)).toEqual(['Alina', 'Ben'])
       expect(currentLocation().search).not.toContain('employee')
@@ -298,7 +307,7 @@ describe('schedule page', () => {
 
     it.each([
       ['s-sofia', 'On vacation', '16h vacation'],
-      ['s-kenji', 'Sick', '3h under'],
+      ['s-kenji', 'Called in', '3h under'],
     ])("takes %s's status from today's time off", async (id, status, detail) => {
       await open({ route: `/schedule?employee=${id}` })
 
@@ -329,11 +338,13 @@ describe('schedule page', () => {
       expect(day('Tue 17').getByText('Not working')).toBeInTheDocument()
     })
 
-    it('keeps the shift visible on a sick day, marked sick', async () => {
+    it('keeps the shift visible on a day they called in, crossed out', async () => {
       await open({ route: '/schedule?employee=s-kenji' })
 
       expect(day('Tue 17').getByRole('group', { name: /^Mid/ })).toBeInTheDocument()
-      expect(day('Tue 17').getByRole('img', { name: 'Out sick' })).toBeInTheDocument()
+      expect(day('Tue 17').getByText('09:00–17:00').closest('s')).toBeInTheDocument()
+      expect(day('Tue 17').getByText('called in')).toBeInTheDocument()
+      expect(day('Tue 17').queryByText(/sick/i)).not.toBeInTheDocument()
     })
 
     it('given someone in the address who is not on this schedule, shows the team week', async () => {

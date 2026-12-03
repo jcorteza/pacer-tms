@@ -11,9 +11,9 @@ import { adminUrl, testDatabaseUrl } from './test-database-url.js';
 const DATABASE = 'pacer_test_migration';
 const LAST_BEFORE_SCHEDULE = '20261201001015_lowercase_emails';
 
-const url = () => {
+const urlOf = (database: string) => {
   const next = new URL(testDatabaseUrl());
-  next.pathname = `/${DATABASE}`;
+  next.pathname = `/${database}`;
   return next.toString();
 };
 
@@ -27,36 +27,57 @@ async function admin(query: string) {
   await client.end();
 }
 
-beforeAll(async () => {
-  await admin(`DROP DATABASE IF EXISTS ${DATABASE} WITH (FORCE)`);
-  await admin(`CREATE DATABASE ${DATABASE}`);
-  pool = new pg.Pool({ connectionString: url() });
+/** A throwaway database as it was before the schedule work. */
+async function databaseBeforeSchedule(database: string) {
+  await admin(`DROP DATABASE IF EXISTS ${database} WITH (FORCE)`);
+  await admin(`CREATE DATABASE ${database}`);
+  const client = new pg.Pool({ connectionString: urlOf(database) });
+  await migrate(drizzle({ client }), { migrationsFolder: oldMigrations });
+  return client;
+}
 
+async function dropDatabase(client: pg.Pool, database: string) {
+  await client.end();
+  await admin(`DROP DATABASE IF EXISTS ${database} WITH (FORCE)`);
+}
+
+/** Sites as [code, name, state], all run by one manager. */
+async function insertSites(client: pg.Pool, sites: [string, string, string][]) {
+  const { rows } = await client.query(`
+    insert into users (first_name, last_name, email, title, location, password_hash, roles)
+    values ('Manny', 'Ger', 'manager@x.test', 'T', 'Corporate office', 'h', '{Warehouse Management}') returning id`);
+  for (const [code, name, state] of sites) {
+    await client.query(
+      `insert into warehouse_codes (code, name, manager_id, phone, address, city, state, zip)
+       values ($1, $2, $3, '1', 'a', 'c', $4, '00000')`,
+      [code, name, rows[0].id, state],
+    );
+  }
+}
+
+beforeAll(async () => {
   oldMigrations = mkdtempSync(join(tmpdir(), 'pacer-migrations-'));
   for (const name of readdirSync('./drizzle').filter((n) => n <= LAST_BEFORE_SCHEDULE)) {
     cpSync(join('./drizzle', name), join(oldMigrations, name), { recursive: true });
   }
-  await migrate(drizzle({ client: pool }), { migrationsFolder: oldMigrations });
+  pool = await databaseBeforeSchedule(DATABASE);
 
+  await insertSites(pool, [
+    ['A1', 'Reno Distribution Center', 'NV'],
+    ['A2', 'Salt Lake Cross-Dock', 'UT'],
+    ['A3', 'Columbus Hub', 'OH'],
+  ]);
   await pool.query(`
     insert into users (first_name, last_name, email, title, location, password_hash, roles) values
-      ('Manny', 'Ger', 'manager@x.test', 'T', 'Corporate office', 'h', '{Warehouse Management}'),
       ('Ren', 'O', 'reno@x.test', 'T', 'Reno Distribution Center', 'h', '{Warehouse}'),
       ('Salt', 'Lake', 'saltlake@x.test', 'T', 'Salt Lake Cross-Dock', 'h', '{Warehouse}'),
       ('Remy', 'Mote', 'remote@x.test', 'T', 'Remote', 'h', '{Warehouse}')`);
-  await pool.query(`
-    insert into warehouse_codes (code, name, manager_id, phone, address, city, state, zip)
-    select site.code, site.name, users.id, '1', 'a', 'c', site.state, '00000'
-    from users, (values ('A1', 'Reno Distribution Center', 'NV'), ('A2', 'Salt Lake Cross-Dock', 'UT'), ('A3', 'Columbus Hub', 'OH'))
-      as site(code, name, state)
-    where users.email = 'manager@x.test'`);
 
   await migrate(drizzle({ client: pool }), { migrationsFolder: './drizzle' });
 }, 60_000);
 
 afterAll(async () => {
-  await pool.end();
-  await admin(`DROP DATABASE IF EXISTS ${DATABASE} WITH (FORCE)`);
+  await dropDatabase(pool, DATABASE);
   rmSync(oldMigrations, { recursive: true, force: true });
 });
 
@@ -90,4 +111,26 @@ describe('the schedule migration', () => {
 
     expect(rows).toEqual([]);
   });
+});
+
+describe('the schedule migration, given a site whose state is not a US state', () => {
+  const BAD = 'pacer_test_migration_bad_state';
+
+  it.each(['PR', 'NX', 'nv'])('fails naming %j, and leaves the database as it was', async (state) => {
+    const bad = await databaseBeforeSchedule(BAD);
+    try {
+      await insertSites(bad, [['A1', 'Somewhere', state]]);
+
+      await expect(migrate(drizzle({ client: bad }), { migrationsFolder: './drizzle' })).rejects.toMatchObject({
+        cause: { message: expect.stringContaining(state) },
+      });
+
+      const { rows } = await bad.query(
+        "select column_name from information_schema.columns where table_name = 'warehouse_codes' and column_name = 'timezone'",
+      );
+      expect(rows).toEqual([]);
+    } finally {
+      await dropDatabase(bad, BAD);
+    }
+  }, 60_000);
 });
