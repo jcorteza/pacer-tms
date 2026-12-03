@@ -84,6 +84,11 @@ Where these differ from earlier sections, these win. Phase 1 as committed doesn'
 - Overlapping shifts show a warning. Start and end are dropdowns in 30-minute steps; an earlier end means the next day.
 - No time off controls. Presets stay 8h with no lunch deduction, and overlaps count once.
 
+## Types and tests
+- Values with a fixed set (shift preset, time off type, current status, roles, audit action and entity type) get one named type, used by the database, API, frontend and tests, added as each becomes relevant. Other tables' statuses are separate work.
+- Sample data and the tables standing in for third-party services aren't tested; they just need to be correct. How Pacer *uses* time off and status is tested, as is seed safety (not overwriting data, resetting demo sessions).
+- "Adjusted" compares only a shift's start and end clock times with its preset's.
+
 ## Mockup details to build
 ### All views
 - Week range with previous and next; today's column highlighted.
@@ -196,11 +201,7 @@ Backend and frontend tests run with the process time zone set to `Asia/Tokyo`, s
 - A shift needs a real user and warehouse, must end after it starts and can't exceed 18h.
 - A warehouse needs a time zone.
 - A user's warehouse is optional but must exist.
-- Only listed statuses and time off types are accepted. One status per user.
-- Shift, time off and status ids are auto-incrementing integers.
-- Time off needs a real user and can't end before it starts.
-- Migration: matching locations become warehouse refs, and the rest become empty.
-- Seed, relative to today at each site: shifts and time off across the seed range. This week has a double, a custom-hours shift, someone over 40h, a sick person with a shift today and a short day. No sick day is after today, vacation and leave include future days, and no shift falls on its owner's vacation or leave. These hold whichever weekday the seed runs on.
+- Migrations have no dedicated tests: nothing deployed needs upgrading. They still run on an empty database before the database and API tests.
 
 ### API (end-to-end, given/when/then)
 - Only the two manager roles have access.

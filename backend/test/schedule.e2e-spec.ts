@@ -219,7 +219,7 @@ describe('GET /schedule/warehouses/:id', () => {
     const res = await getWeek(header, warehouse.id).expect(200);
 
     expect(res.body.shifts).toEqual([
-      { id: kept.id, userId: jun.id, startsAt: '2026-11-17T13:00:00.000Z', endsAt: '2026-11-17T14:00:00.000Z' },
+      { id: kept.id, userId: jun.id, preset: 'early', startsAt: '2026-11-17T13:00:00.000Z', endsAt: '2026-11-17T14:00:00.000Z' },
     ]);
   });
 
@@ -362,31 +362,4 @@ describe("a user's warehouse on Team", () => {
       ['Inoffice', 'Corporate office'],
     ]);
   });
-});
-
-describe('the schedule in demo mode', () => {
-  beforeEach(() => {
-    vi.stubEnv('DEMO_MODE', 'true');
-  });
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
-  it("lets a demo visitor open both seeded sites and see this week's staff and shifts", async () => {
-    const { body: session } = await api().post('/sessions').expect(201);
-    const header = { 'x-session-id': session.id };
-
-    const { body: warehouses } = await api().get('/schedule/warehouses').set(header).expect(200);
-    expect(warehouses).toHaveLength(2);
-
-    for (const warehouse of warehouses) {
-      const today = Temporal.Now.plainDateISO(warehouse.timezone);
-      const monday = today.subtract({ days: today.dayOfWeek - 1 }).toString();
-
-      const res = await getWeek(header, warehouse.id, monday).expect(200);
-
-      expect(res.body.staff).toHaveLength(5);
-      expect(res.body.shifts.length).toBeGreaterThan(0);
-    }
-  }, 30_000);
 });

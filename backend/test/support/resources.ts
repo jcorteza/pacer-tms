@@ -24,8 +24,10 @@ export type Resource = {
   pageSize: number;
   /** Creates the rows this resource points at; returns a body factory (n keeps unique keys unique). */
   setup: () => Promise<(n: number) => Record<string, unknown>>;
-  /** A valid partial update. */
-  patch: Record<string, unknown>;
+  /** A valid partial update; append-only resources have none. */
+  patch?: Record<string, unknown>;
+  /** Rows can be added and read, never changed or removed. */
+  appendOnly?: true;
   /** The status-change log doesn't log itself. */
   logsWrites?: false;
   /** Roles allowed to create, update and delete. Left out, any signed-in user may. Reads are open either way. */
@@ -235,16 +237,13 @@ export const resources: Resource[] = [
     table: schema.statusChangeLog as SoftDeletable,
     pageSize: 50,
     logsWrites: false,
-    setup: async () => {
-      const user = await createUser();
-      return (n) => ({
-        entityType: 'item',
-        entityId: `${n}`,
-        action: 'update',
-        description: 'stock adjusted',
-        userId: user.id,
-      });
-    },
-    patch: { description: 'stock adjusted after recount' },
+    appendOnly: true,
+    // No userId: the entry is always recorded as the signed-in user.
+    setup: async () => (n) => ({
+      entityType: 'item',
+      entityId: `${n}`,
+      action: 'update',
+      description: 'stock adjusted',
+    }),
   },
 ];

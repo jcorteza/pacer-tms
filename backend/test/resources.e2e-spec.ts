@@ -124,28 +124,30 @@ describe.each(resources)('/$path', (resource) => {
     });
   });
 
-  describe('PATCH /:id', () => {
-    it('given a partial update, changes only those fields', async () => {
-      const created = await create(resource, (await resource.setup())(1));
+  if (!resource.appendOnly) {
+    describe('PATCH /:id', () => {
+      it('given a partial update, changes only those fields', async () => {
+        const created = await create(resource, (await resource.setup())(1));
 
-      const res = await api().patch(`/${resource.path}/${created.id}`).set(header).send(resource.patch).expect(200);
+        const res = await api().patch(`/${resource.path}/${created.id}`).set(header).send(resource.patch).expect(200);
 
-      expect(res.body).toMatchObject({ ...created, ...resource.patch });
+        expect(res.body).toMatchObject({ ...created, ...resource.patch });
+      });
+
+      it('given an unknown id, responds 404', async () => {
+        const created = await create(resource, (await resource.setup())(1));
+        const unknownId = typeof created.id === 'number' ? 999_999 : randomUUID();
+
+        await api().patch(`/${resource.path}/${unknownId}`).set(header).send(resource.patch).expect(404);
+      });
+
+      it('given no session, responds 401', async () => {
+        const created = await create(resource, (await resource.setup())(1));
+
+        await api().patch(`/${resource.path}/${created.id}`).send(resource.patch).expect(401);
+      });
     });
-
-    it('given an unknown id, responds 404', async () => {
-      const created = await create(resource, (await resource.setup())(1));
-      const unknownId = typeof created.id === 'number' ? 999_999 : randomUUID();
-
-      await api().patch(`/${resource.path}/${unknownId}`).set(header).send(resource.patch).expect(404);
-    });
-
-    it('given no session, responds 401', async () => {
-      const created = await create(resource, (await resource.setup())(1));
-
-      await api().patch(`/${resource.path}/${created.id}`).send(resource.patch).expect(401);
-    });
-  });
+  }
 
   describe('GET (list)', () => {
     it(`pages ${resource.pageSize} rows at a time, with the total`, async () => {
@@ -182,32 +184,34 @@ describe.each(resources)('/$path', (resource) => {
     });
   });
 
-  describe('DELETE /:id (soft delete)', () => {
-    it('hides the row from reads and lists but keeps it in the table', async () => {
-      const created = await create(resource, (await resource.setup())(1));
+  if (!resource.appendOnly) {
+    describe('DELETE /:id (soft delete)', () => {
+      it('hides the row from reads and lists but keeps it in the table', async () => {
+        const created = await create(resource, (await resource.setup())(1));
 
-      await api().delete(`/${resource.path}/${created.id}`).set(header).expect(204);
+        await api().delete(`/${resource.path}/${created.id}`).set(header).expect(204);
 
-      await api().get(`/${resource.path}/${created.id}`).set(header).expect(404);
-      const list = await api().get(`/${resource.path}`).set(header).expect(200);
-      expect(list.body.total).toBe(0);
-      const [row] = await db.select().from(resource.table).where(eq(resource.table.id, created.id));
-      expect(row.deletedAt).toBeInstanceOf(Date);
+        await api().get(`/${resource.path}/${created.id}`).set(header).expect(404);
+        const list = await api().get(`/${resource.path}`).set(header).expect(200);
+        expect(list.body.total).toBe(0);
+        const [row] = await db.select().from(resource.table).where(eq(resource.table.id, created.id));
+        expect(row.deletedAt).toBeInstanceOf(Date);
+      });
+
+      it('given an already-deleted row, responds 404', async () => {
+        const created = await create(resource, (await resource.setup())(1));
+        await api().delete(`/${resource.path}/${created.id}`).set(header).expect(204);
+
+        await api().delete(`/${resource.path}/${created.id}`).set(header).expect(404);
+      });
+
+      it('given no session, responds 401', async () => {
+        const created = await create(resource, (await resource.setup())(1));
+
+        await api().delete(`/${resource.path}/${created.id}`).expect(401);
+      });
     });
-
-    it('given an already-deleted row, responds 404', async () => {
-      const created = await create(resource, (await resource.setup())(1));
-      await api().delete(`/${resource.path}/${created.id}`).set(header).expect(204);
-
-      await api().delete(`/${resource.path}/${created.id}`).set(header).expect(404);
-    });
-
-    it('given no session, responds 401', async () => {
-      const created = await create(resource, (await resource.setup())(1));
-
-      await api().delete(`/${resource.path}/${created.id}`).expect(401);
-    });
-  });
+  }
 
   if (resource.logsWrites !== false) {
     describe('status-change log', () => {
@@ -245,4 +249,25 @@ describe.each(resources)('/$path', (resource) => {
       });
     });
   }
+});
+
+describe('who an audit log entry is recorded as', () => {
+  const entry = { entityType: 'item', entityId: '1', action: 'update', description: 'stock adjusted' };
+
+  it('is the signed-in user', async () => {
+    const { user, header } = await signedIn();
+
+    const res = await api().post('/status-change-log').set(header).send(entry).expect(201);
+
+    expect(res.body.userId).toBe(user.id);
+  });
+
+  it('cannot be chosen by the request, which is refused and records nothing', async () => {
+    const { header } = await signedIn();
+    const someoneElse = await createUser();
+
+    await api().post('/status-change-log').set(header).send({ ...entry, userId: someoneElse.id }).expect(400);
+
+    expect(await db.select().from(statusChangeLog)).toEqual([]);
+  });
 });

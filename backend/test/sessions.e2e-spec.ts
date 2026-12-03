@@ -166,14 +166,12 @@ describe('resetting the data for a new demo session', () => {
     expect((await db.select().from(users)).length).toBeGreaterThan(1);
   }, 30_000);
 
-  it('leaves exactly one Demo User, signed in, with everyone else reporting to them', async () => {
+  it('leaves exactly one Demo User, signed in', async () => {
     await startDemo();
     const session = await startDemo();
 
     const found = await demoUsers();
     expect(found.map((u) => u.id)).toEqual([session.user.id]);
-    const others = (await db.select().from(users)).filter((u) => u.id !== session.user.id);
-    expect(others.filter((u) => u.managerId !== session.user.id)).toEqual([]);
   }, 30_000);
 
   it('ends the previous demo session', async () => {

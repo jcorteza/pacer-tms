@@ -158,10 +158,17 @@ describe('schedule page', () => {
       expect(blockNames('Mon 16', /^Late 13:00–21:00/)).toEqual(['Kenji', 'Sofia'])
     })
 
-    it('gives custom hours their own block, labelled with the times', async () => {
-      await open()
+    it("keeps an adjusted person in their preset's block, with a clock that opens their week", async () => {
+      const { user } = await open()
+      const wedMid = block('Wed 18', /^Mid 09:00–17:00/)
+      expect(wedMid.getByText('Kenji')).toBeInTheDocument()
+      expect(day('Wed 18').queryByRole('group', { name: /07:00/ })).not.toBeInTheDocument()
+      expect(wedMid.queryByRole('link', { name: /Jamal/ })).not.toBeInTheDocument()
 
-      expect(blockNames('Wed 18', /^07:00–12:00/)).toEqual(['Kenji'])
+      await user.click(wedMid.getByRole('link', { name: 'Kenji Tanaka has adjusted hours' }))
+
+      expect(screen.getByText(/Showing Kenji Tanaka only/)).toBeInTheDocument()
+      expect(currentLocation().search).toContain('employee=s-kenji')
     })
 
     it('shows a double as the same person in both blocks', async () => {
@@ -171,27 +178,28 @@ describe('schedule page', () => {
       expect(blockNames('Wed 18', /^Late/)).toEqual(['Ben'])
     })
 
-    it('flags a shift that runs past midnight on the day it starts', async () => {
-      const overnight = { id: 900, userId: 's-ben', startsAt: reno('2026-11-17', '18:00'), endsAt: reno('2026-11-18', '02:00') }
-      await open({ weeks: [{ ...emptyWeek(), shifts: [overnight] }] })
-
-      expect(day('Tue 17').getByRole('group', { name: /^18:00–02:00 \+1/ })).toBeInTheDocument()
-      expect(day('Wed 18').queryByRole('group', { name: /18:00/ })).not.toBeInTheDocument()
-    })
-
-    it('shows each day against the headcount needed, counting people once and leaving out the sick', async () => {
+    it('shows each day against the people needed, short whenever a preset has an open slot', async () => {
       await open()
 
       for (const [name, count, caption] of [
         ['Mon 16', '5 of 4', '1 over'],
-        ['Tue 17', '3 of 4', '1 short'],
+        ['Tue 17', '3 of 4', '1 open'],
         ['Wed 18', '4 of 4', 'Covered'],
+        ['Thu 19', '4 of 4', '1 open'],
         ['Sat 21', '2 of 2', 'Covered'],
-        ['Sun 22', '1 of 2', '1 short'],
+        ['Sun 22', '1 of 2', '1 open'],
       ]) {
         expect(day(name).getByText(count)).toBeInTheDocument()
         expect(day(name).getByText(caption)).toBeInTheDocument()
       }
+    })
+
+    it('draws each open slot in its preset block, even one nobody is on', async () => {
+      await open()
+
+      expect(blockNames('Thu 19', /^Early/)).toEqual(['Ben', 'Open'])
+      expect(blockNames('Tue 17', /^Late/)).toEqual(['Open'])
+      expect(blockNames('Mon 16', /^Early/)).not.toContain('Open')
     })
 
     it('keeps someone who called in on the calendar, with their name crossed out', async () => {
@@ -210,23 +218,52 @@ describe('schedule page', () => {
     it('warns which days are short and who called in on them, without saying why', async () => {
       await open()
 
-      const warning = screen.getByText(/below the needed headcount/i).closest('[role="status"]')
-      expect(warning).toHaveTextContent('Tue 17 and Sun 22 are below the needed headcount.')
+      const warning = screen.getByText(/open shifts to fill/i).closest('[role="status"]')
+      expect(warning).toHaveTextContent('Tue 17, Thu 19 and Sun 22 have open shifts to fill.')
       expect(warning).toHaveTextContent('Kenji Tanaka called in on Tue 17.')
     })
 
-    it('given every day is covered, shows no warning', async () => {
-      const covered = Array.from({ length: 7 }, (_, i) =>
-        ['s-ben', 's-alina', 's-jamal', 's-kenji'].map((userId, j) => ({
+    it('given every slot is filled, shows no warning', async () => {
+      const filled = Array.from({ length: 7 }, (_, i) => {
+        const weekend = i > 4
+        const slots = weekend
+          ? ([['s-ben', 'early', '05:00', '13:00'], ['s-alina', 'late', '13:00', '21:00']] as const)
+          : ([['s-ben', 'early', '05:00', '13:00'], ['s-alina', 'early', '05:00', '13:00'], ['s-jamal', 'mid', '09:00', '17:00'], ['s-kenji', 'late', '13:00', '21:00']] as const)
+        return slots.map(([userId, preset, from, to], j) => ({
           id: i * 10 + j,
           userId,
-          startsAt: reno(`2026-11-${16 + i}`, '05:00'),
-          endsAt: reno(`2026-11-${16 + i}`, '13:00'),
-        })),
-      ).flat()
-      await open({ weeks: [{ ...emptyWeek(), shifts: covered }] })
+          preset,
+          startsAt: reno(`2026-11-${16 + i}`, from),
+          endsAt: reno(`2026-11-${16 + i}`, to),
+        }))
+      }).flat()
+      await open({ weeks: [{ ...emptyWeek(), shifts: filled }] })
 
-      expect(screen.queryByText(/below the needed headcount/i)).not.toBeInTheDocument()
+      expect(screen.queryByText(/open shifts to fill/i)).not.toBeInTheDocument()
+      expect(calendar().queryByText('Open')).not.toBeInTheDocument()
+    })
+  })
+
+  describe('an unscheduled week', () => {
+    const openUnscheduled = () => open({ route: '/schedule?week=2026-11-23', weeks: [emptyWeek(renoWarehouse, '2026-11-23')] })
+
+    it('says nothing is scheduled and how many shifts are needed', async () => {
+      await openUnscheduled()
+
+      expect(screen.getByText('Reno Distribution Center · 5 employees · Not scheduled · 24 shifts to fill')).toBeInTheDocument()
+      const note = screen.getByText(/nothing is scheduled for 23–29 Nov/i).closest('[role="status"]')
+      expect(note).toHaveTextContent('24 shifts are needed across Early, Mid and Late.')
+      expect(screen.getByText('Early 12 · Mid 5 · Late 7')).toBeInTheDocument()
+      expect(screen.queryByText(/open shifts to fill/i)).not.toBeInTheDocument()
+    })
+
+    it('shows every slot open', async () => {
+      await openUnscheduled()
+
+      expect(day('Mon 23').getByText('0 of 4')).toBeInTheDocument()
+      expect(blockNames('Mon 23', /^Early/)).toEqual(['Open', 'Open'])
+      expect(blockNames('Mon 23', /^Mid/)).toEqual(['Open'])
+      expect(day('Sat 28').queryByRole('group', { name: /^Mid/ })).not.toBeInTheDocument()
     })
   })
 
@@ -325,10 +362,43 @@ describe('schedule page', () => {
       await open({ route: '/schedule?employee=s-ben' })
 
       expect(day('Wed 18').getByText('16h')).toBeInTheDocument()
+      expect(day('Wed 18').getByText('Early + Late')).toBeInTheDocument()
       expect(day('Mon 16').queryByText(/overtime/)).not.toBeInTheDocument()
       expect(day('Thu 19').queryByText(/overtime/)).not.toBeInTheDocument() // reaches 40h exactly
       expect(day('Fri 20').getByText(/overtime/)).toBeInTheDocument()
       expect(day('Sat 21').getByText('Not scheduled')).toBeInTheDocument()
+    })
+
+    it('shows an adjusted shift at its real hours, with the preset it came from', async () => {
+      await open({ route: '/schedule?employee=s-kenji' })
+
+      expect(day('Wed 18').getByRole('group', { name: 'Mid, adjusted 07:00–12:00' })).toBeInTheDocument()
+      expect(day('Wed 18').getByText('Mid · adjusted')).toBeInTheDocument()
+      expect(day('Mon 16').queryByText(/adjusted/)).not.toBeInTheDocument()
+    })
+
+    it('counts adjusted shifts, tags who has them and explains the style', async () => {
+      await open({ route: '/schedule?employee=s-kenji' })
+
+      expect(summary().getByText('Adjusted shifts').parentElement).toHaveTextContent('1')
+      const employees = within(screen.getByRole('region', { name: 'Employees' }))
+      expect(within(employees.getByRole('button', { name: /Kenji/ })).getByText('Adjusted')).toBeInTheDocument()
+      expect(within(employees.getByRole('button', { name: /Ben/ })).queryByText('Adjusted')).not.toBeInTheDocument()
+      expect(calendar().getByText('Adjusted hours')).toBeInTheDocument()
+    })
+
+    it('given no adjusted shifts, leaves the count out', async () => {
+      await open({ route: '/schedule?employee=s-ben' })
+
+      expect(summary().queryByText('Adjusted shifts')).not.toBeInTheDocument()
+    })
+
+    it('flags a shift that runs past midnight on the day it starts', async () => {
+      const overnight = { id: 900, userId: 's-ben', preset: 'late', startsAt: reno('2026-11-17', '18:00'), endsAt: reno('2026-11-18', '02:00') }
+      await open({ route: '/schedule?employee=s-ben', weeks: [{ ...emptyWeek(), shifts: [overnight] }] })
+
+      expect(day('Tue 17').getByRole('group', { name: 'Late, adjusted 18:00–02:00 +1' })).toBeInTheDocument()
+      expect(day('Wed 18').queryByRole('group', { name: /18:00/ })).not.toBeInTheDocument()
     })
 
     it('shows time off on its days', async () => {

@@ -44,32 +44,39 @@ describe('statusOn', () => {
 describe('dayHeadcount', () => {
   const TUE = '2026-11-17'
   const SAT = '2026-11-21'
-  const shift = (userId: string, date = TUE, from = '05:00', to = '13:00') => ({ userId, ...renoShift(date, from, to) })
-  const people = (count: number, date = TUE) => Array.from({ length: count }, (_, i) => shift(`u${i}`, date))
+  type Preset = 'early' | 'mid' | 'late'
+  const shift = (userId: string, preset: Preset = 'early', date = TUE) => ({ userId, preset, ...renoShift(date, '05:00', '13:00') })
+  /** One person per letter: e(arly), m(id) or l(ate). */
+  const people = (letters: string, date = TUE) =>
+    [...letters].map((letter, i) => shift(`u${i}`, letter === 'e' ? 'early' : letter === 'm' ? 'mid' : 'late', date))
+  const none = { early: 0, mid: 0, late: 0 }
 
   it.each([
-    ['short on a weekday', TUE, 3, { count: 3, need: 4, state: 'short', difference: 1 }],
-    ['exactly covered on a weekday', TUE, 4, { count: 4, need: 4, state: 'covered', difference: 0 }],
-    ['over on a weekday', TUE, 5, { count: 5, need: 4, state: 'over', difference: 1 }],
-    ['covered on a Saturday with two', SAT, 2, { count: 2, need: 2, state: 'covered', difference: 0 }],
-    ['short on a Sunday with one', '2026-11-22', 1, { count: 1, need: 2, state: 'short', difference: 1 }],
-    ['empty on a Friday', '2026-11-20', 0, { count: 0, need: 4, state: 'short', difference: 4 }],
-  ])('reports a day that is %s', (_case, date, count, expected) => {
-    expect(dayHeadcount(date, people(count, date), [], RENO)).toEqual(expected)
+    ['a weekday with every slot filled', TUE, 'eeml', { count: 4, need: 4, open: none, openCount: 0, state: 'covered' }],
+    ['a weekday with someone spare', TUE, 'eemll', { count: 5, need: 4, open: none, openCount: 0, state: 'over' }],
+    ['enough people but the wrong shifts', TUE, 'eeee', { count: 4, need: 4, open: { early: 0, mid: 1, late: 1 }, openCount: 2, state: 'short' }],
+    ['spare people and still an open slot', TUE, 'eeemm', { count: 5, need: 4, open: { early: 0, mid: 0, late: 1 }, openCount: 1, state: 'short' }],
+    ['an empty weekday', TUE, '', { count: 0, need: 4, open: { early: 2, mid: 1, late: 1 }, openCount: 4, state: 'short' }],
+    ['a Saturday needing no Mid', SAT, 'el', { count: 2, need: 2, open: none, openCount: 0, state: 'covered' }],
+    ['an empty Sunday', '2026-11-22', '', { count: 0, need: 2, open: { early: 1, mid: 0, late: 1 }, openCount: 2, state: 'short' }],
+  ])('reports %s', (_case, date, letters, expected) => {
+    expect(dayHeadcount(date, people(letters, date), [], RENO)).toEqual(expected)
   })
 
-  it('counts a person once, however many shifts they have that day', () => {
-    const double = [shift('u1'), shift('u1', TUE, '13:00', '21:00')]
+  it('lets a double fill both slots while counting the person once', () => {
+    const double = [shift('u1', 'early', SAT), shift('u1', 'late', SAT)]
 
-    expect(dayHeadcount(TUE, double, [], RENO).count).toBe(1)
+    expect(dayHeadcount(SAT, double, [], RENO)).toMatchObject({ count: 1, need: 2, openCount: 0 })
   })
 
-  it.each(['sick', 'vacation', 'leave'] as const)('leaves out someone who is on %s that day', (type) => {
-    expect(dayHeadcount(TUE, people(2), [off('u0', type, TUE)], RENO).count).toBe(1)
+  it.each(['sick', 'vacation', 'leave'] as const)('reopens the slot of someone on %s that day', (type) => {
+    const result = dayHeadcount(TUE, people('eeml'), [off('u2', type, TUE)], RENO)
+
+    expect(result).toMatchObject({ count: 3, open: { early: 0, mid: 1, late: 0 }, state: 'short' })
   })
 
   it('counts a shift only on the day it starts in the warehouse, even when it runs past midnight', () => {
-    const overnight = { userId: 'u1', startsAt: '2026-11-18T06:00:00.000Z', endsAt: '2026-11-18T09:00:00.000Z' } // Tue 22:00 to Wed 01:00
+    const overnight = { userId: 'u1', preset: 'late' as const, startsAt: '2026-11-18T06:00:00.000Z', endsAt: '2026-11-18T09:00:00.000Z' }
 
     expect(dayHeadcount(TUE, [overnight], [], RENO).count).toBe(1)
     expect(dayHeadcount('2026-11-18', [overnight], [], RENO).count).toBe(0)

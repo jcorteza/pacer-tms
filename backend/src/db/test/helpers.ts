@@ -180,7 +180,7 @@ export async function createShipment(over: Partial<typeof schema.shipments.$infe
 export async function createShift(over: Partial<typeof schema.shifts.$inferInsert> & { userId: string; warehouseId: number }) {
   const [row] = await db
     .insert(schema.shifts)
-    .values({ startsAt: new Date('2026-11-17T13:00:00Z'), endsAt: new Date('2026-11-17T21:00:00Z'), ...over })
+    .values({ preset: 'early', startsAt: new Date('2026-11-17T13:00:00Z'), endsAt: new Date('2026-11-17T21:00:00Z'), ...over })
     .returning();
   return row;
 }

@@ -1,6 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
-import { users } from '../src/db/schema.js';
-import { closeDatabase, createUser, db, resetDatabase } from '../src/db/test/helpers.js';
+import { closeDatabase, createUser, resetDatabase } from '../src/db/test/helpers.js';
 import { ROLES, type Role } from '../src/users/roles.js';
 import { apiClient, createTestApp, signedIn } from './support/app.js';
 
@@ -81,23 +80,4 @@ describe('GET /team', () => {
   it('given no session, responds 401', async () => {
     await api().get('/team').expect(401);
   });
-});
-
-describe('GET /team in demo mode', () => {
-  beforeEach(() => {
-    vi.stubEnv('DEMO_MODE', 'true');
-  });
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
-  it('shows a demo visitor every other seeded user as their direct report', async () => {
-    const { body: session } = await api().post('/sessions').expect(201);
-
-    const res = await api().get('/team').set({ 'x-session-id': session.id }).expect(200);
-
-    const everyoneElse = (await db.select().from(users)).filter((u) => u.id !== session.user.id);
-    expect(everyoneElse.length).toBeGreaterThan(0);
-    expect(res.body.total).toBe(everyoneElse.length);
-  }, 30_000);
 });
