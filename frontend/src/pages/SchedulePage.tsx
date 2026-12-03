@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router'
-import type { ScheduleWarehouse } from '../api/types.ts'
+import type { ScheduleWarehouse, ScheduleWeek } from '../api/types.ts'
 import { hasAnyRole, SCHEDULE_ROLES } from '../auth/roles.ts'
 import { useAuth } from '../auth/useAuth.ts'
 import { SelectField } from '../components/fields.tsx'
@@ -8,6 +8,7 @@ import { Message } from '../components/Message.tsx'
 import { NoAccess } from '../components/NoAccess.tsx'
 import { addDays, isDate, todayIn, weekLabel, weekStartOf } from './schedule/dates.ts'
 import { EmployeeWeek } from './schedule/EmployeeWeek.tsx'
+import { weekNeeds } from './schedule/presets.ts'
 import { TeamWeek } from './schedule/TeamWeek.tsx'
 import { useScheduleWarehouses, useScheduleWeek } from './schedule/useSchedule.ts'
 
@@ -19,6 +20,12 @@ export function SchedulePage() {
   return <Schedule />
 }
 
+
+/** "Reno · 5 employees", saying so when nothing at all is scheduled. */
+function teamCaption(warehouse: ScheduleWarehouse, { staff, shifts, weekStart }: ScheduleWeek) {
+  const people = `${warehouse.name} · ${staff.length} ${staff.length === 1 ? 'employee' : 'employees'}`
+  return shifts.length > 0 ? people : `${people} · Not scheduled · ${weekNeeds(weekStart).total} shifts to fill`
+}
 
 const LoadFailed = () => <Message tone="alert">Could not load the schedule. Refresh the page to try again.</Message>
 
@@ -72,9 +79,7 @@ function WarehouseSchedule({ warehouses }: { warehouses: ScheduleWarehouse[] }) 
           <h1 className="page-title">Schedule</h1>
           {data && (
             <div className="caption">
-              {person
-                ? `${warehouse.name} · Showing ${person.firstName} ${person.lastName} only`
-                : `${warehouse.name} · ${data.staff.length} ${data.staff.length === 1 ? 'employee' : 'employees'}`}
+              {person ? `${warehouse.name} · Showing ${person.firstName} ${person.lastName} only` : teamCaption(warehouse, data)}
             </div>
           )}
         </div>
@@ -114,7 +119,12 @@ function WarehouseSchedule({ warehouses }: { warehouses: ScheduleWarehouse[] }) 
             teamView={{ search: withParams({ employee: null }).toString() }}
           />
         ) : (
-          <TeamWeek week={data} today={today} onPick={pick} />
+          <TeamWeek
+            week={data}
+            today={today}
+            onPick={pick}
+            employeeView={(userId) => ({ search: withParams({ employee: userId }).toString() })}
+          />
         ))}
     </>
   )

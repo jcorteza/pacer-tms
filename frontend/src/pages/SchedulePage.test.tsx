@@ -95,7 +95,7 @@ describe('schedule page', () => {
 
       await user.selectOptions(screen.getByLabelText(/^warehouse/i), 'Salt Lake Cross-Dock')
 
-      expect(await screen.findByText('Salt Lake Cross-Dock · 5 employees')).toBeInTheDocument()
+      expect(await screen.findByText(/^Salt Lake Cross-Dock · 5 employees/)).toBeInTheDocument()
       expect(api.weekRequests()).toContainEqual({ warehouseId: '2', week: '2026-11-16' })
       expect(currentLocation().search).toContain('warehouse=2')
     })

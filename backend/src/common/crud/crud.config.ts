@@ -1,4 +1,5 @@
 import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
+import type { AuditEntityType } from '../../status-change-log/status-change-log.service.js';
 
 /** Every CRUD table has an `id` and the soft-delete column. */
 export type SoftDeletable = PgTable & { id: PgColumn; deletedAt: PgColumn };
@@ -6,7 +7,7 @@ export type SoftDeletable = PgTable & { id: PgColumn; deletedAt: PgColumn };
 /** What CrudService needs to serve one resource; each resource's controller holds its own. */
 export type CrudConfig = {
   /** What the automatic status-change log records, e.g. `carrier-invoice`. */
-  entityType: string;
+  entityType: AuditEntityType | 'status-change-log';
   table: SoftDeletable;
   pageSize: number;
   /** The status-change log doesn't log itself. */

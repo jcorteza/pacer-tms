@@ -245,10 +245,15 @@ h1, h2 { margin: 0; }
 .shift-early { background: var(--msg-info-bg); border-color: var(--disabled-border); }
 .shift-mid { background: var(--msg-status-bg); color: var(--msg-status-ink); }
 .shift-late { background: var(--ink); color: var(--ink-inverse); }
-.shift-custom { background: var(--surface-card); border-color: var(--control-border); }
+.shift-adjusted { background: var(--surface-card); color: var(--ink); border: 2px solid var(--ink); }
 .shift-title { font-weight: 700; overflow-wrap: anywhere; }
 .shift-names { margin: 4px 0 0; padding: 0; list-style: none; font-weight: 600; }
-.shift-names li { padding: 0 4px; }
+.shift-names li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 0 4px; }
+.shift-names li.open-slot { margin-bottom: 2px; border: 1px dashed currentColor; border-radius: 6px; }
+.adjusted-link { display: inline-flex; padding: 2px; color: inherit; border-radius: 4px; }
+.pill-empty { border: 1px dashed var(--control-border); color: var(--ink); }
+.pill-adjusted { border: 2px solid var(--ink); background: var(--surface-card); font-size: 12px; }
+.side-needs { display: flex; flex-direction: column; gap: 2px; padding: 0 16px 12px; font-size: 12px; }
 .off-card { margin: 0 3px; padding: 6px; border: 1px dashed var(--control-border); border-radius: 8px; background: var(--surface-card); font-size: 12px; font-weight: 600; }
 .calendar-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 12px 16px; border-top: 1px solid var(--line); background: var(--surface-subtle); font-size: 12px; }
 .calendar-legend > span { display: inline-flex; align-items: center; gap: 6px; }

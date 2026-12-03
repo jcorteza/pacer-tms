@@ -6,6 +6,8 @@ import { warehouseCodes } from './warehouses.js';
 
 export const TIME_OFF_TYPES = ['vacation', 'sick', 'leave'] as const;
 export const CURRENT_STATUSES = ['on_shift', 'training', 'lunch', 'break', 'off'] as const;
+export type TimeOffType = (typeof TIME_OFF_TYPES)[number];
+export type CurrentStatus = (typeof CURRENT_STATUSES)[number];
 
 const userId = () =>
   uuid('user_id')
@@ -21,6 +23,11 @@ export const shifts = pgTable(
     id: intId(),
     deletedAt: deletedAt(),
     userId: userId(),
+    /**
+     * The preset the shift started from; its hours may since have been adjusted. Plain text, as presets are
+     * to become configurable and a company may name its own.
+     */
+    preset: text('preset').notNull(),
     /** Kept on the shift so past schedules, and their time zone, stay put if the person moves. */
     warehouseId: integer('warehouse_id')
       .notNull()
@@ -44,7 +51,7 @@ export const timeOff = pgTable(
   {
     id: intId(),
     userId: userId(),
-    type: text('type').$type<(typeof TIME_OFF_TYPES)[number]>().notNull(),
+    type: text('type').$type<TimeOffType>().notNull(),
     /** Whole days, both included. */
     startDate: date('start_date').notNull(),
     endDate: date('end_date').notNull(),
@@ -64,7 +71,7 @@ export const userStatuses = pgTable(
   {
     id: intId(),
     userId: userId().unique(),
-    status: text('status').$type<(typeof CURRENT_STATUSES)[number]>().notNull(),
+    status: text('status').$type<CurrentStatus>().notNull(),
   },
   () => [check('user_statuses_status', isOneOf('status', CURRENT_STATUSES))],
 );

@@ -2,10 +2,30 @@ import { Injectable } from '@nestjs/common';
 import type { Tx } from '../db/db.js';
 import { statusChangeLog } from '../db/schema.js';
 
+/** What the audit trail can be about, and what can have happened to it. */
+export const AUDIT_ENTITY_TYPES = [
+  'building-code',
+  'carrier',
+  'carrier-invoice',
+  'client',
+  'document',
+  'invoice',
+  'item',
+  'item-location',
+  'order',
+  'shipment',
+  'shipping-address',
+  'warehouse-code',
+] as const;
+export const AUDIT_ACTIONS = ['create', 'update', 'delete'] as const;
+
+export type AuditEntityType = (typeof AUDIT_ENTITY_TYPES)[number];
+export type AuditAction = (typeof AUDIT_ACTIONS)[number];
+
 export type LogEntry = {
-  entityType: string;
+  entityType: AuditEntityType;
   entityId: string;
-  action: 'create' | 'update' | 'delete';
+  action: AuditAction;
   userId: string;
 };
 

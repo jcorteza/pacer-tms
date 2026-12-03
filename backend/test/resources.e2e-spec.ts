@@ -2,7 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
 import { statusChangeLog } from '../src/db/schema.js';
-import { closeDatabase, db, resetDatabase } from '../src/db/test/helpers.js';
+import { closeDatabase, createUser, db, resetDatabase } from '../src/db/test/helpers.js';
 import { ROLES } from '../src/users/roles.js';
 import { apiClient, createTestApp, signedIn } from './support/app.js';
 import { resources, type Resource } from './support/resources.js';
@@ -260,6 +260,17 @@ describe('who an audit log entry is recorded as', () => {
     const res = await api().post('/status-change-log').set(header).send(entry).expect(201);
 
     expect(res.body.userId).toBe(user.id);
+  });
+
+  it.each([
+    ['action', 'approve'],
+    ['entityType', 'spaceship'],
+  ])('given an unknown %s, is refused and records nothing', async (field, value) => {
+    const { header } = await signedIn();
+
+    await api().post('/status-change-log').set(header).send({ ...entry, [field]: value }).expect(400);
+
+    expect(await db.select().from(statusChangeLog)).toEqual([]);
   });
 
   it('cannot be chosen by the request, which is refused and records nothing', async () => {

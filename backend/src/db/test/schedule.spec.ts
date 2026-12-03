@@ -87,10 +87,10 @@ describe("a shift's preset", () => {
     await expectPgError(createShift({ ...owner, preset: null as never }), '23502');
   });
 
-  it('given one that does not exist, when saved, then it is rejected', async () => {
+  it("given a company's own name for a preset, when saved, then it is accepted", async () => {
     const owner = await shiftOwner();
 
-    await expectPgError(createShift({ ...owner, preset: 'night' as never }), '23514');
+    expect((await createShift({ ...owner, preset: 'shift 1' })).preset).toBe('shift 1');
   });
 });
 

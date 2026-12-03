@@ -6,7 +6,8 @@ import { statusOn, timeOffOn } from './availability.ts'
 import { localDateOf, weekDates } from './dates.ts'
 import { overtimeDates, overtimeHours, scheduledHours, TARGET_HOURS, timeOffHours } from './hours.ts'
 import { hoursLabel, STATUS_LABELS } from './labels.ts'
-import { type Block, dayBlocks } from './layout.ts'
+import { type ShiftBlock, shiftBlocks } from './layout.ts'
+import { isAdjusted, presetOf } from './presets.ts'
 import { CalledIn, WeekCalendar } from './WeekCalendar.tsx'
 
 type Props = {
@@ -30,6 +31,7 @@ function Summary({ week, person, today, teamView }: Omit<Props, 'onPick'>) {
   const offText = [off.leave && `${hoursLabel(off.leave)} leave`, off.vacation && `${hoursLabel(off.vacation)} vacation`]
     .filter(Boolean)
     .join(' · ')
+  const adjusted = shifts.filter((s) => isAdjusted(s, week.warehouse.timezone)).length
   // Only this week's time off is loaded, so "now" can only be worked out on the week holding today.
   const showsToday = weekDates(week.weekStart).includes(today)
 
@@ -59,6 +61,12 @@ function Summary({ week, person, today, teamView }: Omit<Props, 'onPick'>) {
         <div className="caption">Shifts</div>
         <div className="figure">{shifts.length}</div>
       </div>
+      {adjusted > 0 && (
+        <div>
+          <div className="caption">Adjusted shifts</div>
+          <div className="figure">{adjusted}</div>
+        </div>
+      )}
       <div>
         <div className="caption">Against {TARGET_HOURS}h target</div>
         {againstTarget(hours)}
@@ -84,14 +92,18 @@ export function EmployeeWeek({ week, person, today, onPick, teamView }: Props) {
 
   const days = weekDates(week.weekStart).map((date) => {
     const dayShifts = shifts.filter((s) => localDateOf(s.startsAt, zone) === date)
-    const blocks = dayBlocks(dayShifts, zone)
+    const blocks = shiftBlocks(dayShifts, zone)
     const off = timeOffOn(week.timeOff, person.id, date)
     const isOvertime = overtime.includes(date) && dayShifts.length > 0
     const worked = dayShifts.length > 0
 
     const pill = worked ? hoursLabel(scheduledHours(dayShifts)) : off ? STATUS_LABELS[off] : 'Off'
-    const shiftNames = blocks.map((b) => b.preset ?? 'Custom').join(' + ')
-    const text = worked ? `${shiftNames}${isOvertime ? ' · overtime' : ''}` : off ? 'Not working' : 'Not scheduled'
+    const notes = [
+      blocks.map((b) => presetOf(b.preset).name).join(' + '),
+      blocks.some((b) => b.adjusted) && 'adjusted',
+      isOvertime && 'overtime',
+    ]
+    const text = worked ? notes.filter(Boolean).join(' · ') : off ? 'Not working' : 'Not scheduled'
 
     return {
       date,
@@ -103,7 +115,8 @@ export function EmployeeWeek({ week, person, today, onPick, teamView }: Props) {
       ),
       blocks,
       note: off && !worked ? <div className="off-card">{STATUS_LABELS[off]}</div> : undefined,
-      renderBlock: (block: Block) => {
+      blockClass: (block: ShiftBlock) => (block.adjusted ? 'shift-adjusted' : `shift-${block.preset}`),
+      renderBlock: (block: ShiftBlock) => {
         const times = `${block.start}–${block.end}`
         return (
           <>
@@ -119,7 +132,16 @@ export function EmployeeWeek({ week, person, today, onPick, teamView }: Props) {
     <>
       <Summary week={week} person={person} today={today} teamView={teamView} />
       <div className="schedule-layout">
-        <WeekCalendar days={days} today={today} />
+        <WeekCalendar
+          days={days}
+          today={today}
+          legend={
+            <span>
+              <span aria-hidden="true" className="legend-swatch shift-adjusted" />
+              Adjusted hours
+            </span>
+          }
+        />
         <section className="card schedule-side" aria-label="Employees">
           <div className="side-head">
             <h2>Employees</h2>
@@ -138,7 +160,15 @@ export function EmployeeWeek({ week, person, today, onPick, teamView }: Props) {
                   <span className="strong">{fullName(other)}</span>
                   <span className="strong num">{hoursLabel(scheduledHours(week.shifts.filter((s) => s.userId === other.id)))}</span>
                 </span>
-                <span className="caption">{other.title}</span>
+                <span className="staff-line">
+                  <span className="caption">{other.title}</span>
+                  {week.shifts.some((s) => s.userId === other.id && isAdjusted(s, zone)) && (
+                    <span className="pill pill-adjusted">
+                      <Icon name="schedule" size={12} />
+                      Adjusted
+                    </span>
+                  )}
+                </span>
               </button>
             ))}
           </div>

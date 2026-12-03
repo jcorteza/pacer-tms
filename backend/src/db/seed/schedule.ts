@@ -8,16 +8,21 @@ import { shifts, timeOff, userStatuses } from '../schema.js';
 
 const DAYS_EACH_SIDE = 14;
 
-const PRESETS = { E: ['05:00', '13:00'], M: ['09:00', '17:00'], L: ['13:00', '21:00'] } as const;
+const PRESETS = { early: ['05:00', '13:00'], mid: ['09:00', '17:00'], late: ['13:00', '21:00'] } as const;
 type Preset = keyof typeof PRESETS;
+const CODES = { E: 'early', M: 'mid', L: 'late' } as const;
+type Code = keyof typeof CODES;
 
-/** One row per worker, Monday to Sunday. Together they cover 4 people on weekdays and 2 at weekends. */
-const ROTA: (Preset | '-')[][] = [
+/**
+ * One row per worker, Monday to Sunday. Together they fill each preset's needs: 2 Early, 1 Mid and 1 Late
+ * on weekdays; 1 Early and 1 Late at weekends.
+ */
+const ROTA: (Code | '-')[][] = [
   ['E', 'E', 'E', 'E', 'E', '-', '-'],
-  ['E', 'E', 'M', 'M', '-', 'M', '-'],
-  ['M', 'M', 'M', '-', 'M', '-', 'M'],
-  ['L', '-', 'L', 'L', 'L', 'L', '-'],
-  ['-', 'L', '-', 'L', 'L', '-', 'L'],
+  ['E', 'E', 'M', '-', 'E', 'E', '-'],
+  ['M', 'M', 'E', 'E', '-', '-', 'E'],
+  ['L', '-', 'L', 'L', 'M', '-', 'L'],
+  ['-', 'L', '-', 'M', 'L', 'L', '-'],
 ];
 const STATUSES = ['on_shift', 'lunch', 'break', 'training', 'off'] as const;
 
@@ -29,14 +34,15 @@ const TIME_OFF = [
   [4, 'leave', 11, 11],
 ] as const;
 
-type Draft = { worker: number; date: Temporal.PlainDate; from: string; to: string };
+type Draft = { worker: number; date: Temporal.PlainDate; preset: Preset; from: string; to: string };
 type Off = { worker: number; type: 'vacation' | 'sick' | 'leave'; start: Temporal.PlainDate; end: Temporal.PlainDate };
 
-const preset = (worker: number, date: Temporal.PlainDate, code: Preset): Draft => ({
+const draftOf = (worker: number, date: Temporal.PlainDate, preset: Preset): Draft => ({
   worker,
   date,
-  from: PRESETS[code][0],
-  to: PRESETS[code][1],
+  preset,
+  from: PRESETS[preset][0],
+  to: PRESETS[preset][1],
 });
 const covers = (off: Off, date: Temporal.PlainDate) =>
   Temporal.PlainDate.compare(off.start, date) <= 0 && Temporal.PlainDate.compare(date, off.end) <= 0;
@@ -51,12 +57,12 @@ function planSite(today: Temporal.PlainDate) {
     const date = today.add({ days: offset });
     ROTA.forEach((week, worker) => {
       const code = week[date.dayOfWeek - 1];
-      if (code !== '-') drafts.push(preset(worker, date, code));
+      if (code !== '-') drafts.push(draftOf(worker, date, CODES[code]));
     });
   }
 
-  // This week: the first worker takes a double on Monday (taking them past 40h), the second works custom hours on Wednesday.
-  drafts.push(preset(0, monday, 'L'));
+  // This week: the first worker takes a double on Monday (taking them past 40h), the second has their Mid shift adjusted on Wednesday.
+  drafts.push(draftOf(0, monday, 'late'));
   const wednesday = monday.add({ days: 2 });
   for (const draft of drafts) {
     if (draft.worker === 1 && inThisWeek(draft.date) && draft.date.equals(wednesday)) Object.assign(draft, { from: '07:00', to: '12:00' });
@@ -94,6 +100,7 @@ export async function seedSchedule(
     await tx.insert(shifts).values(
       plan.shifts.map((s) => ({
         userId: team[s.worker].id,
+        preset: s.preset,
         warehouseId: warehouse.id,
         startsAt: at(s.date, s.from),
         endsAt: at(s.date, s.to),

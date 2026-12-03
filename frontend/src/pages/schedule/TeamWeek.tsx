@@ -1,12 +1,14 @@
+import { Link, type To } from 'react-router'
 import type { ScheduleWeek, StaffMember } from '../../api/types.ts'
 import { Icon } from '../../components/Icon.tsx'
 import { Message } from '../../components/Message.tsx'
 import { fullName } from '../team/grouping.ts'
 import { dayHeadcount, timeOffOn } from './availability.ts'
-import { dayName, localDateOf, weekDates } from './dates.ts'
+import { dayName, localDateOf, weekDates, weekLabel } from './dates.ts'
 import { overtimeHours, scheduledHours, TARGET_HOURS, timeOffHours } from './hours.ts'
 import { hoursLabel } from './labels.ts'
-import { dayBlocks } from './layout.ts'
+import { type PresetBlock, presetBlocks } from './layout.ts'
+import { weekNeeds } from './presets.ts'
 import { CalledIn, WeekCalendar } from './WeekCalendar.tsx'
 
 /** The hours bar's full width. */
@@ -17,8 +19,10 @@ const joined = (parts: string[]) =>
 
 type Headcount = ReturnType<typeof dayHeadcount> & { date: string }
 
-const caption = ({ state, difference }: Headcount) =>
-  state === 'covered' ? 'Covered' : `${difference} ${state}`
+function caption({ state, openCount, count, need }: Headcount) {
+  if (state === 'short') return `${openCount} open`
+  return state === 'over' ? `${count - need} over` : 'Covered'
+}
 
 function ShortWarning({ week, short }: { week: ScheduleWeek; short: Headcount[] }) {
   if (short.length === 0) return null
@@ -30,7 +34,7 @@ function ShortWarning({ week, short }: { week: ScheduleWeek; short: Headcount[] 
   return (
     <Message tone="warning">
       <strong>
-        {joined(short.map(({ date }) => dayName(date)))} {short.length === 1 ? 'is' : 'are'} below the needed headcount.
+        {joined(short.map(({ date }) => dayName(date)))} {short.length === 1 ? 'has' : 'have'} open shifts to fill.
       </strong>{' '}
       {sick.join(' ')}
     </Message>
@@ -62,44 +66,76 @@ function HoursRow({ week, person, onPick }: { week: ScheduleWeek; person: StaffM
   )
 }
 
-/** Everyone's week: the calendar, what's short, and each person's hours. */
-export function TeamWeek({ week, today, onPick }: { week: ScheduleWeek; today: string; onPick: (userId: string) => void }) {
+type Props = {
+  week: ScheduleWeek
+  today: string
+  onPick: (userId: string) => void
+  /** Where one person's view is. */
+  employeeView: (userId: string) => To
+}
+
+/** Everyone's week: the calendar, what's open, and each person's hours. */
+export function TeamWeek({ week, today, onPick, employeeView }: Props) {
   const zone = week.warehouse.timezone
-  const firstNames = new Map(week.staff.map((p) => [p.id, p.firstName]))
+  const people = new Map(week.staff.map((p) => [p.id, p]))
+  const unscheduled = week.shifts.length === 0
+  const needs = weekNeeds(week.weekStart)
   const headcounts = weekDates(week.weekStart).map((date) => ({ date, ...dayHeadcount(date, week.shifts, week.timeOff, zone) }))
 
+  const renderNames = (block: PresetBlock, date: string) => (
+    <ul className="shift-names">
+      {block.userIds
+        .map((id) => people.get(id)!)
+        .sort((a, b) => a.firstName.localeCompare(b.firstName))
+        .map((person) => (
+          <li key={person.id}>
+            {timeOffOn(week.timeOff, person.id, date) === 'sick' ? <CalledIn>{person.firstName}</CalledIn> : person.firstName}
+            {block.adjustedIds.includes(person.id) && (
+              <Link className="adjusted-link" to={employeeView(person.id)} aria-label={`${fullName(person)} has adjusted hours`}>
+                <Icon name="schedule" size={12} />
+              </Link>
+            )}
+          </li>
+        ))}
+      {Array.from({ length: block.open }, (_, i) => (
+        <li key={`open-${i}`} className="open-slot">
+          Open
+        </li>
+      ))}
+    </ul>
+  )
+
   const days = headcounts.map((headcount) => {
-    const { date, count, need, state } = headcount
+    const { date, count, need, state, open } = headcount
+    const tone = unscheduled ? 'pill-empty' : state === 'short' ? 'pill-warning' : 'pill-status'
     return {
       date,
       header: (
         <>
-          <span className={`pill ${state === 'short' ? 'pill-warning' : 'pill-status'}`}>
+          <span className={`pill ${tone}`}>
             <Icon name={state === 'short' ? 'alert' : 'checkcircle'} size={16} />
             <span className="num">
               {count} of {need}
             </span>
           </span>
-          <span className="caption">{caption(headcount)}</span>
+          {!unscheduled && <span className="caption">{caption(headcount)}</span>}
         </>
       ),
-      blocks: dayBlocks(week.shifts.filter((s) => localDateOf(s.startsAt, zone) === date), zone),
-      renderBlock: ({ userIds }: { userIds: string[] }) => (
-        <ul className="shift-names">
-          {userIds
-            .map((id) => ({ id, name: firstNames.get(id) ?? '', sick: timeOffOn(week.timeOff, id, date) === 'sick' }))
-            .sort((a, b) => a.name.localeCompare(b.name))
-            .map(({ id, name, sick }) => (
-              <li key={id}>{sick ? <CalledIn>{name}</CalledIn> : name}</li>
-            ))}
-        </ul>
-      ),
+      blocks: presetBlocks(week.shifts.filter((s) => localDateOf(s.startsAt, zone) === date), zone, open),
+      renderBlock: (block: PresetBlock) => renderNames(block, date),
     }
   })
 
   return (
     <>
-      <ShortWarning week={week} short={headcounts.filter((h) => h.state === 'short')} />
+      {unscheduled ? (
+        <Message>
+          <strong>Nothing is scheduled for {weekLabel(week.weekStart)}.</strong> {needs.total} shifts are needed across Early, Mid
+          and Late.
+        </Message>
+      ) : (
+        <ShortWarning week={week} short={headcounts.filter((h) => h.state === 'short')} />
+      )}
       <div className="schedule-layout">
         <WeekCalendar days={days} today={today} />
         <section className="card schedule-side" aria-label="Hours this week">
@@ -107,6 +143,12 @@ export function TeamWeek({ week, today, onPick }: { week: ScheduleWeek; today: s
             <h2>Hours this week</h2>
             <span className="caption">Target {TARGET_HOURS}h each</span>
           </div>
+          {unscheduled && (
+            <div className="side-needs">
+              <span className="strong">Shifts needed this week</span>
+              <span className="num">{`Early ${needs.early} · Mid ${needs.mid} · Late ${needs.late}`}</span>
+            </div>
+          )}
           <div className="side-list">
             {week.staff.map((person) => (
               <HoursRow key={person.id} week={week} person={person} onPick={() => onPick(person.id)} />

@@ -2,7 +2,7 @@ import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/commo
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, arrayContains, arrayOverlaps, asc, eq, gte, inArray, isNull, lt, lte, not, or, sql } from 'drizzle-orm';
 import type { Db } from '../db/db.js';
-import { shifts, timeOff, userStatuses, users, warehouseCodes } from '../db/schema.js';
+import { type CurrentStatus, shifts, timeOff, userStatuses, users, warehouseCodes } from '../db/schema.js';
 import { MANAGEMENT_ROLES } from '../users/roles.js';
 
 const warehouseColumns = { id: warehouseCodes.id, name: warehouseCodes.name, timezone: warehouseCodes.timezone };
@@ -36,7 +36,7 @@ export class ScheduleService {
     const { from, to, sunday } = weekRange(weekStart, warehouse.timezone);
 
     const weekShifts = await this.db
-      .select({ id: shifts.id, userId: shifts.userId, startsAt: shifts.startsAt, endsAt: shifts.endsAt })
+      .select({ id: shifts.id, userId: shifts.userId, preset: shifts.preset, startsAt: shifts.startsAt, endsAt: shifts.endsAt })
       .from(shifts)
       .where(and(eq(shifts.warehouseId, warehouseId), isNull(shifts.deletedAt), gte(shifts.startsAt, from), lt(shifts.startsAt, to)))
       .orderBy(asc(shifts.startsAt), asc(shifts.id));
@@ -66,7 +66,7 @@ export class ScheduleService {
         lastName: users.lastName,
         title: users.title,
         // From the stand-in for a third-party integration; see the schema.
-        currentStatus: sql<string>`coalesce(${userStatuses.status}, 'off')`,
+        currentStatus: sql<CurrentStatus>`coalesce(${userStatuses.status}, 'off')`,
       })
       .from(users)
       .leftJoin(userStatuses, eq(userStatuses.userId, users.id))

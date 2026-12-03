@@ -3,12 +3,14 @@ import { dayName } from './dates.ts'
 import { type Block, visibleHours } from './layout.ts'
 import { PRESETS } from './presets.ts'
 
-export type CalendarDay = {
+export type CalendarDay<T extends Block> = {
   date: string
   header: ReactNode
-  blocks: Block[]
+  blocks: T[]
   /** What goes inside each block. */
-  renderBlock: (block: Block) => ReactNode
+  renderBlock: (block: T) => ReactNode
+  /** Extra class for a block, e.g. for adjusted hours. */
+  blockClass?: (block: T) => string
   /** Shown at the top of the column, e.g. a time off card. */
   note?: ReactNode
 }
@@ -27,7 +29,7 @@ export const CalledIn = ({ children }: { children: ReactNode }) => (
  * Seven day columns against an hour axis. Each hour has a fixed height on purpose, so that a block's
  * size matches how long it lasts; a narrow window scrolls the calendar sideways.
  */
-export function WeekCalendar({ days, today }: { days: CalendarDay[]; today: string }) {
+export function WeekCalendar<T extends Block>({ days, today, legend }: { days: CalendarDay<T>[]; today: string; legend?: ReactNode }) {
   const { from, to } = visibleHours(days.flatMap((day) => day.blocks))
   const hours = Array.from({ length: to - from + 1 }, (_, i) => from + i)
   /** Distance down a column for a time given in minutes from midnight. */
@@ -70,13 +72,13 @@ export function WeekCalendar({ days, today }: { days: CalendarDay[]; today: stri
                 {day.note}
                 {day.blocks.map((block) => {
                   const times = `${block.start}–${block.end}`
-                  const name = [block.preset, times, block.endsNextDay && '+1'].filter(Boolean).join(' ')
+                  const name = [block.label, times, block.endsNextDay && '+1'].filter(Boolean).join(' ')
                   return (
                     <div
-                      key={`${block.start} ${block.end}`}
+                      key={`${block.preset} ${block.start} ${block.end}`}
                       role="group"
                       aria-label={name}
-                      className={`shift-block shift-${block.preset?.toLowerCase() ?? 'custom'}`}
+                      className={`shift-block ${day.blockClass?.(block) ?? `shift-${block.preset}`}`}
                       style={blockStyle(block)}
                     >
                       <div className="shift-title">
@@ -94,11 +96,12 @@ export function WeekCalendar({ days, today }: { days: CalendarDay[]; today: stri
       </div>
       <div className="calendar-legend">
         {PRESETS.map((preset) => (
-          <span key={preset.name}>
-            <span aria-hidden="true" className={`legend-swatch shift-${preset.name.toLowerCase()}`} />
+          <span key={preset.id}>
+            <span aria-hidden="true" className={`legend-swatch shift-${preset.id}`} />
             {preset.name} {preset.from}–{preset.to}
           </span>
         ))}
+        {legend}
         <span className="caption">Crossed out = called in</span>
       </div>
     </section>

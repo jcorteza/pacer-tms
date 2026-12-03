@@ -63,22 +63,22 @@ Second half of the Teams & Schedule mockups (Team is built). The mockups are the
 - The shift and all its hours belong to the day and week it starts in. It's drawn on that day up to midnight, marked "+1".
 - It can't run into the person's vacation or leave. A shift ending exactly at midnight doesn't count as running into the next day.
 
-## Approved, not yet built (adjusted and unscheduled mockups)
-Where these differ from earlier sections, these win. Phase 1 as committed doesn't include any of them.
+## Adjusted and unscheduled mockups
+Where these differ from earlier sections, these win.
 
-### Reading views (finish before phase 2)
-- Each shift saves its `preset` (early, mid, late). It's "adjusted" when its times differ from the preset's. There are no shifts without a preset, so custom hours no longer get their own block.
+### Reading views (built)
+- Each shift saves its `preset`. The column is plain text with no fixed list in the database, since a company may later name its own; until then the app code types it as early, mid or late. It's "adjusted" when its times differ from the preset's. There are no shifts without a preset, so custom hours no longer get their own block.
 - Employee view: adjusted blocks are white with a dark border and read "Mid, adjusted"; the day says "· adjusted"; the summary counts adjusted shifts; the employee list tags them; the legend explains them.
 - Team view: adjusted people stay in their preset's block with a small clock icon that opens their week.
 - People needed per preset (Early/Mid/Late): weekdays 2/1/1, weekends 1/0/1. The sample data follows this.
 - Open slots show wherever a preset still needs people. A day is short when it has any open slot, even if the people total is met.
 - A week with no shifts says nothing is scheduled and lists the shifts needed.
 
-### Audit log (finish before phase 2)
+### Audit log (built)
 - Remove the log's edit and delete routes. Entries can't be changed.
 - Keep the create route, but take the user from the session, never from the request.
 
-### Editing (phase 2)
+### Editing (phase 2, not built)
 - Each preset can be added once per person per day, then adjusted or reset to the preset.
 - Every adjustment needs a reason and logs the old and new hours. A copy reuses the original reason. Over 12h still needs the override.
 - Overlapping shifts show a warning. Start and end are dropdowns in 30-minute steps; an earlier end means the next day.
@@ -88,6 +88,11 @@ Where these differ from earlier sections, these win. Phase 1 as committed doesn'
 - Values with a fixed set (shift preset, time off type, current status, roles, audit action and entity type) get one named type, used by the database, API, frontend and tests, added as each becomes relevant. Other tables' statuses are separate work.
 - Sample data and the tables standing in for third-party services aren't tested; they just need to be correct. How Pacer *uses* time off and status is tested, as is seed safety (not overwriting data, resetting demo sessions).
 - "Adjusted" compares only a shift's start and end clock times with its preset's.
+
+### Notes for phase 2
+- `AUDIT_ACTIONS` and `AUDIT_ENTITY_TYPES` need shift entries, including the long-shift override and adjustments.
+- If team blocks become buttons, the clock link can't sit inside them.
+- Shift writes need the preset validated on the server. The frontend can't yet show a preset name it doesn't know.
 
 ## Mockup details to build
 ### All views

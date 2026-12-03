@@ -61,10 +61,15 @@ export type CurrentStatus = 'on_shift' | 'training' | 'lunch' | 'break' | 'off'
 
 export type StaffMember = { id: string; firstName: string; lastName: string; title: string; currentStatus: CurrentStatus }
 
-export type Shift = { id: number; userId: string; startsAt: string; endsAt: string }
+export type PresetId = 'early' | 'mid' | 'late'
+
+/** `preset` is what the shift started from; its hours may since have been adjusted. */
+export type Shift = { id: number; userId: string; preset: PresetId; startsAt: string; endsAt: string }
+
+export type TimeOffType = 'vacation' | 'sick' | 'leave'
 
 /** Whole days, both included. */
-export type TimeOff = { userId: string; type: 'vacation' | 'sick' | 'leave'; startDate: string; endDate: string }
+export type TimeOff = { userId: string; type: TimeOffType; startDate: string; endDate: string }
 
 export type ScheduleWeek = {
   warehouse: ScheduleWarehouse
