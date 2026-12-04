@@ -1,4 +1,5 @@
 import type { ScheduleWeek, StaffMember } from '../../api/types.ts'
+import type { ReactNode } from 'react'
 import { Link, type To } from 'react-router'
 import { Icon } from '../../components/Icon.tsx'
 import { fullName } from '../team/grouping.ts'
@@ -17,6 +18,7 @@ type Props = {
   onPick: (userId: string) => void
   /** Where the whole team's view is. */
   teamView: To
+  toolbar: ReactNode
 }
 
 function againstTarget(hours: number) {
@@ -24,7 +26,7 @@ function againstTarget(hours: number) {
   return <span className="strong">{hours === TARGET_HOURS ? 'On target' : `${hoursLabel(TARGET_HOURS - hours)} under`}</span>
 }
 
-function Summary({ week, person, today, teamView }: Omit<Props, 'onPick'>) {
+function Summary({ week, person, today, teamView }: Omit<Props, 'onPick' | 'toolbar'>) {
   const shifts = week.shifts.filter((s) => s.userId === person.id)
   const hours = scheduledHours(shifts)
   const off = timeOffHours(week.timeOff, person.id, week.weekStart)
@@ -85,7 +87,7 @@ function Summary({ week, person, today, teamView }: Omit<Props, 'onPick'>) {
 }
 
 /** One person's week, with the others listed for switching. */
-export function EmployeeWeek({ week, person, today, onPick, teamView }: Props) {
+export function EmployeeWeek({ week, person, today, onPick, teamView, toolbar }: Props) {
   const zone = week.warehouse.timezone
   const shifts = week.shifts.filter((s) => s.userId === person.id)
   const overtime = overtimeDates(shifts, zone)
@@ -135,6 +137,7 @@ export function EmployeeWeek({ week, person, today, onPick, teamView }: Props) {
         <WeekCalendar
           days={days}
           today={today}
+          toolbar={toolbar}
           legend={
             <span>
               <span aria-hidden="true" className="legend-swatch shift-adjusted" />

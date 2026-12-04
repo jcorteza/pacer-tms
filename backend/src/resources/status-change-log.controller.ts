@@ -18,7 +18,11 @@ const STATUS_CHANGE_LOG: CrudConfig = {
 // Who did it is always the signed-in user, never something the request says.
 const { insert: createBody } = crudSchemas(STATUS_CHANGE_LOG.table, {
   serverSet: ['userId'],
-  fields: { action: z.enum(AUDIT_ACTIONS), entityType: z.enum(AUDIT_ENTITY_TYPES) },
+  fields: {
+    action: z.enum(AUDIT_ACTIONS),
+    entityType: z.enum(AUDIT_ENTITY_TYPES),
+    reason: z.string().trim().min(1).max(100).nullish(),
+  },
 });
 
 /**

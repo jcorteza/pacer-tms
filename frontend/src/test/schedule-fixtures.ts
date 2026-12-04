@@ -1,3 +1,5 @@
+import type { CurrentStatus, TimeOff } from '../api/types.ts'
+
 /** A week at Reno shaped like the backend's schedule responses. "Today" in these tests is Tue 17 Nov 2026. */
 
 /** The instant a Reno clock shows `time` on `date`. Only for dates on standard time (UTC−8), as this week is. */
@@ -12,7 +14,7 @@ export const WEEK = '2026-11-16'
 export const renoWarehouse = { id: 1, name: 'Reno Distribution Center', timezone: 'America/Los_Angeles' }
 export const saltLakeWarehouse = { id: 2, name: 'Salt Lake Cross-Dock', timezone: 'America/Denver' }
 
-const member = (id: string, firstName: string, lastName: string, title: string, currentStatus: string) => ({
+const member = (id: string, firstName: string, lastName: string, title: string, currentStatus: CurrentStatus) => ({
   id,
   firstName,
   lastName,
@@ -55,7 +57,7 @@ const shifts = Object.entries(ROTA).flatMap(([userId, days]) =>
   ),
 )
 
-export const timeOff = [
+export const timeOff: TimeOff[] = [
   { userId: 's-sofia', type: 'vacation', startDate: '2026-11-17', endDate: '2026-11-18' },
   { userId: 's-alina', type: 'leave', startDate: '2026-11-19', endDate: '2026-11-19' },
   { userId: 's-kenji', type: 'sick', startDate: '2026-11-17', endDate: '2026-11-17' },

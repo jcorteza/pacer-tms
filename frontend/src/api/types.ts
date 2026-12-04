@@ -78,3 +78,12 @@ export type ScheduleWeek = {
   shifts: Shift[]
   timeOff: TimeOff[]
 }
+
+type ShiftHours = { startsAt: string; endsAt: string; reason?: string; allowLongShift?: boolean }
+
+/** One save of a week, applied all or nothing. */
+export type SaveChanges = {
+  create: (ShiftHours & { userId: string; preset: PresetId; copiedFrom?: number })[]
+  update: (ShiftHours & { id: number })[]
+  delete: number[]
+}

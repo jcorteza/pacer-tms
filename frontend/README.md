@@ -1,6 +1,6 @@
 # Pacer TMS frontend
 
-React, TypeScript and Vite. Built so far: sign in, account settings, configuration (sites, buildings, item locations), Team, and the read-only weekly Schedule. Shipments is a placeholder.
+React, TypeScript and Vite. Built so far: sign in, account settings, configuration (sites, buildings, item locations), Team, and the weekly Schedule with editing. Shipments is a placeholder.
 
 ## Commands
 
@@ -42,7 +42,7 @@ Built for desktop and tablet widths. Phones are not a target: below 760px the la
 - **Shell:** a two-column grid, a nav rail of `clamp(13.75rem, 16vw, 17rem)` beside a flexible page. At 760px and under, the rail becomes a horizontally scrolling strip above the page and the account button shows only its icon.
 - **Content width:** pages are capped at `90rem`, so tables and forms don't stretch edge to edge on a very wide screen. Single-column forms (Account settings) are capped at `45rem` for readability.
 - **Tables** sit in a horizontally scrolling wrapper, so a wide table scrolls inside its card and not the whole page.
-- **Schedule calendar** also scrolls sideways inside its card. Its side panel wraps below it when there isn't room beside it.
+- **Schedule calendar** also scrolls sideways inside its card (its week controls and legend stay put). Its side panel wraps below it when there isn't room beside it.
 - **Forms:** fields stack in one column. Fields placed together in a row wrap onto the next line once each would be narrower than `10rem`.
 - **Dialogs** are at most `35rem` wide and shrink with the window. A tall dialog scrolls inside the dimmed overlay, and its top margin shrinks on short windows.
 - **Login:** the title and the card's padding scale with the window (`clamp`).

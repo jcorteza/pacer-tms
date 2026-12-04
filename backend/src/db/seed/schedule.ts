@@ -1,5 +1,6 @@
+import { PRESETS, type PresetId } from '../../schedule/presets.js';
 import type { Tx } from '../db.js';
-import { shifts, timeOff, userStatuses } from '../schema.js';
+import { shifts, statusChangeLog, timeOff, userStatuses } from '../schema.js';
 
 /**
  * Sample schedules, time off and current statuses. Time off and status stand in for third-party
@@ -8,9 +9,7 @@ import { shifts, timeOff, userStatuses } from '../schema.js';
 
 const DAYS_EACH_SIDE = 14;
 
-const PRESETS = { early: ['05:00', '13:00'], mid: ['09:00', '17:00'], late: ['13:00', '21:00'] } as const;
-type Preset = keyof typeof PRESETS;
-const CODES = { E: 'early', M: 'mid', L: 'late' } as const;
+const CODES = { E: 'early', M: 'mid', L: 'late' } as const satisfies Record<string, PresetId>;
 type Code = keyof typeof CODES;
 
 /**
@@ -34,15 +33,15 @@ const TIME_OFF = [
   [4, 'leave', 11, 11],
 ] as const;
 
-type Draft = { worker: number; date: Temporal.PlainDate; preset: Preset; from: string; to: string };
+type Draft = { worker: number; date: Temporal.PlainDate; preset: PresetId; from: string; to: string };
 type Off = { worker: number; type: 'vacation' | 'sick' | 'leave'; start: Temporal.PlainDate; end: Temporal.PlainDate };
 
-const draftOf = (worker: number, date: Temporal.PlainDate, preset: Preset): Draft => ({
+const draftOf = (worker: number, date: Temporal.PlainDate, preset: PresetId): Draft => ({
   worker,
   date,
   preset,
-  from: PRESETS[preset][0],
-  to: PRESETS[preset][1],
+  from: PRESETS[preset].from,
+  to: PRESETS[preset].to,
 });
 const covers = (off: Off, date: Temporal.PlainDate) =>
   Temporal.PlainDate.compare(off.start, date) <= 0 && Temporal.PlainDate.compare(date, off.end) <= 0;
@@ -87,7 +86,7 @@ function planSite(today: Temporal.PlainDate) {
 export async function seedSchedule(
   tx: Tx,
   now: Date,
-  warehouses: { id: number; timezone: string }[],
+  warehouses: { id: number; timezone: string; managerId: string }[],
   workers: { id: string; warehouseId: number | null }[],
 ) {
   for (const warehouse of warehouses) {
@@ -97,13 +96,30 @@ export async function seedSchedule(
     const at = (date: Temporal.PlainDate, time: string) =>
       new Date(date.toPlainDateTime(time).toZonedDateTime(warehouse.timezone).epochMilliseconds);
 
-    await tx.insert(shifts).values(
+    const rows = await tx.insert(shifts).values(
       plan.shifts.map((s) => ({
         userId: team[s.worker].id,
         preset: s.preset,
         warehouseId: warehouse.id,
         startsAt: at(s.date, s.from),
         endsAt: at(s.date, s.to),
+      })),
+    ).returning();
+
+    // Every adjusted shift has a logged reason, as one made through the API would; copying it reuses that reason.
+    const adjusted = rows.filter((_, i) => {
+      const { preset, from, to } = plan.shifts[i];
+      return from !== PRESETS[preset].from || to !== PRESETS[preset].to;
+    });
+    await tx.insert(statusChangeLog).values(
+      adjusted.map((shift) => ({
+        entityType: 'shift',
+        entityId: String(shift.id),
+        action: 'create',
+        description: `Adjusted ${PRESETS[shift.preset as PresetId].name} shift`,
+        reason: 'Dock inspection',
+        userId: warehouse.managerId,
+        at: now,
       })),
     );
     await tx.insert(timeOff).values(

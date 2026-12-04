@@ -130,6 +130,72 @@ describe('changing hours', () => {
   });
 });
 
+describe('saving shifts outside the week being viewed', () => {
+  const NEXT_MON = '2026-11-23';
+
+  // How far ahead a copy reaches is the UI's choice; the API only refuses the past.
+  it.each([NEXT_MON, '2027-03-01'])('accepts a new shift on %s, and returns the week saved from', async (date) => {
+    const ctx = await setup();
+
+    const res = await save(ctx, { create: [newShift(ctx.worker.id, date, 'early')] }).expect(200);
+
+    expect(res.body.weekStart).toBe(WEEK);
+    expect(await live()).toHaveLength(1);
+  });
+
+  it('can replace a shift there', async () => {
+    const ctx = await setup();
+    const old = await existing(ctx, NEXT_MON, 'early');
+
+    await save(ctx, { create: [newShift(ctx.worker.id, NEXT_MON, 'early')], delete: [old.id] }).expect(200);
+
+    expect(await live()).toHaveLength(1);
+  });
+
+  it('accepts a save made while viewing a past week', async () => {
+    const ctx = await setup();
+
+    await save(ctx, { create: [newShift(ctx.worker.id, TUE, 'early')] }, '2026-11-09').expect(200);
+  });
+
+  it.each([
+    ['a preset already taken', async (ctx: Setup) => void (await existing(ctx, NEXT_MON, 'early'))],
+    ['time off', async (ctx: Setup) => void (await createTimeOff({ userId: ctx.worker.id, startDate: NEXT_MON, endDate: NEXT_MON }))],
+  ])('still applies the rule for %s there, saving nothing', async (_case, arrange) => {
+    const ctx = await setup();
+    await arrange(ctx);
+    const before = await live();
+
+    await save(ctx, { create: [newShift(ctx.worker.id, WED, 'early'), newShift(ctx.worker.id, NEXT_MON, 'early')] }).expect(400);
+
+    expect(await live()).toEqual(before);
+  });
+});
+
+describe('what a refused save says', () => {
+  it('lists every failed change, each with who, when, which shift and why, and saves nothing', async () => {
+    const ctx = await setup();
+    await createTimeOff({ userId: ctx.worker.id, startDate: THU, endDate: THU });
+
+    const res = await save(ctx, {
+      create: [
+        newShift(ctx.worker.id, WED, 'late'), // fine, but not saved either
+        newShift(ctx.worker.id, THU, 'early'),
+        newShift(ctx.worker.id, '2026-11-20', 'mid', ['09:00', '18:00']),
+      ],
+      delete: [999],
+    }).expect(400);
+
+    expect(res.body.message).toEqual([
+      expect.stringMatching(/999.*not .*shift at this warehouse/i),
+      expect.stringMatching(/Jun Park.*Early.*Thu 19.*vacation/),
+      expect.stringMatching(/Jun Park.*Mid.*Fri 20.*reason/i),
+    ]);
+    expect(await live()).toEqual([]);
+    expect(await log()).toEqual([]);
+  });
+});
+
 describe('who may save', () => {
   const SCHEDULE_ROLES: Role[] = ['Warehouse Management', 'Operations Management'];
 
@@ -186,8 +252,6 @@ describe('a save with one bad change', () => {
     ['is adjusted with a blank reason', (id: string) => ({ ...newShift(id, WED, 'early', ['06:00', '14:00']), reason: '  ' })],
     ['has a reason over 100 characters', (id: string) => ({ ...newShift(id, WED, 'early', ['06:00', '14:00']), reason: 'a'.repeat(101) })],
     ['has an unknown preset', (id: string) => ({ ...newShift(id, WED, 'early'), preset: 'night' })],
-    ['starts before the week', (id: string) => newShift(id, '2026-11-15', 'early')],
-    ['starts after the week', (id: string) => newShift(id, '2026-11-23', 'early')],
     ['is on a past day', (id: string) => newShift(id, MON, 'early')],
   ])('given a new shift that %s, changes nothing', async (_case, bad) => {
     const ctx = await setup();

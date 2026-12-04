@@ -222,6 +222,7 @@ h1, h2 { margin: 0; }
 .strong { font-weight: 700; }
 .num { font-variant-numeric: tabular-nums; }
 .schedule-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.schedule-controls > .field { flex-direction: row; align-items: center; gap: 10px; }
 .week-picker { display: flex; align-items: center; gap: 8px; }
 .week-picker .icon-btn { border: 1px solid var(--control-border); background: var(--surface-card); }
 .week-picker .previous svg { transform: rotate(90deg); }
@@ -255,7 +256,24 @@ h1, h2 { margin: 0; }
 .pill-adjusted { border: 2px solid var(--ink); background: var(--surface-card); font-size: 12px; }
 .side-needs { display: flex; flex-direction: column; gap: 2px; padding: 0 16px 12px; font-size: 12px; }
 .off-card { margin: 0 3px; padding: 6px; border: 1px dashed var(--control-border); border-radius: 8px; background: var(--surface-card); font-size: 12px; font-weight: 600; }
-.calendar-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 12px 16px; border-top: 1px solid var(--line); background: var(--surface-subtle); font-size: 12px; }
+.calendar-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 12px 8px; background: var(--surface-subtle); font-size: 12px; }
+/* The toolbar and legend keep the hour axis's width, so both line up with the days and the axis runs on through. */
+.calendar-bar { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr); }
+/* The line beside the axis starts where the days' own left borders do, so it runs straight. */
+.calendar-bar > :last-child { border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+.calendar-bar > :first-child { background: var(--surface-card); }
+.calendar-toolbar > :last-child { border-top: 0; border-bottom: 1px solid var(--line); }
+.calendar-toolbar > :last-child, .calendar-toolbar-alone { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 8px; }
+.calendar-toolbar .week-picker ~ *, .toolbar-actions { margin-left: auto; }
+.toolbar-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+/* Past days are muted by colour rather than opacity, which keeps the text readable. */
+.calendar-day[data-past] .calendar-day-name { color: var(--ink-muted); }
+.calendar-day[data-past] .pill { background: transparent; color: var(--ink-muted); border: 0; }
+.calendar-day[data-past] .shift-block { background: var(--surface-page); border: 1px solid var(--line); color: var(--ink-muted); }
+.calendar-day[aria-current="date"] { border: 2px solid var(--ink); border-top-width: 5px; }
+mark { padding: 0 4px; border-radius: 6px; background: var(--ink); color: var(--ink-inverse); }
+.shift-late mark { background: var(--surface-card); color: var(--ink); }
+.failure-list { margin: 4px 0 0; padding-left: 18px; }
 .calendar-legend > span { display: inline-flex; align-items: center; gap: 6px; }
 .legend-swatch { width: 14px; height: 14px; border: 1px solid var(--disabled-border); border-radius: 4px; }
 .schedule-side { flex: 1 1 18rem; overflow: hidden; }
@@ -271,3 +289,34 @@ h1, h2 { margin: 0; }
 .summary { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; padding: 16px; }
 .summary-close { margin-left: auto; }
 .figure { font-size: 28px; line-height: 34px; font-weight: 700; font-stretch: 112%; font-variant-numeric: tabular-nums; }
+
+/* Editing */
+.block { display: block; }
+.block-button { display: block; width: 100%; min-height: 2rem; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+/* The whole block is the target, not just the text inside it. The block is positioned, so this fills it. */
+.block-button::after { content: ''; position: absolute; inset: 0; border-radius: 8px; }
+.block-button:focus-visible { outline: none; }
+.block-button:focus-visible::after { outline: 2px solid var(--brand); outline-offset: -2px; }
+.shift-block:has(.block-button[aria-pressed="true"]) { outline: 2px solid var(--brand); outline-offset: 1px; z-index: 1; }
+.name-chip { display: flex; align-items: center; gap: 4px; padding: 0 4px; border: 1px solid transparent; border-radius: 6px; font-weight: 600; }
+.name-chip.new { border-color: var(--brand); background: var(--surface-card); color: var(--ink); }
+span.open-slot { margin-bottom: 2px; padding: 0 4px; border: 1px dashed currentColor; border-radius: 6px; font-weight: 600; }
+.add-card { display: block; width: calc(100% - 6px); min-height: var(--control); margin: 0 3px; border: 1px dashed var(--control-border); border-radius: 8px; background: var(--surface-card); color: var(--ink); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; position: relative; z-index: 1; }
+.panel-section { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-top: 1px solid var(--line-subtle); }
+.panel-section h2 { font-size: 16px; line-height: 22px; }
+.panel-section h3, .panel-person h3 { margin: 0; font-size: 13px; line-height: 18px; font-weight: 700; }
+.panel-people { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; }
+.panel-person { display: flex; flex-direction: column; gap: 6px; }
+.shift-item { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius-md); }
+.item-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.item-actions:empty { display: none; }
+.shift-remove { position: absolute; top: 4px; right: 4px; }
+.shift-heading { padding-right: var(--control); min-height: var(--control); }
+.check { display: inline-flex; align-items: center; gap: 6px; min-height: 2.5rem; font-weight: 600; font-size: 13px; }
+.day-picks { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.day-picks legend { margin-bottom: 6px; padding: 0; font-size: 13px; font-weight: 700; }
+.preset-btn { display: flex; flex-direction: column; align-items: flex-start; padding: 6px 12px; }
+.preset-btn:disabled, .btn-secondary:disabled { background: var(--disabled-bg); border-color: var(--disabled-border); color: var(--disabled-ink); cursor: not-allowed; }
+.add-person { display: flex; align-items: flex-end; gap: 8px; }
+.add-person .field { flex: 1; }
+.audit-preview { padding: 10px; border-radius: var(--radius-md); background: var(--msg-info-bg); font-size: 12px; line-height: 16px; }

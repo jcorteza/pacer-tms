@@ -1,14 +1,14 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, arrayContains, arrayOverlaps, asc, eq, gte, inArray, isNull, lt, lte, not, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm';
 import type { Db } from '../db/db.js';
 import { type CurrentStatus, shifts, timeOff, userStatuses, users, warehouseCodes } from '../db/schema.js';
-import { MANAGEMENT_ROLES } from '../users/roles.js';
+import { StatusChangeLogService } from '../status-change-log/status-change-log.service.js';
+import { saveChanges } from './save-changes.js';
+import type { SaveBody } from './schedule.schemas.js';
+import { isRegularWarehouse } from './staff.js';
 
 const warehouseColumns = { id: warehouseCodes.id, name: warehouseCodes.name, timezone: warehouseCodes.timezone };
-
-/** Warehouse workers who manage nobody: the people who appear on a schedule. */
-const isRegularWarehouse = and(arrayContains(users.roles, ['Warehouse']), not(arrayOverlaps(users.roles, [...MANAGEMENT_ROLES])));
 
 /** The instants a Monday-to-Sunday week covers on the warehouse's clock; daylight saving can change its length. */
 function weekRange(monday: string, timeZone: string) {
@@ -19,7 +19,10 @@ function weekRange(monday: string, timeZone: string) {
 
 @Injectable()
 export class ScheduleService {
-  constructor(@InjectDrizzle() private readonly db: Db) {}
+  constructor(
+    @InjectDrizzle() private readonly db: Db,
+    @Inject(StatusChangeLogService) private readonly auditLog: StatusChangeLogService,
+  ) {}
 
   /** The warehouses this manager may schedule. */
   async warehouses(userId: string) {
@@ -54,6 +57,17 @@ export class ScheduleService {
       : [];
 
     return { warehouse, weekStart, staff, shifts: weekShifts, timeOff: weekTimeOff };
+  }
+
+  /** Saves shift changes, all or none, and returns the viewed week as it now is. */
+  async save(userId: string, warehouseId: number, weekStart: string, changes: SaveBody) {
+    const warehouse = await this.accessibleWarehouse(userId, warehouseId);
+    await this.db.transaction(async (tx) => {
+      // One save at a time per warehouse, so two managers can't both pass the same check.
+      await tx.select({ id: warehouseCodes.id }).from(warehouseCodes).where(eq(warehouseCodes.id, warehouseId)).for('update');
+      await saveChanges({ tx, auditLog: this.auditLog, warehouse, actorId: userId }, changes);
+    });
+    return this.week(userId, warehouseId, weekStart);
   }
 
   /** The warehouse's current workers, plus anyone since moved who has a shift in the week being read. */

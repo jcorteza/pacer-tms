@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -177,19 +177,18 @@ describe('schedule page', () => {
       expect(blockNames('Wed 18', /^Late/)).toEqual(['Ben'])
     })
 
-    it('shows each day against the people needed, short whenever a preset has an open slot', async () => {
+    it('labels each day covered, short by its open slots, or over', async () => {
       await open()
 
-      for (const [name, count, caption] of [
-        ['Mon 16', '5 of 4', '1 over'],
-        ['Tue 17', '3 of 4', '1 open'],
-        ['Wed 18', '4 of 4', 'Covered'],
-        ['Thu 19', '4 of 4', '1 open'],
-        ['Sat 21', '2 of 2', 'Covered'],
-        ['Sun 22', '1 of 2', '1 open'],
+      for (const [name, label] of [
+        ['Mon 16', '1 over'],
+        ['Tue 17', '1 short'],
+        ['Wed 18', 'Covered'],
+        ['Thu 19', '1 short'],
+        ['Sat 21', 'Covered'],
+        ['Sun 22', '1 short'],
       ]) {
-        expect(day(name).getByText(count)).toBeInTheDocument()
-        expect(day(name).getByText(caption)).toBeInTheDocument()
+        expect(day(name).getByText(label)).toBeInTheDocument()
       }
     })
 
@@ -257,7 +256,7 @@ describe('schedule page', () => {
     it('shows every slot open', async () => {
       await openUnscheduled()
 
-      expect(day('Mon 23').getByText('0 of 4')).toBeInTheDocument()
+      expect(day('Mon 23').getByText('4 short')).toBeInTheDocument()
       expect(blockNames('Mon 23', /^Early/)).toEqual(['Open', 'Open'])
       expect(blockNames('Mon 23', /^Mid/)).toEqual(['Open'])
       expect(day('Sat 28').queryByRole('group', { name: /^Mid/ })).not.toBeInTheDocument()
@@ -265,6 +264,27 @@ describe('schedule page', () => {
   })
 
   describe('hours this week', () => {
+    const highlighted = () => calendar().queryAllByText('Ben').filter((name) => name.closest('mark'))
+
+    it("highlights someone's shifts while their name is hovered", async () => {
+      const { user } = await open()
+      expect(highlighted()).toHaveLength(0)
+
+      await user.hover(hoursRow('Ben Carter'))
+      expect(highlighted()).toHaveLength(6) // Early on five days and Wednesday's Late
+
+      await user.unhover(hoursRow('Ben Carter'))
+      expect(highlighted()).toHaveLength(0)
+    })
+
+    it('does the same when their row has keyboard focus', async () => {
+      await open()
+
+      act(() => hoursRow('Ben Carter').focus())
+
+      expect(highlighted()).toHaveLength(6)
+    })
+
     it.each([
       ['Ben Carter', '48h', '+8h overtime'],
       ['Alina Petrov', '40h', '8h leave'],

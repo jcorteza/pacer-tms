@@ -1,3 +1,4 @@
+import { type ReactNode, useState } from 'react'
 import { Link, type To } from 'react-router'
 import type { ScheduleWeek, StaffMember } from '../../api/types.ts'
 import { Icon } from '../../components/Icon.tsx'
@@ -5,6 +6,7 @@ import { Message } from '../../components/Message.tsx'
 import { fullName } from '../team/grouping.ts'
 import { dayHeadcount, timeOffOn } from './availability.ts'
 import { dayName, localDateOf, weekDates, weekLabel } from './dates.ts'
+import { DayLabel } from './DayLabel.tsx'
 import { overtimeHours, scheduledHours, TARGET_HOURS, timeOffHours } from './hours.ts'
 import { hoursLabel } from './labels.ts'
 import { type PresetBlock, presetBlocks } from './layout.ts'
@@ -18,11 +20,6 @@ const joined = (parts: string[]) =>
   parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts.join('')
 
 type Headcount = ReturnType<typeof dayHeadcount> & { date: string }
-
-function caption({ state, openCount, count, need }: Headcount) {
-  if (state === 'short') return `${openCount} open`
-  return state === 'over' ? `${count - need} over` : 'Covered'
-}
 
 function ShortWarning({ week, short }: { week: ScheduleWeek; short: Headcount[] }) {
   if (short.length === 0) return null
@@ -41,13 +38,29 @@ function ShortWarning({ week, short }: { week: ScheduleWeek; short: Headcount[] 
   )
 }
 
-function HoursRow({ week, person, onPick }: { week: ScheduleWeek; person: StaffMember; onPick: () => void }) {
+type RowProps = {
+  week: ScheduleWeek
+  person: StaffMember
+  onPick: () => void
+  /** Told while the pointer or keyboard is on the row, to pick their shifts out. */
+  onHighlight: (on: boolean) => void
+}
+
+function HoursRow({ week, person, onPick, onHighlight }: RowProps) {
   const hours = scheduledHours(week.shifts.filter((s) => s.userId === person.id))
   const overtime = overtimeHours(hours)
   const off = timeOffHours(week.timeOff, person.id, week.weekStart)
 
   return (
-    <button type="button" className="staff-row" onClick={onPick}>
+    <button
+      type="button"
+      className="staff-row"
+      onClick={onPick}
+      onMouseEnter={() => onHighlight(true)}
+      onMouseLeave={() => onHighlight(false)}
+      onFocus={() => onHighlight(true)}
+      onBlur={() => onHighlight(false)}
+    >
       <span className="staff-line">
         <span className="strong">{fullName(person)}</span>
         <span className="strong num">{hoursLabel(hours)}</span>
@@ -72,15 +85,22 @@ type Props = {
   onPick: (userId: string) => void
   /** Where one person's view is. */
   employeeView: (userId: string) => To
+  toolbar: ReactNode
 }
 
 /** Everyone's week: the calendar, what's open, and each person's hours. */
-export function TeamWeek({ week, today, onPick, employeeView }: Props) {
+export function TeamWeek({ week, today, onPick, employeeView, toolbar }: Props) {
+  const [highlighted, setHighlighted] = useState<string | null>(null)
   const zone = week.warehouse.timezone
   const people = new Map(week.staff.map((p) => [p.id, p]))
   const unscheduled = week.shifts.length === 0
   const needs = weekNeeds(week.weekStart)
   const headcounts = weekDates(week.weekStart).map((date) => ({ date, ...dayHeadcount(date, week.shifts, week.timeOff, zone) }))
+
+  const nameOn = (person: StaffMember, date: string) => {
+    const name = highlighted === person.id ? <mark>{person.firstName}</mark> : person.firstName
+    return timeOffOn(week.timeOff, person.id, date) === 'sick' ? <CalledIn>{name}</CalledIn> : name
+  }
 
   const renderNames = (block: PresetBlock, date: string) => (
     <ul className="shift-names">
@@ -89,7 +109,7 @@ export function TeamWeek({ week, today, onPick, employeeView }: Props) {
         .sort((a, b) => a.firstName.localeCompare(b.firstName))
         .map((person) => (
           <li key={person.id}>
-            {timeOffOn(week.timeOff, person.id, date) === 'sick' ? <CalledIn>{person.firstName}</CalledIn> : person.firstName}
+            {nameOn(person, date)}
             {block.adjustedIds.includes(person.id) && (
               <Link className="adjusted-link" to={employeeView(person.id)} aria-label={`${fullName(person)} has adjusted hours`}>
                 <Icon name="schedule" size={12} />
@@ -106,21 +126,10 @@ export function TeamWeek({ week, today, onPick, employeeView }: Props) {
   )
 
   const days = headcounts.map((headcount) => {
-    const { date, count, need, state, open } = headcount
-    const tone = unscheduled ? 'pill-empty' : state === 'short' ? 'pill-warning' : 'pill-status'
+    const { date, open } = headcount
     return {
       date,
-      header: (
-        <>
-          <span className={`pill ${tone}`}>
-            <Icon name={state === 'short' ? 'alert' : 'checkcircle'} size={16} />
-            <span className="num">
-              {count} of {need}
-            </span>
-          </span>
-          {!unscheduled && <span className="caption">{caption(headcount)}</span>}
-        </>
-      ),
+      header: <DayLabel headcount={headcount} unscheduled={unscheduled} />,
       blocks: presetBlocks(week.shifts.filter((s) => localDateOf(s.startsAt, zone) === date), zone, open),
       renderBlock: (block: PresetBlock) => renderNames(block, date),
     }
@@ -137,7 +146,7 @@ export function TeamWeek({ week, today, onPick, employeeView }: Props) {
         <ShortWarning week={week} short={headcounts.filter((h) => h.state === 'short')} />
       )}
       <div className="schedule-layout">
-        <WeekCalendar days={days} today={today} />
+        <WeekCalendar days={days} today={today} toolbar={toolbar} />
         <section className="card schedule-side" aria-label="Hours this week">
           <div className="side-head">
             <h2>Hours this week</h2>
@@ -151,7 +160,13 @@ export function TeamWeek({ week, today, onPick, employeeView }: Props) {
           )}
           <div className="side-list">
             {week.staff.map((person) => (
-              <HoursRow key={person.id} week={week} person={person} onPick={() => onPick(person.id)} />
+              <HoursRow
+                key={person.id}
+                week={week}
+                person={person}
+                onPick={() => onPick(person.id)}
+                onHighlight={(on) => setHighlighted(on ? person.id : null)}
+              />
             ))}
           </div>
         </section>

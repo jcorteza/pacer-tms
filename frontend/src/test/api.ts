@@ -104,7 +104,7 @@ export function serveSchedule({
 }: { warehouses?: { id: number; name: string; timezone: string }[]; weeks?: ScheduleWeekBody[] } = {}) {
   const log: string[] = []
   const saved: { warehouseId: string; week: string | null; body: unknown }[] = []
-  let failure: { status: number; message: string } | null = null
+  let failure: { status: number; message: string | string[] } | null = null
   server.use(
     http.put('*/api/schedule/warehouses/:id', async ({ request, params }) => {
       const week = new URL(request.url).searchParams.get('week')
@@ -138,7 +138,7 @@ export function serveSchedule({
 
   /** What has been saved, in order. */
   const saves = () => saved
-  const failNextSave = (status: number, message: string) => {
+  const failNextSave = (status: number, message: string | string[]) => {
     failure = { status, message }
   }
 

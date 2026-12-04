@@ -29,7 +29,15 @@ export const CalledIn = ({ children }: { children: ReactNode }) => (
  * Seven day columns against an hour axis. Each hour has a fixed height on purpose, so that a block's
  * size matches how long it lasts; a narrow window scrolls the calendar sideways.
  */
-export function WeekCalendar<T extends Block>({ days, today, legend }: { days: CalendarDay<T>[]; today: string; legend?: ReactNode }) {
+type Props<T extends Block> = {
+  days: CalendarDay<T>[]
+  today: string
+  legend?: ReactNode
+  /** The week's controls, lined up over the days. */
+  toolbar: ReactNode
+}
+
+export function WeekCalendar<T extends Block>({ days, today, legend, toolbar }: Props<T>) {
   const { from, to } = visibleHours(days.flatMap((day) => day.blocks))
   const hours = Array.from({ length: to - from + 1 }, (_, i) => from + i)
   /** Distance down a column for a time given in minutes from midnight. */
@@ -44,6 +52,10 @@ export function WeekCalendar<T extends Block>({ days, today, legend }: { days: C
 
   return (
     <section className="card calendar-card" aria-label="Weekly calendar">
+      <div className="calendar-bar calendar-toolbar">
+        <div />
+        <div>{toolbar}</div>
+      </div>
       <div className="calendar-scroll">
         <div className="calendar" style={{ '--hours': to - from } as CSSProperties}>
           <div className="calendar-axis" aria-hidden="true">
@@ -62,6 +74,7 @@ export function WeekCalendar<T extends Block>({ days, today, legend }: { days: C
               role="group"
               aria-label={dayName(day.date)}
               aria-current={day.date === today ? 'date' : undefined}
+              data-past={day.date < today || undefined}
               className="calendar-day"
             >
               <div className="calendar-day-head">
@@ -94,7 +107,9 @@ export function WeekCalendar<T extends Block>({ days, today, legend }: { days: C
           ))}
         </div>
       </div>
-      <div className="calendar-legend">
+      <div className="calendar-bar">
+        <div />
+        <div className="calendar-legend">
         {PRESETS.map((preset) => (
           <span key={preset.id}>
             <span aria-hidden="true" className={`legend-swatch shift-${preset.id}`} />
@@ -103,6 +118,7 @@ export function WeekCalendar<T extends Block>({ days, today, legend }: { days: C
         ))}
         {legend}
         <span className="caption">Crossed out = called in</span>
+        </div>
       </div>
     </section>
   )

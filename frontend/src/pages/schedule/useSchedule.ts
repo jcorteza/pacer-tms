@@ -42,5 +42,7 @@ export function useScheduleWeek(warehouseId: number | undefined, weekStart: stri
   }, [api, warehouseId, weekStart, key])
 
   const settled = result?.key === key ? result : null
-  return { data: settled?.data ?? null, failed: settled !== null && settled.data === null }
+  /** Takes the week the server returned from a save. */
+  const replace = (data: ScheduleWeek) => setResult({ key, data })
+  return { data: settled?.data ?? null, failed: settled !== null && settled.data === null, replace }
 }

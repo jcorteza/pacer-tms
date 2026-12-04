@@ -78,7 +78,7 @@ Where these differ from earlier sections, these win.
 - Remove the log's edit and delete routes. Entries can't be changed.
 - Keep the create route, but take the user from the session, never from the request.
 
-### Editing (phase 2, not built)
+### Editing (phase 2, built)
 - Each preset can be added once per person per day, then adjusted or reset to the preset.
 - Every adjustment needs a reason and logs the old and new hours. A copy reuses the original reason. Over 12h still needs the override.
 - Overlapping shifts show a warning. Start and end are dropdowns in 30-minute steps; an earlier end means the next day.
@@ -110,9 +110,32 @@ Where these differ from earlier sections, these win.
 - The audit description reads the same in the preview and the log: "Mona G. adjusted Early on Wed 18 from 05:00–13:00 to 06:00–14:00 for Jun Park".
 
 ### Notes for phase 2
-- `AUDIT_ACTIONS` and `AUDIT_ENTITY_TYPES` need shift entries, including the long-shift override and adjustments.
-- If team blocks become buttons, the clock link can't sit inside them.
-- Shift writes need the preset validated on the server. The frontend can't yet show a preset name it doesn't know.
+- Done: schedule log entries are written only by the server; the clock link is left out in edit mode; presets are validated when a shift is created.
+- Open, for configurable presets: updating or showing a shift whose preset isn't early, mid or late would fail. No current data can reach this.
+
+## Editing revisions (calendar redesign and copying forward) — built
+Where these differ from earlier sections, these win.
+
+### Testing plan
+- **Copy days (helper):** the 7 days from the later of "day after the source" and today. Today as source gives tomorrow to the same weekday next week; a past source gives today to six days ahead.
+- **Draft:** copies a past day forward; copies into the next week; hours, overtime and headcount count only the week shown; unsaved changes count every week.
+- **API:** saves shifts on any date from today on, whatever week is viewed, all or nothing; still refuses past days; one-preset-per-day and time off apply. A refused save lists every failed change with who, when, which shift and why. The 7-day reach is the UI's only.
+- **UI:** past shifts can be chosen and copied but not changed, including in a wholly past week; picker shows 7 days with day and date; week stepper and Edit week (Cancel and Save when editing) sit in the calendar; day labels read "Covered", "N short" or "N over"; hovering or focusing a name in Hours this week highlights their shifts; no "Add shift" button on days in team editing; leaving with unsaved changes asks first.
+- **By hand:** the X position, alignment, the hour column reaching into the legend, and how past days and today are marked.
+
+### Approved tests that change
+- A wholly past week offers **Review week** (not Edit week): past weeks are not editable. Its shifts can be selected and copied forward only; past days of the current week likewise.
+- Team editing can no longer start a preset from a day's "Add shift".
+- "N of M" counts and "open" captions give way to the new labels.
+- "Edit schedule" (team) and "Edit <name>'s schedule" (employee) become "Edit week".
+- The server no longer refuses dates outside the viewed week.
+
+### Build
+- Leaving prompt: `react-router`'s blocker needs a data router, so `main.tsx` and the test renderer switch to one. Covers nav and Back; refresh and closing use the browser's own prompt. Cancel doesn't ask.
+- The draft loads the weeks the picker can reach. `PUT` accepts any date from today on; the 7-day reach is only the UI's. A refused save lists every failed change.
+- Saving lives in `backend/src/schedule/save-changes.ts`, with `copied-reason.ts` and `staff.ts`.
+- X pinned to each shift box's top right. Split `ScheduleService.apply` into remove, update and create steps.
+- Open slots, clock icons and crossed-out names stay. Copy last week waits for phase 3. Presets stay 8h.
 
 ## Mockup details to build
 ### All views
@@ -185,13 +208,13 @@ Where these differ from earlier sections, these win.
 |---|---|
 | `GET /schedule/warehouses` | The warehouses the user may schedule, with time zones |
 | `GET /schedule/warehouses/:id?week=YYYY-MM-DD` | That week's staff (with status), shifts and time off |
-| `PUT /schedule/warehouses/:id?week=` | `{ create, update, delete }`, saved in one transaction |
+| `PUT /schedule/warehouses/:id?week=` | `{ create, update, delete }` for any date from today on, saved in one transaction; `week` is the one returned. A refusal lists every failed change |
 | `POST /schedule/warehouses/:id/copy-last-week?week=` | Copies using local clock times, so DST doesn't move shifts |
 
 - A written shift over 12h is refused unless it carries `allowLongShift`. Over 18h is always refused. In the UI, the override is a checkbox on the shift that appears when it passes 12h, with a required reason field. The request carries it as `longShiftReason`: required with `allowLongShift`, trimmed, at most 100 characters. Copying keeps an approved long shift and reuses its original reason, with no prompt; the log names who copied it.
 - The server accepts `allowLongShift` only from a schedule manager with access to that warehouse. Each shift saved or copied with it writes its own `status_change_log` entry (action `override-long-shift`) naming the manager, the shift, its length and the reason, in the same transaction.
 - A shift is refused unless its warehouse is the user's assigned warehouse. This is checked by the server, not the database, so that past shifts can stay after someone moves. Copying skips anyone who has moved.
-- Staff are users at that warehouse with the Warehouse role and no management role. Every written shift must belong to that warehouse and week.
+- Staff are users at that warehouse with the Warehouse role and no management role. Every written shift must belong to that warehouse.
 - The API sends and receives timestamps. Both sides use Temporal.
 - The `users` table is Pacer's own, in demo and production. The user routes kept are list, change password and update settings. Create, edit, and add or remove roles are removed, along with their schemas and service code. Nothing in the API sets a warehouse. `GET /team` still returns `location` as a name.
 - The hours calculation lives only in the frontend, which needs it for unsaved edits. For Team's overtime, `GET /team` returns each reportee's shifts and time off for the week.

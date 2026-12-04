@@ -4,11 +4,15 @@ export class ApiError extends Error {
   /** On a 429: how long the server says to wait, when it said. */
   readonly retryAfterSeconds?: number
 
-  constructor(status: number, message: string, retryAfterSeconds?: number) {
+  /** When the server gave several messages, each of them. */
+  readonly details?: string[]
+
+  constructor(status: number, message: string, retryAfterSeconds?: number, details?: string[]) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.retryAfterSeconds = retryAfterSeconds
+    this.details = details
   }
 }
 
@@ -29,6 +33,7 @@ export type Api = {
   get<T>(path: string, query?: Query): Promise<T>
   post<T>(path: string, body: unknown, query?: Query): Promise<T>
   patch<T>(path: string, body: unknown): Promise<T>
+  put<T>(path: string, body: unknown, query?: Query): Promise<T>
   delete(path: string): Promise<void>
   /** Every row of a paginated list: reads page 1, then the remaining pages, and joins them. */
   fetchAll<T>(path: string, query?: Query): Promise<T[]>
@@ -45,9 +50,10 @@ type Options = {
 async function messageOf(response: Response) {
   try {
     const { message } = await response.json()
-    return Array.isArray(message) ? message.join(', ') : String(message ?? response.statusText)
+    if (Array.isArray(message)) return { text: message.join(', '), details: message.map(String) }
+    return { text: String(message ?? response.statusText) }
   } catch {
-    return response.statusText || `Request failed (${response.status})`
+    return { text: response.statusText || `Request failed (${response.status})` }
   }
 }
 
@@ -75,7 +81,10 @@ export function createApi({ getSessionId, onUnauthorized, baseUrl = '/api' }: Op
       throw new ApiError(0, 'Could not reach the server')
     }
     if (response.status === 401) onUnauthorized(sessionId)
-    if (!response.ok) throw new ApiError(response.status, await messageOf(response), retryAfterSeconds(response))
+    if (!response.ok) {
+      const { text, details } = await messageOf(response)
+      throw new ApiError(response.status, text, retryAfterSeconds(response), details)
+    }
     if (response.status === 204) return undefined as T
     return response.json()
   }
@@ -86,6 +95,7 @@ export function createApi({ getSessionId, onUnauthorized, baseUrl = '/api' }: Op
     get,
     post: (path, body, query) => request('POST', path, body, query),
     patch: (path, body) => request('PATCH', path, body),
+    put: (path, body, query) => request('PUT', path, body, query),
     delete: (path) => request('DELETE', path),
     async fetchAll<T>(path: string, query?: Query) {
       const first = await get<Page<T>>(path, { ...query, page: 1 })

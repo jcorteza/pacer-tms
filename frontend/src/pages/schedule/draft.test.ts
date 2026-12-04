@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { reno, renoWeek } from '../../test/schedule-fixtures.ts'
+import { emptyWeek, reno, renoWarehouse, renoWeek } from '../../test/schedule-fixtures.ts'
 import {
   addShift,
   adjustShift,
+  changeCount,
   changesOf,
+  copyTargets,
   copyDays,
   copyShift,
   draftProblems,
@@ -12,6 +14,7 @@ import {
   resetShift,
   setReason,
   toInstants,
+  weekShifts,
 } from './draft.ts'
 
 /** "Today" is Tue 17 Nov 2026. */
@@ -22,7 +25,8 @@ const SAT = '2026-11-21'
 const SUN = '2026-11-22'
 const RENO = 'America/Los_Angeles'
 
-const start = () => newDraft(renoWeek, TODAY)
+/** This week, with next week loaded for copies to reach. */
+const start = () => newDraft(renoWeek, TODAY, [emptyWeek(renoWarehouse, '2026-11-23')])
 type Draft = ReturnType<typeof start>
 const of = (draft: Draft, userId: string, date: string) =>
   draft.shifts
@@ -116,6 +120,44 @@ describe('draftProblems', () => {
     const { draft, key } = adjusted('05:00', '23:30')
 
     expect(draftProblems(setReason(draft, key, 'Truck', true))).toEqual({ [key]: 'A shift can’t be longer than 18h.' })
+  })
+})
+
+describe('copyTargets', () => {
+  const range = (from: string, to: string) => [from, to]
+
+  it.each([
+    ['today', TODAY, range('2026-11-18', '2026-11-24')],
+    ['a later day', WED, range('2026-11-19', '2026-11-25')],
+    ['yesterday', '2026-11-16', range('2026-11-17', '2026-11-23')],
+    ['a day weeks ago', '2026-10-28', range('2026-11-17', '2026-11-23')],
+  ])('given %s, lists 7 days forward', (_case, source, [first, last]) => {
+    const targets = copyTargets(source, TODAY)
+
+    expect(targets).toHaveLength(7)
+    expect([targets[0], targets[6]]).toEqual([first, last])
+  })
+})
+
+describe('copying forward', () => {
+  it('takes a past shift to a later day', () => {
+    const draft = copyDays(start(), 's-ben', '2026-11-16', [SAT])
+
+    expect(of(draft, 's-ben', SAT)).toEqual(['early 05:00–13:00'])
+  })
+
+  it("reaches next week, counting those as changes but not as this week's shifts", () => {
+    const draft = copyDays(start(), 's-ben', WED, ['2026-11-23'])
+
+    expect(of(draft, 's-ben', '2026-11-23')).toEqual(['early 05:00–13:00', 'late 13:00–21:00'])
+    expect(changeCount(draft)).toBe(2)
+    expect(weekShifts(draft)).toHaveLength(weekShifts(start()).length)
+  })
+
+  it('never copies backwards', () => {
+    const draft = copyDays(start(), 's-ben', SAT, [WED])
+
+    expect(changesOf(draft)).toEqual(nothing)
   })
 })
 

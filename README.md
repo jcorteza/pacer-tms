@@ -6,7 +6,7 @@ Pacer TMS started as my bootcamp project. I'm rebuilding it as an AI-assisted de
 
 ## Status
 
-Early development. Sign-in, account settings, configuration, Team and the read-only weekly schedule are built. The rest of the MVP scope below is not yet.
+Early development. Sign-in, account settings, configuration, Team and the weekly schedule, including editing, are built. The rest of the MVP scope below is not yet.
 
 ## MVP scope
 

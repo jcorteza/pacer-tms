@@ -6,9 +6,10 @@ import { SelectField } from '../components/fields.tsx'
 import { Icon } from '../components/Icon.tsx'
 import { Message } from '../components/Message.tsx'
 import { NoAccess } from '../components/NoAccess.tsx'
-import { addDays, isDate, todayIn, weekLabel, weekStartOf } from './schedule/dates.ts'
+import { addDays, isDate, todayIn, weekDates, weekLabel, weekStartOf } from './schedule/dates.ts'
 import { EmployeeWeek } from './schedule/EmployeeWeek.tsx'
 import { weekNeeds } from './schedule/presets.ts'
+import { ScheduleEditor } from './schedule/ScheduleEditor.tsx'
 import { TeamWeek } from './schedule/TeamWeek.tsx'
 import { useScheduleWarehouses, useScheduleWeek } from './schedule/useSchedule.ts'
 
@@ -58,7 +59,7 @@ function WarehouseSchedule({ warehouses }: { warehouses: ScheduleWarehouse[] }) 
   const today = todayIn(warehouse.timezone, new Date())
   const requested = params.get('week')
   const weekStart = weekStartOf(isDate(requested) ? requested : today)
-  const { data, failed } = useScheduleWeek(warehouse.id, weekStart)
+  const { data, failed, replace } = useScheduleWeek(warehouse.id, weekStart)
   const person = data?.staff.find((p) => p.id === params.get('employee'))
 
   const withParams = (changes: Record<string, string | null>) => {
@@ -71,6 +72,47 @@ function WarehouseSchedule({ warehouses }: { warehouses: ScheduleWarehouse[] }) 
   }
   const go = (changes: Record<string, string | null>) => setParams(withParams(changes))
   const pick = (userId: string) => go({ employee: userId })
+  // Nothing in a past week can change; it can only be reviewed and copied from.
+  const reviewOnly = weekDates(weekStart).every((date) => date < today)
+
+  if (data && params.get('edit')) {
+    return (
+      <ScheduleEditor
+        week={data}
+        person={person}
+        today={today}
+        onCancel={() => go({ edit: null })}
+        onSaved={(next) => {
+          replace(next)
+          go({ edit: null })
+        }}
+      />
+    )
+  }
+
+  const toolbar = (
+    <>
+      <div className="week-picker">
+        <button
+          type="button"
+          className="icon-btn previous"
+          aria-label="Previous week"
+          onClick={() => go({ week: addDays(weekStart, -7) })}
+        >
+          <Icon name="chevron" size={18} />
+        </button>
+        <span className="strong num">{weekLabel(weekStart)}</span>
+        <button type="button" className="icon-btn next" aria-label="Next week" onClick={() => go({ week: addDays(weekStart, 7) })}>
+          <Icon name="chevron" size={18} />
+        </button>
+      </div>
+      {data && (
+        <button type="button" className="btn" onClick={() => go({ edit: '1' })}>
+          {reviewOnly ? 'Review week' : 'Edit week'}
+        </button>
+      )}
+    </>
+  )
 
   return (
     <>
@@ -92,23 +134,11 @@ function WarehouseSchedule({ warehouses }: { warehouses: ScheduleWarehouse[] }) 
               onChange={(id) => go({ warehouse: id, employee: null })}
             />
           )}
-          <div className="week-picker">
-            <button
-              type="button"
-              className="icon-btn previous"
-              aria-label="Previous week"
-              onClick={() => go({ week: addDays(weekStart, -7) })}
-            >
-              <Icon name="chevron" size={18} />
-            </button>
-            <span className="strong num">{weekLabel(weekStart)}</span>
-            <button type="button" className="icon-btn next" aria-label="Next week" onClick={() => go({ week: addDays(weekStart, 7) })}>
-              <Icon name="chevron" size={18} />
-            </button>
-          </div>
         </div>
       </div>
       {failed && <LoadFailed />}
+      {/* Without a week to show, the controls still need somewhere to be. */}
+      {!data && <div className="card calendar-toolbar-alone">{toolbar}</div>}
       {data &&
         (person ? (
           <EmployeeWeek
@@ -116,6 +146,7 @@ function WarehouseSchedule({ warehouses }: { warehouses: ScheduleWarehouse[] }) 
             person={person}
             today={today}
             onPick={pick}
+            toolbar={toolbar}
             teamView={{ search: withParams({ employee: null }).toString() }}
           />
         ) : (
@@ -123,6 +154,7 @@ function WarehouseSchedule({ warehouses }: { warehouses: ScheduleWarehouse[] }) 
             week={data}
             today={today}
             onPick={pick}
+            toolbar={toolbar}
             employeeView={(userId) => ({ search: withParams({ employee: userId }).toString() })}
           />
         ))}
