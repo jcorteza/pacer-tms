@@ -28,6 +28,8 @@ export type Resource = {
   patch?: Record<string, unknown>;
   /** Rows can be added and read, never changed or removed. */
   appendOnly?: true;
+  /** There is no delete route. */
+  noRemove?: true;
   /** The status-change log doesn't log itself. */
   logsWrites?: false;
   /** Roles allowed to create, update and delete. Left out, any signed-in user may. Reads are open either way. */
@@ -36,6 +38,13 @@ export type Resource = {
 
 /** The configuration resources are edited from the Configuration page's sections. */
 const CONFIGURATION_WRITERS: readonly Role[] = ['Warehouse Management', 'Operations Management'];
+
+const CLIENT_WRITERS: readonly Role[] = [
+  'Operations Management',
+  'Customer Service',
+  'Accounting Operations',
+  'Accounting Management',
+];
 
 const code = (prefix: string, n: number) => `${prefix}${String(n).padStart(2, '0')}`;
 const at = '2027-01-10T00:00:00.000Z';
@@ -48,11 +57,16 @@ export const resources: Resource[] = [
     pageSize: 20,
     setup: async () => (n) => ({
       name: `Client ${n}`,
-      billingAddress: '1 Billing St',
+      address: '1 Billing St',
+      city: 'Reno',
+      state: 'NV',
+      zip: '89502',
       billingContact: { name: 'Bill', email: 'bill@c.test', phone: '555-0100' },
       shippingContact: { name: 'Ship', email: 'ship@c.test', phone: '555-0101' },
     }),
     patch: { name: 'Renamed client' },
+    writeRoles: CLIENT_WRITERS,
+    noRemove: true,
   },
   {
     path: 'carriers',

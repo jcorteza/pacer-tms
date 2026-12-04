@@ -4,10 +4,17 @@ import { Message } from './Message.tsx'
 
 type Props = {
   title: string
-  submitLabel: string
+  /** A line under the title. */
+  caption?: string
+  /** Room for a form in several sections. */
+  wide?: boolean
+  /** Left out, the dialog is only for reading: it has no buttons below. */
+  submitLabel?: string
+  /** A short line beside the buttons. */
+  footnote?: string
   /** The button that closes without submitting. */
   cancelLabel?: string
-  onSubmit: () => void
+  onSubmit?: () => void
   onClose: () => void
   busy?: boolean
   /** Disables the submit button, e.g. once a partial save means submitting again would duplicate work. */
@@ -23,13 +30,16 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
  * A dialog form. Focus moves to its first field on open, Tab stays inside it, Escape closes it,
  * and focus goes back to whatever opened it.
  */
-export function Modal({ title, submitLabel, cancelLabel = 'Cancel', onSubmit, onClose, busy, submitDisabled, error, children }: Props) {
+export function Modal({ title, caption, wide, footnote, submitLabel, cancelLabel = 'Cancel', onSubmit, onClose, busy, submitDisabled, error, children }: Props) {
   const titleId = useId()
   const dialog = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null
-    dialog.current?.querySelector<HTMLElement>('input, select, textarea')?.focus()
+    // A field to type in, or else the close button, so Escape works either way.
+    const fields = [...dialog.current!.querySelectorAll<HTMLElement>('input, select, textarea')]
+    const first = fields.find((field) => !field.matches(':disabled')) ?? dialog.current!.querySelector<HTMLElement>('button')
+    first?.focus()
     return () => opener?.focus()
   }, [])
 
@@ -49,14 +59,17 @@ export function Modal({ title, submitLabel, cancelLabel = 'Cancel', onSubmit, on
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
-    onSubmit()
+    onSubmit?.()
   }
 
   return (
     <div className="scrim">
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby={titleId} ref={dialog} onKeyDown={handleKeyDown}>
+      <div className={wide ? 'modal modal-wide' : 'modal'} role="dialog" aria-modal="true" aria-labelledby={titleId} ref={dialog} onKeyDown={handleKeyDown}>
         <div className="modal-head">
-          <h2 id={titleId}>{title}</h2>
+          <div>
+            <h2 id={titleId}>{title}</h2>
+            {caption && <div className="caption">{caption}</div>}
+          </div>
           <button className="icon-btn" type="button" aria-label="Close" onClick={onClose}>
             <Icon name="close" size={20} />
           </button>
@@ -66,14 +79,17 @@ export function Modal({ title, submitLabel, cancelLabel = 'Cancel', onSubmit, on
             {children}
             {error && <Message tone="alert">{error}</Message>}
           </div>
-          <div className="modal-foot">
-            <button className="btn-secondary" type="button" onClick={onClose}>
-              {cancelLabel}
-            </button>
-            <button className="btn" type="submit" disabled={busy || submitDisabled}>
-              {submitLabel}
-            </button>
-          </div>
+          {submitLabel && (
+            <div className="modal-foot">
+              {footnote && <span className="caption modal-footnote">{footnote}</span>}
+              <button className="btn-secondary" type="button" onClick={onClose}>
+                {cancelLabel}
+              </button>
+              <button className="btn" type="submit" disabled={busy || submitDisabled}>
+                {submitLabel}
+              </button>
+            </div>
+          )}
         </form>
       </div>
     </div>

@@ -47,7 +47,7 @@ describe.each(resources)('/$path', (resource) => {
 
         const created = (await api().post(`/${resource.path}`).set(writer).send(body).expect(201)).body;
         await api().patch(`/${resource.path}/${created.id}`).set(writer).send(resource.patch).expect(200);
-        await api().delete(`/${resource.path}/${created.id}`).set(writer).expect(204);
+        if (!resource.noRemove) await api().delete(`/${resource.path}/${created.id}`).set(writer).expect(204);
       });
 
       it('given any other role, refuses POST, PATCH and DELETE with 403 and changes nothing', async () => {
@@ -57,7 +57,7 @@ describe.each(resources)('/$path', (resource) => {
 
         await api().post(`/${resource.path}`).set(outsider).send(body(2)).expect(403);
         await api().patch(`/${resource.path}/${created.id}`).set(outsider).send(resource.patch).expect(403);
-        await api().delete(`/${resource.path}/${created.id}`).set(outsider).expect(403);
+        if (!resource.noRemove) await api().delete(`/${resource.path}/${created.id}`).set(outsider).expect(403);
 
         const list = await api().get(`/${resource.path}`).set(header).expect(200);
         expect(list.body.total).toBe(1);
@@ -184,7 +184,7 @@ describe.each(resources)('/$path', (resource) => {
     });
   });
 
-  if (!resource.appendOnly) {
+  if (!resource.appendOnly && !resource.noRemove) {
     describe('DELETE /:id (soft delete)', () => {
       it('hides the row from reads and lists but keeps it in the table', async () => {
         const created = await create(resource, (await resource.setup())(1));
@@ -231,9 +231,9 @@ describe.each(resources)('/$path', (resource) => {
         const created = await create(resource, (await resource.setup())(1));
         const id = String(created.id);
         await api().patch(`/${resource.path}/${id}`).set(header).send(resource.patch).expect(200);
-        await api().delete(`/${resource.path}/${id}`).set(header).expect(204);
+        if (!resource.noRemove) await api().delete(`/${resource.path}/${id}`).set(header).expect(204);
 
-        for (const action of ['create', 'update', 'delete']) {
+        for (const action of resource.noRemove ? ['create', 'update'] : ['create', 'update', 'delete']) {
           const entries = await logged(id, action);
           expect(entries, action).toHaveLength(1);
           expect(entries[0].userId).toBe(actorId);

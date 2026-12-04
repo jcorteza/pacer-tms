@@ -11,7 +11,7 @@ type ItemSeed = { name: string; description: string; weightLbs: string; lengthIn
 
 const CLIENTS = [
   {
-    name: 'Summit Outdoor Supply', domain: 'summitoutdoor.test', billingAddress: '310 Bannock St, Boise, ID 83702',
+    name: 'Summit Outdoor Supply', domain: 'summitoutdoor.test', address: '310 Bannock St', city: 'Boise', state: 'ID', zip: '83702',
     billing: ['Carla Mendez', '208-555-0111'], shipping: ['Reid Parker', '208-555-0112'],
     addresses: [['Boise Retail Store', '310 Bannock St', 'Boise', 'ID', '83702'], ['Spokane Outlet', '88 Division St', 'Spokane', 'WA', '99202']],
     items: [
@@ -22,7 +22,7 @@ const CLIENTS = [
     ],
   },
   {
-    name: 'Harbor & Pine Furniture', domain: 'harborpine.test', billingAddress: '75 NW Front Ave, Portland, OR 97209',
+    name: 'Harbor & Pine Furniture', domain: 'harborpine.test', address: '75 NW Front Ave', city: 'Portland', state: 'OR', zip: '97209',
     billing: ['Ingrid Larsen', '503-555-0121'], shipping: ['Tom Becker', '503-555-0122'],
     addresses: [['Portland Showroom', '75 NW Front Ave', 'Portland', 'OR', '97209'], ['Bend Showroom', '210 NE Greenwood Ave', 'Bend', 'OR', '97701']],
     items: [
@@ -33,7 +33,7 @@ const CLIENTS = [
     ],
   },
   {
-    name: 'Cascade Ceramics', domain: 'cascadeceramics.test', billingAddress: '1402 Western Ave, Seattle, WA 98101',
+    name: 'Cascade Ceramics', domain: 'cascadeceramics.test', address: '1402 Western Ave', city: 'Seattle', state: 'WA', zip: '98101',
     billing: ['Yuki Sato', '206-555-0131'], shipping: ['Marta Quinn', '206-555-0132'],
     addresses: [['Seattle Studio', '1402 Western Ave', 'Seattle', 'WA', '98101'], ['Tacoma Market Stall', '9 Pacific Ave', 'Tacoma', 'WA', '98402']],
     items: [
@@ -44,7 +44,7 @@ const CLIENTS = [
     ],
   },
   {
-    name: 'Redwood Hardware Co.', domain: 'redwoodhardware.test', billingAddress: '2201 Del Paso Blvd, Sacramento, CA 95815',
+    name: 'Redwood Hardware Co.', domain: 'redwoodhardware.test', address: '2201 Del Paso Blvd', city: 'Sacramento', state: 'CA', zip: '95815',
     billing: ['Walt Jensen', '916-555-0141'], shipping: ['Lena Ortiz', '916-555-0142'],
     addresses: [['Sacramento Warehouse', '2201 Del Paso Blvd', 'Sacramento', 'CA', '95815'], ['Fresno Branch', '640 E Olive Ave', 'Fresno', 'CA', '93728']],
     items: [
@@ -55,7 +55,7 @@ const CLIENTS = [
     ],
   },
   {
-    name: 'Mesa Verde Foods', domain: 'mesaverdefoods.test', billingAddress: '900 S 7th Ave, Phoenix, AZ 85007',
+    name: 'Mesa Verde Foods', domain: 'mesaverdefoods.test', address: '900 S 7th Ave', city: 'Phoenix', state: 'AZ', zip: '85007',
     billing: ['Elena Torres', '602-555-0151'], shipping: ['Gabe Navarro', '602-555-0152'],
     addresses: [['Phoenix Distribution', '900 S 7th Ave', 'Phoenix', 'AZ', '85007'], ['Tucson Grocer', '44 E Congress St', 'Tucson', 'AZ', '85701']],
     items: [
@@ -65,7 +65,7 @@ const CLIENTS = [
     ],
   },
 ] satisfies {
-  name: string; domain: string; billingAddress: string; billing: string[]; shipping: string[];
+  name: string; domain: string; address: string; city: string; state: string; zip: string; billing: string[]; shipping: string[];
   addresses: string[][]; items: ItemSeed[];
 }[];
 
@@ -75,7 +75,10 @@ export async function seedCustomers(tx: Tx) {
     .values(
       CLIENTS.map((c) => ({
         name: c.name,
-        billingAddress: c.billingAddress,
+        address: c.address,
+        city: c.city,
+        state: c.state,
+        zip: c.zip,
         billingContact: contact(c.billing[0], c.domain, c.billing[1]),
         shippingContact: contact(c.shipping[0], c.domain, c.shipping[1]),
       })),

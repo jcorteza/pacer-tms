@@ -17,5 +17,15 @@ export const MANAGEMENT_ROLES: readonly Role[] = ['Operations Management', 'Ware
 /** The managers who see and edit warehouse schedules. */
 export const SCHEDULE_ROLES: readonly Role[] = ['Operations Management', 'Warehouse Management'];
 
+/** The roles that see the Clients page, and of those, the ones that may change clients. */
+export const CLIENT_ROLES: readonly Role[] = [
+  'Operations Management',
+  'Customer Service',
+  'Dispatcher',
+  'Accounting Operations',
+  'Accounting Management',
+];
+export const CLIENT_WRITERS: readonly Role[] = CLIENT_ROLES.filter((role) => role !== 'Dispatcher');
+
 /** The managers with a Team page. */
 export const TEAM_ROLES: readonly Role[] = ['Operations Management', 'Warehouse Management'];

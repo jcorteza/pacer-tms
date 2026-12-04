@@ -1,0 +1,83 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "43253ef6-1a02-43b0-83c2-1181f85ebe24",
+  "prevIds": [
+    "0d34cba6-d5e4-4953-a280-e60e8468e6c6"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "clients"
+      ],
+      "writes": [
+        "s|ck|public.clients.clients_payment_terms",
+        "n|ck|public.clients.clients_payment_terms",
+        "e|ck|public.clients.clients_payment_terms",
+        "n|con|public.clients.clients_payment_terms"
+      ],
+      "reads": [
+        "n|tbl|public.clients",
+        "n|sch|public",
+        "e|col|public.clients.payment_terms"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "clients",
+        "payment_terms"
+      ],
+      "writes": [
+        "s|col|public.clients.payment_terms",
+        "n|col|public.clients.payment_terms",
+        "e|col|public.clients.payment_terms"
+      ],
+      "reads": [
+        "n|tbl|public.clients",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "clients",
+        "billing_contact"
+      ],
+      "writes": [
+        "s|colprop|public.clients.billing_contact.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.clients",
+        "n|sch|public",
+        "n|col|public.clients.billing_contact"
+      ],
+      "sqlHash": "522d9c1ac701a6d3"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"clients\",\"payment_terms\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"clients\",\"clients_payment_terms\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"clients\",\"billing_contact\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

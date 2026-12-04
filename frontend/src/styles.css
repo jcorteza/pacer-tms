@@ -377,3 +377,29 @@ span.open-slot { margin-bottom: 2px; padding: 0 4px; border: 1px dashed currentC
 .add-person { display: flex; align-items: flex-end; gap: 8px; }
 .add-person .field { flex: 1; }
 .audit-preview { padding: 10px; border-radius: var(--radius-md); background: var(--msg-info-bg); font-size: 12px; line-height: 16px; }
+
+/* Tables whose rows open something. */
+.table tr.clickable { cursor: pointer; }
+.table tr.clickable:hover td { background: var(--surface-subtle); }
+.row-btn { padding: 0; border: 0; background: none; font: inherit; font-weight: 700; color: var(--ink); text-align: left; cursor: pointer; }
+
+/* A dialog in several sections. */
+.modal-wide { max-width: 47.5rem; }
+.modal-wide .modal-body { gap: 0; }
+.modal-fields { display: contents; }
+.modal-section { display: flex; flex-direction: column; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--line-subtle); }
+.modal-section:last-child { border-bottom: 0; }
+.modal-section p { margin: 0; }
+.modal-section h3 { margin: 0; font-size: 16px; line-height: 22px; font-weight: 700; }
+textarea.input { padding: 10px 12px; resize: vertical; }
+.stats { display: flex; flex-wrap: wrap; gap: 12px; }
+.stat { flex: 1 1 8.75rem; display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--radius-md); }
+.stat-value { font-size: 24px; line-height: 28px; font-weight: 700; font-stretch: 112%; font-variant-numeric: tabular-nums; }
+.stat { background: var(--surface-card); }
+/* Reaches the dialog's edges, so the shading reads as a band. */
+.modal-section-subtle { margin: -20px -24px 0; padding: 20px 24px; background: var(--surface-subtle); }
+/* The heading above already names the field, so its label is for screen readers only. */
+.titled-field .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.modal-footnote { margin-right: auto; align-self: center; }
+.page-intro { color: var(--ink-muted); }
+.table-foot { padding: 12px 16px; border-top: 1px solid var(--line); background: var(--surface-subtle); }

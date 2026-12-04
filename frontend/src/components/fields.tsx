@@ -105,3 +105,29 @@ export function SelectField({ options, placeholder, ...field }: FieldBase & { op
     </div>
   )
 }
+
+/** A labelled multi-line text box. */
+export function TextAreaField(field: FieldBase) {
+  const id = useId()
+  return (
+    <div className="field">
+      <label className="label" htmlFor={id}>
+        {labelText(field)}
+      </label>
+      <textarea
+        className="input"
+        id={id}
+        rows={3}
+        value={field.value}
+        aria-describedby={describedBy(id, field)}
+        onChange={(event) => field.onChange(event.target.value)}
+      />
+      {field.hint && (
+        <span className="hint" id={`${id}-hint`}>
+          {field.hint}
+        </span>
+      )}
+      <FieldError id={`${id}-error`} error={field.error} />
+    </div>
+  )
+}

@@ -7,6 +7,16 @@ export const CONFIGURATION_ROLES = ['Operations Management', 'Warehouse Manageme
 /** The managers who see and edit warehouse schedules. */
 export const SCHEDULE_ROLES = ['Operations Management', 'Warehouse Management'] as const
 
+/** The roles that see the Clients page, and of those, the ones that may change clients. */
+export const CLIENT_ROLES = [
+  'Operations Management',
+  'Customer Service',
+  'Dispatcher',
+  'Accounting Operations',
+  'Accounting Management',
+] as const
+export const CLIENT_WRITERS = CLIENT_ROLES.filter((role) => role !== 'Dispatcher')
+
 /** The managers with a Team page. */
 export const TEAM_ROLES = ['Warehouse Management', 'Operations Management'] as const
 

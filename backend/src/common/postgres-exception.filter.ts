@@ -13,6 +13,7 @@ const STATUS_BY_SQLSTATE: Record<string, () => Error> = {
 
 /** Rules a person can break by what they type, so the message says which. These take priority over the above. */
 const ERROR_BY_CONSTRAINT: Record<string, () => Error> = {
+  clients_live_name: () => new ConflictException('A client with this name already exists'),
   users_email_key: () => new ConflictException('Email is already used by another user'),
   users_not_own_manager: () => new BadRequestException('Manager cannot be the user themselves'),
 };

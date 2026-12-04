@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw'
-import { buildings, clients, itemLocations, items, managers, sites } from './fixtures.ts'
+import { buildings, clientRows, clients, itemLocations, mapleActivity, items, managers, sites } from './fixtures.ts'
 import { renoWarehouse, renoWeek } from './schedule-fixtures.ts'
 import { server } from './server.ts'
 
@@ -143,4 +143,59 @@ export function serveSchedule({
   }
 
   return { log, weekRequests, saves, failNextSave }
+}
+
+/** A stand-in for the client routes, kept in memory so a save shows up in the next list. */
+export function serveClients({ rows = clientRows }: { rows?: typeof clientRows } = {}) {
+  const table: Record<string, unknown>[] = structuredClone(rows)
+  const log: LoggedRequest[] = []
+  let failure: { status: number; message: string } | null = null
+  const failNextSave = (status: number, message: string) => {
+    failure = { status, message }
+  }
+  const record = async (request: Request, hasBody: boolean) => {
+    const path = new URL(request.url).pathname.replace(/^\/api/, '')
+    const body = hasBody ? await request.json() : undefined
+    log.push({ method: request.method, path, body, sessionId: request.headers.get('x-session-id') })
+    return body as Record<string, unknown>
+  }
+  const refusal = () => {
+    if (!failure) return null
+    const { status, message } = failure
+    failure = null
+    return HttpResponse.json({ message }, { status })
+  }
+
+  server.use(
+    http.get('*/api/clients', async ({ request }) => {
+      await record(request, false)
+      return HttpResponse.json(pageOf(table))
+    }),
+    http.get('*/api/clients/:id/activity', async ({ request, params }) => {
+      await record(request, false)
+      const none = { openOrders: 0, openInvoices: 0, outstanding: '0.00', latestOrder: null }
+      return HttpResponse.json(params.id === 'c-maple' ? mapleActivity : none)
+    }),
+    http.post('*/api/clients', async ({ request }) => {
+      const body = await record(request, true)
+      const refused = refusal()
+      if (refused) return refused
+      const row = { id: 'c-new', notes: null, ...body }
+      table.push(row)
+      return HttpResponse.json(row, { status: 201 })
+    }),
+    http.patch('*/api/clients/:id', async ({ request, params }) => {
+      const body = await record(request, true)
+      const refused = refusal()
+      if (refused) return refused
+      const row = table.find((r) => r.id === params.id)!
+      Object.assign(row, body)
+      return HttpResponse.json(row)
+    }),
+  )
+
+  /** What was sent with each save, in order. */
+  const saves = () => log.filter((r) => r.method !== 'GET')
+
+  return { log, saves, failNextSave }
 }

@@ -22,7 +22,31 @@ export type Building = {
   type: 'storage' | 'transport'
 }
 
-export type Client = { id: string; name: string }
+export type Contact = { name: string; email: string; phone: string }
+
+export type Client = {
+  id: string
+  name: string
+  address: string
+  city: string
+  state: string
+  zip: string
+  /** The accounting contact; null means the contact person is used. */
+  billingContact: Contact | null
+  /** The contact person. */
+  shippingContact: Contact
+  notes: string | null
+}
+
+export type NewClient = Omit<Client, 'id'>
+
+export type ClientActivity = {
+  openOrders: number
+  openInvoices: number
+  /** A decimal amount, e.g. "160.25". */
+  outstanding: string
+  latestOrder: { id: number; createdAt: string } | null
+}
 
 export type Item = {
   id: number

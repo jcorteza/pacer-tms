@@ -1,6 +1,6 @@
 # Pacer TMS frontend
 
-React, TypeScript and Vite. Built so far: sign in, account settings, configuration (sites, buildings, item locations), Team, and the weekly Schedule with editing. Shipments is a placeholder.
+React, TypeScript and Vite. Built so far: sign in, account settings, Clients, configuration (sites, buildings, item locations), Team, and the weekly Schedule with editing. Shipments is a placeholder.
 
 ## Commands
 

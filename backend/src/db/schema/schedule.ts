@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { check, date, index, integer, pgTable, text, uuid } from 'drizzle-orm/pg-core';
-import { deletedAt, intId, timestamptz } from './columns.js';
+import { deletedAt, intId, isOneOf, timestamptz } from './columns.js';
 import { users } from './users.js';
 import { warehouseCodes } from './warehouses.js';
 
@@ -13,9 +13,6 @@ const userId = () =>
   uuid('user_id')
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' });
-
-const isOneOf = (column: string, values: readonly string[]) =>
-  sql`${sql.identifier(column)} in (${sql.raw(values.map((v) => `'${v}'`).join(', '))})`;
 
 export const shifts = pgTable(
   'shifts',

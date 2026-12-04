@@ -121,3 +121,38 @@ export const operationsReportees = [
   reportee('r-ines', 'Ines', 'Moreau', 'Lead dispatcher', 'Dispatcher', 'Central DC', '(312) 555-0161'),
   reportee('r-lucy', 'Lucy', 'Frost', 'Customer support specialist', 'Customer Service', 'Corporate office', null),
 ]
+
+const person = (name: string, email: string, phone: string) => ({ name, email, phone })
+
+/** Clients as `GET /clients` returns them. */
+export const clientRows = [
+  {
+    id: 'c-maple',
+    name: 'Maple & Birch Retail',
+    address: '2200 Fairview Parkway',
+    city: 'Columbus',
+    state: 'OH',
+    zip: '43215',
+    shippingContact: person('Hannah Lindqvist', 'hannah@maplebirch.test', '(555) 015-2204'),
+    billingContact: person('Ray Delgado', 'ap@maplebirch.test', '(555) 015-2290'),
+    notes: 'Receiving dock closes at 16:00.',
+  },
+  {
+    id: 'c-harbor',
+    name: 'Harbor Street Grocers',
+    address: '18 Harbor St',
+    city: 'Cleveland',
+    state: 'OH',
+    zip: '44113',
+    shippingContact: person('Victor Almeida', 'victor@harborstreet.test', '(555) 015-3318'),
+    billingContact: null,
+    notes: null,
+  },
+]
+
+export const mapleActivity = {
+  openOrders: 6,
+  openInvoices: 3,
+  outstanding: '16780.00',
+  latestOrder: { id: 12, createdAt: '2026-11-15T12:00:00.000Z' },
+}

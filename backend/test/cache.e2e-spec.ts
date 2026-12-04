@@ -52,7 +52,7 @@ const wait = (ms: number) => vi.setSystemTime(Date.now() + ms);
 type Header = Record<string, string>;
 type RowId = string | number;
 
-const CACHED_PATHS = ['items', 'warehouse-codes', 'building-codes', 'item-locations'];
+const CACHED_PATHS = ['clients', 'items', 'warehouse-codes', 'building-codes', 'item-locations'];
 const cachedResources = resources.filter((r) => CACHED_PATHS.includes(r.path));
 
 const listIds = async (path: string, header: Header, page = 1): Promise<RowId[]> => {
@@ -89,6 +89,7 @@ describe.each(cachedResources)('cached $path', (resource) => {
     expect(one.body).toMatchObject(patch!);
     expect(list.body.data.find((r: { id: RowId }) => r.id === row.id)).toMatchObject(patch!);
 
+    if (resource.noRemove) return;
     await api().delete(`/${path}/${row.id}`).set(header).expect(204);
     expect(await listIds(path, header)).not.toContain(row.id);
     await api().get(`/${path}/${row.id}`).set(header).expect(404);

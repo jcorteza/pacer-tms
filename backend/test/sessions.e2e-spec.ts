@@ -121,7 +121,10 @@ describe('POST /sessions in demo mode', () => {
       .set({ 'x-session-id': session.id })
       .send({
         name: 'Demo client',
-        billingAddress: '1 Billing St',
+        address: '1 Billing St',
+        city: 'Reno',
+        state: 'NV',
+        zip: '89502',
         billingContact: { name: 'Bill', email: 'bill@c.test', phone: '555-0100' },
         shippingContact: { name: 'Ship', email: 'ship@c.test', phone: '555-0101' },
       })

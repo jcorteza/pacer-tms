@@ -36,13 +36,13 @@ describe('app shell', () => {
   it('lists the sections in order', () => {
     renderApp('/', { session: operationsManagerSession })
 
-    expectLinks(['Shipments', 'Schedule', 'Team', 'Configuration', 'Account settings'])
+    expectLinks(['Shipments', 'Schedule', 'Team', 'Clients', 'Configuration', 'Account settings'])
   })
 
   it.each([
-    ['Operations Management', operationsManagerSession, ['Shipments', 'Schedule', 'Team', 'Configuration', 'Account settings']],
+    ['Operations Management', operationsManagerSession, ['Shipments', 'Schedule', 'Team', 'Clients', 'Configuration', 'Account settings']],
     ['Warehouse Management', warehouseManagerSession, ['Shipments', 'Schedule', 'Team', 'Configuration', 'Account settings']],
-    ['Accounting Management', accountingManagerSession, ['Shipments', 'Configuration', 'Account settings']],
+    ['Accounting Management', accountingManagerSession, ['Shipments', 'Clients', 'Configuration', 'Account settings']],
   ])('given %s, lists the sections that role may open', (_role: string, roleSession: Session, links: string[]) => {
     renderApp('/', { session: roleSession })
 
@@ -62,7 +62,7 @@ describe('app shell', () => {
   it('given no management role, leaves Configuration out of the nav', () => {
     renderApp('/')
 
-    expectLinks(['Shipments', 'Account settings'])
+    expectLinks(['Shipments', 'Clients', 'Account settings'])
   })
 
   it('opens the first section in the nav at the root address, and marks it current', () => {
@@ -91,7 +91,7 @@ describe('app shell', () => {
 
       expect(navToggle()).toHaveAccessibleName('Expand navigation')
       expect(navToggle()).toHaveAttribute('aria-expanded', 'false')
-      expectLinks(['Shipments', 'Account settings'])
+      expectLinks(['Shipments', 'Clients', 'Account settings'])
       expect(screen.getByRole('link', { name: 'Shipments' })).toHaveAttribute('title', 'Shipments')
       expect(within(primaryNav()).queryByText('Shipments')).not.toBeInTheDocument()
     })
