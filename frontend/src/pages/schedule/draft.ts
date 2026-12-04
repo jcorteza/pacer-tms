@@ -27,9 +27,41 @@ export type DraftShift = Times & {
   allowLong: boolean
   /** A saved shift this was copied from, whose logged reason the server reuses. */
   copiedFrom?: number
+  /** The reason logged for a saved shift's adjusted hours. */
+  adjustReason?: string | null
+}
+
+/** `null` while still to be reviewed. */
+export type Decision = 'accept' | 'keep' | null
+
+/** One person's day that copying last week would change. */
+export type Overwrite = {
+  key: string
+  userId: string
+  date: string
+  current: DraftShift[]
+  /** Empty when they didn't work that day last week. */
+  copied: DraftShift[]
+  decision: Decision
+}
+
+export type DateRange = { first: string; last: string }
+
+/** What copying last week did. */
+export type WeekCopy = {
+  /** Nobody being copied had a shift last week. */
+  nothing: boolean
+  /** The week already matched wherever it could be copied to. */
+  unchanged: boolean
+  overwrites: Overwrite[]
+  /** Days with time off that last week had a shift for. */
+  timeOffSkipped: { userId: string; date: string }[]
+  from: DateRange
+  to: DateRange
 }
 
 export type Draft = {
+  copy?: WeekCopy
   today: string
   /** The week on screen; copies may reach beyond it. */
   weekStart: string
@@ -78,6 +110,7 @@ const savedShifts = (week: ScheduleWeek, timeZone: string) =>
       original: times,
       reason: '',
       allowLong: false,
+      adjustReason: s.adjustReason,
     }
   })
 
@@ -203,19 +236,34 @@ export function changeCount(draft: Draft) {
   return create.length + updated.length + removed.length
 }
 
-/** Whether a day's shifts (one person's, or everyone's) differ from what's saved. */
-export function dayChanged(draft: Draft, date: string, userId?: string) {
-  const describe = (list: DraftShift[]) =>
-    list
-      .filter((s) => s.date === date && (!userId || s.userId === userId))
-      .map((s) => `${s.userId} ${s.preset} ${s.from} ${s.to}`)
-      .sort()
-      .join()
-  return describe(draft.shifts) !== describe(draft.saved)
+/** Saved shifts taken off the week on screen and not put back on the same preset, still shown until saved. */
+export function removedShifts(draft: Draft) {
+  const dates = weekDates(draft.weekStart)
+  const kept = new Set(draft.shifts.map((s) => s.key))
+  return draft.saved.filter(
+    (s) => dates.includes(s.date) && !kept.has(s.key) && !hasPreset(draft, s.userId, s.date, s.preset),
+  )
+}
+
+export const restoreShift = (draft: Draft, key: string): Draft => ({
+  ...draft,
+  shifts: [...draft.shifts, draft.saved.find((s) => s.key === key)!],
+})
+
+/** Removed by hand: those an overwrite takes off are undone on its card instead. */
+export const removedByHand = (draft: Draft) =>
+  removedShifts(draft).filter(
+    (s) => !draft.copy?.overwrites.some((o) => o.decision !== 'keep' && o.current.some((c) => c.key === s.key)),
+  )
+
+/** The days whose shifts differ between two drafts. */
+export function changedDates(before: Draft, after: Draft) {
+  const onlyIn = (a: Draft, b: Draft) => a.shifts.filter((s) => !b.shifts.includes(s))
+  return [...new Set([...onlyIn(before, after), ...onlyIn(after, before)].map((s) => s.date))].sort()
 }
 
 /** A copy of a shift on another day. A saved, untouched original keeps its reason on the server. */
-function copyTo(draft: Draft, source: DraftShift, date: string): Draft {
+export function copyTo(draft: Draft, source: DraftShift, date: string): Draft {
   const { userId, preset, from, to, reason } = source
   const long = hoursOf(draft, source) > MAX_HOURS
   const copiedFrom = source.id !== undefined && !isDirty(source) ? source.id : source.copiedFrom
@@ -273,7 +321,8 @@ export function overlapWarnings(draft: Draft, userId: string, date: string) {
   )
 }
 
+export const asShift = (draft: Draft, s: DraftShift) => ({ userId: s.userId, preset: s.preset, ...instantsOf(draft, s) })
+
 /** The week on screen's shifts shaped like the server's, for its totals and calendar. */
-export const asShifts = (draft: Draft) =>
-  weekShifts(draft).map((s, i) => ({ id: s.id ?? -i - 1, userId: s.userId, preset: s.preset, ...instantsOf(draft, s) }))
+export const asShifts = (draft: Draft) => weekShifts(draft).map((s, i) => ({ id: s.id ?? -i - 1, ...asShift(draft, s) }))
 

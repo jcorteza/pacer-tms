@@ -63,8 +63,15 @@ export type StaffMember = { id: string; firstName: string; lastName: string; tit
 
 export type PresetId = 'early' | 'mid' | 'late'
 
-/** `preset` is what the shift started from; its hours may since have been adjusted. */
-export type Shift = { id: number; userId: string; preset: PresetId; startsAt: string; endsAt: string }
+/** `preset` is what the shift started from; its hours may since have been adjusted, with a logged reason. */
+export type Shift = {
+  id: number
+  userId: string
+  preset: PresetId
+  startsAt: string
+  endsAt: string
+  adjustReason?: string | null
+}
 
 export type TimeOffType = 'vacation' | 'sick' | 'leave'
 

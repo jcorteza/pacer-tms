@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, localDateOf, localTimeOf, todayIn, weekDates, weekLabel, weekStartOf } from './dates.ts'
+import { addDays, localDateOf, localTimeOf, todayIn, rangeLabel, weekDates, weekLabel, weekStartOf } from './dates.ts'
 
 const RENO = 'America/Los_Angeles'
 const SALT_LAKE = 'America/Denver'
@@ -60,5 +60,15 @@ describe('schedule dates', () => {
     ['2026-12-28', '28 Dec 2026 – 3 Jan 2027'],
   ])('labels the week of %s as "%s"', (weekStart, label) => {
     expect(weekLabel(weekStart)).toBe(label)
+  })
+
+  it.each([
+    ['2026-11-17', '2026-11-22', '17–22 Nov 2026'],
+    ['2026-12-01', '2026-12-06', '1–6 Dec 2026'],
+    ['2026-11-28', '2026-12-06', '28 Nov – 6 Dec 2026'],
+    ['2026-12-31', '2027-01-03', '31 Dec 2026 – 3 Jan 2027'],
+    ['2026-11-22', '2026-11-22', '22 Nov 2026'],
+  ])('labels %s to %s as "%s"', (first, last, label) => {
+    expect(rangeLabel(first, last)).toBe(label)
   })
 })

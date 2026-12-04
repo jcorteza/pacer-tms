@@ -5,7 +5,7 @@ import { Icon } from '../../components/Icon.tsx'
 import { Message } from '../../components/Message.tsx'
 import { fullName } from '../team/grouping.ts'
 import { dayHeadcount, timeOffOn } from './availability.ts'
-import { dayName, localDateOf, weekDates, weekLabel } from './dates.ts'
+import { localDateOf, weekDates, weekLabel } from './dates.ts'
 import { DayLabel } from './DayLabel.tsx'
 import { overtimeHours, scheduledHours, TARGET_HOURS, timeOffHours } from './hours.ts'
 import { hoursLabel } from './labels.ts'
@@ -15,28 +15,6 @@ import { CalledIn, WeekCalendar } from './WeekCalendar.tsx'
 
 /** The hours bar's full width. */
 const BAR_HOURS = 48
-
-const joined = (parts: string[]) =>
-  parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts.join('')
-
-type Headcount = ReturnType<typeof dayHeadcount> & { date: string }
-
-function ShortWarning({ week, short }: { week: ScheduleWeek; short: Headcount[] }) {
-  if (short.length === 0) return null
-  const sick = short.flatMap(({ date }) =>
-    week.staff
-      .filter((person) => timeOffOn(week.timeOff, person.id, date) === 'sick')
-      .map((person) => `${fullName(person)} called in on ${dayName(date)}.`),
-  )
-  return (
-    <Message tone="warning">
-      <strong>
-        {joined(short.map(({ date }) => dayName(date)))} {short.length === 1 ? 'has' : 'have'} open shifts to fill.
-      </strong>{' '}
-      {sick.join(' ')}
-    </Message>
-  )
-}
 
 type RowProps = {
   week: ScheduleWeek
@@ -137,13 +115,11 @@ export function TeamWeek({ week, today, onPick, employeeView, toolbar }: Props) 
 
   return (
     <>
-      {unscheduled ? (
-        <Message>
+      {unscheduled && (
+        <Message tone="alert">
           <strong>Nothing is scheduled for {weekLabel(week.weekStart)}.</strong> {needs.total} shifts are needed across Early, Mid
           and Late.
         </Message>
-      ) : (
-        <ShortWarning week={week} short={headcounts.filter((h) => h.state === 'short')} />
       )}
       <div className="schedule-layout">
         <WeekCalendar days={days} today={today} toolbar={toolbar} />

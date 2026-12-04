@@ -219,7 +219,14 @@ describe('GET /schedule/warehouses/:id', () => {
     const res = await getWeek(header, warehouse.id).expect(200);
 
     expect(res.body.shifts).toEqual([
-      { id: kept.id, userId: jun.id, preset: 'early', startsAt: '2026-11-17T13:00:00.000Z', endsAt: '2026-11-17T14:00:00.000Z' },
+      {
+        id: kept.id,
+        userId: jun.id,
+        preset: 'early',
+        startsAt: '2026-11-17T13:00:00.000Z',
+        endsAt: '2026-11-17T14:00:00.000Z',
+        adjustReason: null,
+      },
     ]);
   });
 

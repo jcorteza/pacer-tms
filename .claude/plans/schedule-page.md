@@ -137,6 +137,51 @@ Where these differ from earlier sections, these win.
 - X pinned to each shift box's top right. Split `ScheduleService.apply` into remove, update and create steps.
 - Open slots, clock icons and crossed-out names stay. Copy last week waits for phase 3. Presets stay 8h.
 
+## Phase 3: Copy last week — done
+- A button beside Edit week on current and future weeks. It opens edit mode with the copies unsaved; saved through the normal `PUT`. Team view copies everyone; the employee view that person.
+- Same weekday and clock times. Past days and time off days aren't touched. Copies record the original's id, so logged reasons and long-shift overrides carry over.
+- Per person and day: nothing scheduled → copy; already matching → nothing; different, or not worked last week → listed for review (accepting replaces the day, or removes it). Nothing at all last week → "Nothing to copy from last week.", with no removals.
+- Review panel: Keep current, Accept overwrite, Accept all, Undo. Pending names are amber. Save waits for every decision. Adjusted shifts show their logged reason (`adjustReason` on the week's shifts) and a removal warning.
+- Message names the days covered, from and to (from today partway through a week; across months and years).
+- Copying lists time off days that weren’t copied, as information (not an alert). Copy last week only.
+- Presets stay 8h.
+- Built and passing all checks: `?edit=copy` starts the editor with the copy; `copyWeek.ts` and `ReviewPanel.tsx`; the backend's `logged-reasons.ts` supplies `adjustReason`.
+
+### UI check feedback (approved, built)
+These override "Mockup details to build" and the messages above.
+- No "Editing the whole team" or "Editing <name> only" messages.
+- No "… have open shifts to fill" warning, or its "called in" sentence.
+- When copying changes nothing: "No shifts were copied. This week already matches last week." (just "No shifts were copied." when there are time off days to list).
+- "Time off days were not copied:" with each person and day shows as soon as the copy is made, not after saving.
+
+### Second UI check (approved, built)
+These override anything above.
+- No "overwrite to review" pill in the calendar. An alert says how many overwrites are left before saving.
+- The review list scrolls, showing 3 cards at a time.
+- When time off is why nothing was copied, one message: "No shifts were copied. Time off days:" with the list.
+- Copy messages are success messages when something was copied, including a new one for copying to other days.
+- Unsaved shifts are white with a dark outline, in the legend as "Unsaved change". Removed shifts stay until saved, in that style and struck through. Saved adjusted shifts look as before.
+- No "unsaved" under day headers and no change count under the page title.
+- "Nothing is scheduled" is an alert message.
+
+### Third UI check (approved, built)
+These override anything above.
+- One sidebar: the review list, or the chosen shift or day with a "Review overwrites · N left" bar and a close button, both returning to the list.
+- A chosen shift shows its overwrites (on both the current and the copied shift); an undecided person is marked "Overwrite above" instead of offering Remove.
+- Cards show "Current" and "Copied"; decided ones "Kept …", "Overwritten with …" or "Removed …" with Undo. No kept/overwritten counts.
+- Accept overwrite is a filled primary button. "Undo overwrites" replaces "Accept all" once none are left.
+- The sidebar is never taller than the calendar and scrolls inside (replaces the 3-card limit).
+
+### Fourth UI check (built)
+- The edit sidebar copies the styling of the artifact's `Schedule_Copy` mockup; Accept overwrite is black (ink), replacing the earlier green.
+- Legend: "Crossed out = called in or removed".
+- "New" and "Removed" are outlined tags. Someone removed stays listed, last, with Undo, but isn't counted; the employee day panel does the same for a shift.
+
+### Fifth UI check (built)
+- Keep current and Accept overwrite wrap when the sidebar is narrow beside the calendar.
+- No "overwrite to review" pill in either view (the employee view still had it).
+- When every overwrite is decided and nothing differs from what's saved, an info message replaces the copy message: "No changes to save. The schedule matches what was already there."
+
 ## Mockup details to build
 ### All views
 - Week range with previous and next; today's column highlighted.
@@ -209,7 +254,6 @@ Where these differ from earlier sections, these win.
 | `GET /schedule/warehouses` | The warehouses the user may schedule, with time zones |
 | `GET /schedule/warehouses/:id?week=YYYY-MM-DD` | That week's staff (with status), shifts and time off |
 | `PUT /schedule/warehouses/:id?week=` | `{ create, update, delete }` for any date from today on, saved in one transaction; `week` is the one returned. A refusal lists every failed change |
-| `POST /schedule/warehouses/:id/copy-last-week?week=` | Copies using local clock times, so DST doesn't move shifts |
 
 - A written shift over 12h is refused unless it carries `allowLongShift`. Over 18h is always refused. In the UI, the override is a checkbox on the shift that appears when it passes 12h, with a required reason field. The request carries it as `longShiftReason`: required with `allowLongShift`, trimmed, at most 100 characters. Copying keeps an approved long shift and reuses its original reason, with no prompt; the log names who copied it.
 - The server accepts `allowLongShift` only from a schedule manager with access to that warehouse. Each shift saved or copied with it writes its own `status_change_log` entry (action `override-long-shift`) naming the manager, the shift, its length and the reason, in the same transaction.

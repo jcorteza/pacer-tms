@@ -1,4 +1,4 @@
-import type { CurrentStatus, TimeOff } from '../api/types.ts'
+import type { CurrentStatus, ScheduleWeek, TimeOff } from '../api/types.ts'
 
 /** A week at Reno shaped like the backend's schedule responses. "Today" in these tests is Tue 17 Nov 2026. */
 
@@ -70,7 +70,7 @@ export const timeOff: TimeOff[] = [
  */
 export const renoWeek = { warehouse: renoWarehouse, weekStart: WEEK, staff, shifts, timeOff }
 
-export const emptyWeek = (warehouse = renoWarehouse, weekStart = WEEK) => ({
+export const emptyWeek = (warehouse = renoWarehouse, weekStart = WEEK): ScheduleWeek => ({
   warehouse,
   weekStart,
   staff,

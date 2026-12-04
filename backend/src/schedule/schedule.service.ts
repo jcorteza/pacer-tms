@@ -4,8 +4,11 @@ import { and, asc, eq, gte, inArray, isNull, lt, lte, or, sql } from 'drizzle-or
 import type { Db } from '../db/db.js';
 import { type CurrentStatus, shifts, timeOff, userStatuses, users, warehouseCodes } from '../db/schema.js';
 import { StatusChangeLogService } from '../status-change-log/status-change-log.service.js';
+import { loggedReasons } from './logged-reasons.js';
+import type { PresetId } from './presets.js';
 import { saveChanges } from './save-changes.js';
 import type { SaveBody } from './schedule.schemas.js';
+import { isAdjusted } from './shift-rules.js';
 import { isRegularWarehouse } from './staff.js';
 
 const warehouseColumns = { id: warehouseCodes.id, name: warehouseCodes.name, timezone: warehouseCodes.timezone };
@@ -56,7 +59,14 @@ export class ScheduleService {
           .orderBy(asc(timeOff.startDate), asc(timeOff.userId))
       : [];
 
-    return { warehouse, weekStart, staff, shifts: weekShifts, timeOff: weekTimeOff };
+    return { warehouse, weekStart, staff, shifts: await this.withReasons(weekShifts, warehouse.timezone), timeOff: weekTimeOff };
+  }
+
+  /** Adds `adjustReason`: why a shift's hours differ from its preset's, or null when they don't. */
+  private async withReasons<T extends { id: number; preset: string; startsAt: Date; endsAt: Date }>(list: T[], timeZone: string) {
+    const adjusted = new Set(list.filter((s) => isAdjusted(s.preset as PresetId, s, timeZone)).map((s) => s.id));
+    const reasons = await loggedReasons(this.db, [...adjusted]);
+    return list.map((s) => ({ ...s, adjustReason: reasons.get(s.id) ?? null }));
   }
 
   /** Saves shift changes, all or none, and returns the viewed week as it now is. */

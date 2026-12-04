@@ -81,6 +81,7 @@ function WarehouseSchedule({ warehouses }: { warehouses: ScheduleWarehouse[] }) 
         week={data}
         person={person}
         today={today}
+        copyLast={params.get('edit') === 'copy' && !reviewOnly}
         onCancel={() => go({ edit: null })}
         onSaved={(next) => {
           replace(next)
@@ -107,9 +108,16 @@ function WarehouseSchedule({ warehouses }: { warehouses: ScheduleWarehouse[] }) 
         </button>
       </div>
       {data && (
-        <button type="button" className="btn" onClick={() => go({ edit: '1' })}>
-          {reviewOnly ? 'Review week' : 'Edit week'}
-        </button>
+        <span className="toolbar-actions">
+          {!reviewOnly && (
+            <button type="button" className="btn-secondary" onClick={() => go({ edit: 'copy' })}>
+              Copy last week
+            </button>
+          )}
+          <button type="button" className="btn" onClick={() => go({ edit: '1' })}>
+            {reviewOnly ? 'Review week' : 'Edit week'}
+          </button>
+        </span>
       )}
     </>
   )

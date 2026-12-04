@@ -21,12 +21,15 @@ export type Block = {
 }
 
 /** The team view: everyone on a preset together, at the preset's hours. */
-export type PresetBlock = Block & { userIds: string[]; adjustedIds: string[]; open: number }
+export type PresetBlock = Block & { userIds: string[]; adjustedIds: string[]; removedIds: string[]; open: number }
+
+/** How an edited shift differs from what's saved. */
+export type EditState = 'unsaved' | 'removed'
 
 /** One person's shift, at its real hours. */
-export type ShiftBlock = Block & { adjusted: boolean; startsAt: string; endsAt: string }
+export type ShiftBlock = Block & { adjusted: boolean; startsAt: string; endsAt: string; state?: EditState }
 
-type DayShift = Pick<Shift, 'userId' | 'preset' | 'startsAt' | 'endsAt'>
+type DayShift = Pick<Shift, 'userId' | 'preset' | 'startsAt' | 'endsAt'> & { state?: EditState }
 
 const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3))
 
@@ -55,7 +58,7 @@ function assignLanes<T extends Block>(blocks: T[]) {
 }
 
 /** A block for each preset that has someone on it or still needs someone, among the shifts that start on a day. */
-export function presetBlocks(shifts: DayShift[], timeZone: string, open: PerPreset): PresetBlock[] {
+export function presetBlocks(shifts: DayShift[], timeZone: string, open: PerPreset, removed: DayShift[] = []): PresetBlock[] {
   const blocks = PRESETS.map(({ id, name, from, to }) => {
     const onPreset = shifts.filter((s) => s.preset === id)
     const idsOf = (list: DayShift[]) => [...new Set(list.map((s) => s.userId))]
@@ -69,12 +72,13 @@ export function presetBlocks(shifts: DayShift[], timeZone: string, open: PerPres
       endsNextDay: false,
       userIds: idsOf(onPreset),
       adjustedIds: idsOf(onPreset.filter((s) => isAdjusted(s, timeZone))),
+      removedIds: idsOf(removed.filter((s) => s.preset === id)),
       open: open[id],
       lane: 0,
       lanes: 1,
     }
   })
-  return assignLanes(blocks.filter((block) => block.userIds.length > 0 || block.open > 0))
+  return assignLanes(blocks.filter((block) => block.userIds.length > 0 || block.removedIds.length > 0 || block.open > 0))
 }
 
 function shiftBlock(shift: DayShift, timeZone: string): ShiftBlock {
@@ -90,6 +94,7 @@ function shiftBlock(shift: DayShift, timeZone: string): ShiftBlock {
     adjusted,
     startsAt: shift.startsAt,
     endsAt: shift.endsAt,
+    state: shift.state,
     start,
     end,
     startMinutes: minutes(start),

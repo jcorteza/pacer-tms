@@ -290,6 +290,56 @@ mark { padding: 0 4px; border-radius: 6px; background: var(--ink); color: var(--
 .summary-close { margin-left: auto; }
 .figure { font-size: 28px; line-height: 34px; font-weight: 700; font-stretch: 112%; font-variant-numeric: tabular-nums; }
 
+/* Copying last week: amber marks what is still to be reviewed. */
+.name-chip.review, .shift-block.review, .legend-swatch.review { background: var(--msg-warning-bg); color: var(--msg-warning-ink); border: 1px solid var(--msg-warning-ink); }
+.schedule-sides { flex: 1 1 18rem; display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+
+/* Unsaved edits, and shifts removed but not yet saved. */
+.name-chip.removed { border-color: var(--control-border); background: var(--surface-card); color: var(--ink-muted); }
+.shift-block.unsaved, .legend-swatch.unsaved { background: var(--surface-card); color: var(--ink); border: 1px solid var(--brand); }
+.shift-block.removed { color: var(--ink-muted); }
+/*
+ * The sidebar never grows taller than the calendar beside it: its content doesn't count towards the row's height,
+ * and it scrolls inside. The minimum applies when it wraps below the calendar.
+ */
+.schedule-sides { align-self: stretch; contain: size; min-height: 30rem; }
+.schedule-sides > .schedule-side { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+.panel-head, .panel-section.panel-head { display: flex; flex-direction: row; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.review-bar { display: flex; align-items: center; gap: 8px; width: 100%; min-height: var(--control); padding: 10px 16px; border: 0; border-bottom: 1px solid var(--line); background: var(--surface-page); color: var(--ink); font: inherit; font-size: 13px; line-height: 18px; font-weight: 700; cursor: pointer; }
+.review-bar.pending { background: var(--msg-warning-bg); color: var(--msg-warning-ink); border-bottom-color: #e8d5ad; }
+.review-bar svg { transform: rotate(90deg); }
+.overwrite-card { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-subtle); font-size: 13px; line-height: 18px; }
+.overwrite-card.pending { border-color: var(--control-border); background: var(--surface-card); }
+/* Inside a chosen shift, the one waiting is picked out. */
+.schedule-side[aria-label^="Edit"] .overwrite-card.pending { border: 2px solid var(--msg-warning-ink); background: #fdf8ee; }
+.overwrite-card h3, .panel-section .overwrite-card h3 { margin: 0; font-size: 14px; line-height: 20px; }
+.overwrite-card .caption { font-size: 12px; line-height: 16px; }
+.overwrite-card .overwrite-row > .caption { font-size: 13px; line-height: 18px; }
+.overwrite-card .strong { font-weight: 400; }
+.overwrite-card .overwrite-outcome .strong { font-weight: 600; }
+.overwrite-row { display: grid; grid-template-columns: 4rem 1fr; gap: 0 12px; align-items: baseline; }
+/* The two choices share a row where there's room, and wrap in a narrow sidebar. */
+.overwrite-card .item-actions { margin-top: 6px; }
+.overwrite-card .item-actions > button { flex: 1 1 auto; justify-content: center; white-space: nowrap; }
+.overwrite-outcome { display: flex; align-items: center; gap: 8px; }
+.overwrite-outcome span { flex: 1; }
+.overwrite-outcome svg { flex: none; }
+
+/* Buttons in the sidebar are quieter than the page's own. */
+.schedule-sides .btn, .schedule-sides .btn-secondary { min-height: 2.5rem; padding: 0 12px; font-size: 13px; font-weight: 600; }
+/* Accept overwrite is the primary choice, in ink as in the mockup. */
+.schedule-sides .btn { background: var(--ink); font-weight: 700; }
+.schedule-sides .btn:hover { background: #211d23; }
+.schedule-sides .panel-section h3 { font-weight: 600; }
+.schedule-sides .panel-head .icon-btn { border: 1px solid var(--control-border); background: var(--surface-card); }
+.panel-people > li { padding-top: 10px; border-top: 1px solid var(--line-subtle); }
+.removed-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.removed-row s { color: var(--ink-muted); text-decoration-thickness: 2px; }
+.tag { padding: 0 8px; border: 1px solid; border-radius: 999px; font-size: 12px; line-height: 16px; font-weight: 600; white-space: nowrap; }
+.tag-new { border-color: var(--brand); color: var(--brand); }
+.tag-removed { border-color: var(--control-border); color: var(--ink-muted); }
+.staff-line .pill { font-size: 12px; line-height: 16px; padding: 0 8px; gap: 4px; }
+
 /* Editing */
 .block { display: block; }
 .block-button { display: block; width: 100%; min-height: 2rem; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }

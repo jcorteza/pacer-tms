@@ -63,7 +63,8 @@ describe('getting into edit mode', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Edit schedule' })).toBeInTheDocument()
     expect(calendar().getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
     expect(calendar().getByRole('button', { name: 'Save changes' })).toBeInTheDocument()
-    expect(screen.getByText(/No unsaved changes/)).toBeInTheDocument()
+    expect(save()).toBeDisabled()
+    expect(calendar().getByText('Unsaved change')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Next week' })).not.toBeInTheDocument()
   })
 
@@ -71,7 +72,6 @@ describe('getting into edit mode', () => {
     await editBen()
 
     expect(screen.getByRole('heading', { level: 1, name: "Edit Ben's schedule" })).toBeInTheDocument()
-    expect(screen.getByText(/Editing Ben Carter only/)).toBeInTheDocument()
   })
 
   it('puts the week stepper and Edit week in the calendar', async () => {
@@ -132,7 +132,8 @@ describe('reviewing past shifts', () => {
     await user.click(await dayPanel().findByRole('checkbox', { name: 'Sat 21' }))
     await user.click(dayPanel().getByRole('button', { name: 'Copy to picked days' }))
 
-    expect(day('Sat 21').getByText('Early · overtime · unsaved')).toBeInTheDocument()
+    expect(day('Sat 21').getByText('Early · overtime')).toBeInTheDocument()
+    expect(day('Sat 21').getByText('unsaved')).toBeInTheDocument()
   })
 })
 
@@ -183,8 +184,8 @@ describe('editing one employee', () => {
     expect(dayPanel().getByRole('button', { name: /^Add Early/ })).toBeDisabled()
     expect(dayPanel().getByText('56h')).toBeInTheDocument()
     expect(dayPanel().getByText('Ben is scheduled for 56h, 16h over the 40h target.')).toBeInTheDocument()
-    expect(day('Sat 21').getByText(/unsaved/)).toBeInTheDocument()
-    expect(screen.getByText(/1 unsaved change/)).toBeInTheDocument()
+    expect(day('Sat 21').getByText('unsaved')).toBeInTheDocument()
+    expect(save()).toBeEnabled()
   })
 
   it('warns when two shifts on a day overlap', async () => {
@@ -229,6 +230,28 @@ describe('editing one employee', () => {
     expect(api.saves()[0].body).toMatchObject({ delete: [late.id] })
   })
 
+  it('leaves a removed shift on the calendar, struck through, without counting its hours', async () => {
+    const { user } = await editBen()
+    await user.click(button('Edit Wed 18 Late shift'))
+
+    await user.click(dayPanel().getByRole('button', { name: 'Remove Late shift' }))
+
+    expect(day('Wed 18').getByText('13:00–21:00').tagName).toBe('S')
+    expect(day('Wed 18').getByText('removed, unsaved')).toBeInTheDocument()
+    expect(dayPanel().getByText('40h')).toBeInTheDocument()
+  })
+
+  it('can undo removing a shift', async () => {
+    const { user } = await editBen()
+    await user.click(button('Edit Wed 18 Late shift'))
+    await user.click(dayPanel().getByRole('button', { name: 'Remove Late shift' }))
+
+    await user.click(dayPanel().getByRole('button', { name: 'Undo removing Late shift' }))
+
+    expect(shiftItem(/^Late/).getByText('13:00–21:00 · 8h')).toBeInTheDocument()
+    expect(save()).toBeDisabled()
+  })
+
   it('adjusts hours with a reason, showing the log entry that will be written', async () => {
     const { api, user } = await editBen()
     await user.click(button('Edit Wed 18 Early shift'))
@@ -258,7 +281,7 @@ describe('editing one employee', () => {
     await user.click(shiftItem(/^Early/).getByRole('button', { name: 'Reset to preset' }))
 
     expect(shiftItem(/^Early/).getByText('05:00–13:00 · 8h')).toBeInTheDocument()
-    expect(screen.getByText(/No unsaved changes/)).toBeInTheDocument()
+    expect(save()).toBeDisabled()
   })
 
   it('past 12 hours needs the override and a reason before it can be saved', async () => {
@@ -283,7 +306,9 @@ describe('editing one employee', () => {
     await user.click(await dayPanel().findByRole('checkbox', { name: 'Sat 21' }))
     await user.click(dayPanel().getByRole('button', { name: 'Copy to picked days' }))
 
-    expect(day('Sat 21').getByText('Early + Late · overtime · unsaved')).toBeInTheDocument()
+    expect(day('Sat 21').getByText('Early + Late · overtime')).toBeInTheDocument()
+    expect(day('Sat 21').getAllByText('unsaved')).toHaveLength(2)
+    expect(screen.getByText('Copied Wed 18 to Sat 21.')).toBeInTheDocument()
   })
 
   it("copies into next week without counting it in this week's hours", async () => {
@@ -294,7 +319,6 @@ describe('editing one employee', () => {
     await user.click(dayPanel().getByRole('button', { name: 'Copy to picked days' }))
 
     expect(dayPanel().getByText('48h')).toBeInTheDocument()
-    expect(screen.getByText(/2 unsaved changes/)).toBeInTheDocument() // Early and Late
     await user.click(save())
     await screen.findByRole('heading', { level: 1, name: 'Schedule' })
     expect(api.saves()[0].week).toBe('2026-11-16')
@@ -340,7 +364,7 @@ describe('editing one employee', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Ben Carter is on vacation on Sat 21')
     expect(screen.getByRole('heading', { level: 1, name: "Edit Ben's schedule" })).toBeInTheDocument()
-    expect(day('Sat 21').getByText(/unsaved/)).toBeInTheDocument()
+    expect(day('Sat 21').getByText('unsaved')).toBeInTheDocument()
   })
 })
 
@@ -383,8 +407,34 @@ describe('editing the team', () => {
 
     await user.click(button('Remove Jamal Brooks from Wed 18 Mid'))
 
-    expect(people()).toEqual(['Kenji Tanaka'])
-    expect(screen.getByText(/1 unsaved change/)).toBeInTheDocument()
+    expect(people()).toEqual(['Kenji Tanaka', 'Jamal Brooks']) // removed ones are listed last
+    expect(save()).toBeEnabled()
+  })
+
+  it('keeps someone removed in the list, not counted, and can undo it', async () => {
+    const { user } = await editTeam()
+    await user.click(button('Edit Wed 18 Mid shift'))
+    await user.click(button('Remove Jamal Brooks from Wed 18 Mid'))
+    const jamal = () => within(shiftPanel().getByRole('listitem', { name: /Jamal/ }))
+    expect(jamal().getByText('Removed')).toBeInTheDocument()
+    expect(shiftPanel().getByText('People on this shift (1)')).toBeInTheDocument()
+
+    await user.click(button('Undo removing Jamal Brooks from Wed 18 Mid'))
+
+    expect(shiftPanel().getByText('People on this shift (2)')).toBeInTheDocument()
+    expect(jamal().queryByText('Removed')).not.toBeInTheDocument()
+    expect(save()).toBeDisabled()
+  })
+
+  it('leaves someone removed on the calendar, struck through, until it is saved', async () => {
+    const { user } = await editTeam()
+    await user.click(button('Edit Wed 18 Mid shift'))
+
+    await user.click(button('Remove Jamal Brooks from Wed 18 Mid'))
+
+    const block = within(day('Wed 18').getByRole('group', { name: /^Mid/ }))
+    expect(block.getByText('Jamal').tagName).toBe('S')
+    expect(block.getByText('removed, unsaved')).toBeInTheDocument()
   })
 
   it('adds someone, marked new, warning if it takes them over 40 hours', async () => {
@@ -452,6 +502,14 @@ describe('editing the team', () => {
 
     expect(day('Sun 22').getByText('Jamal')).toBeInTheDocument()
     expect(day('Sun 22').getByText('Kenji')).toBeInTheDocument()
+    const note = screen.getByText('Copied Wed 18 Mid shift to Sun 22.').closest('[role="status"]')
+    expect(note).toBeInTheDocument()
+
+    // Everyone on the shift now has it on Sun 22, so copying there again does nothing.
+    await user.click(shiftPanel().getByRole('checkbox', { name: 'Sun 22' }))
+    await user.click(shiftPanel().getByRole('button', { name: 'Copy shift' }))
+
+    expect(screen.getByText('No shifts were copied.')).toBeInTheDocument()
   })
 })
 
@@ -473,7 +531,7 @@ describe('leaving with unsaved changes', () => {
     await user.click(within(prompt()).getByRole('button', { name: 'Keep editing' }))
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(screen.getByText(/1 unsaved change/)).toBeInTheDocument()
+    expect(save()).toBeEnabled()
   })
 
   it('goes where it was headed on Discard', async () => {
@@ -523,5 +581,269 @@ describe('leaving with unsaved changes', () => {
     await user.click(dayPanel().getByRole('button', { name: /^Add Early/ }))
 
     expect(leaving()).toBe(true)
+  })
+})
+
+describe('copy last week', () => {
+  const week30 = emptyWeek(renoWarehouse, '2026-11-30')
+  const on = (id: number, userId: string, date: string, preset: 'early' | 'mid' | 'late', from: string, to: string) => ({
+    id,
+    userId,
+    preset,
+    ...renoShift(date, from, to),
+  })
+  /** Next week partly filled: three days that differ from this week, and time off for Jamal on Monday. */
+  const partlyFilled = {
+    ...nextWeek,
+    shifts: [
+      on(950, 's-ben', '2026-11-24', 'late', '13:00', '21:00'),
+      { ...on(951, 's-kenji', '2026-11-25', 'mid', '08:00', '16:00'), adjustReason: 'Cycle count on the dock' },
+      on(952, 's-alina', '2026-11-29', 'early', '05:00', '13:00'),
+    ],
+    timeOff: [{ userId: 's-jamal', type: 'vacation' as const, startDate: '2026-11-23', endDate: '2026-11-23' }],
+  }
+
+  async function openNextWeek({ route = '/schedule?week=2026-11-23', weeks = [renoWeek, nextWeek, week30] } = {}) {
+    const api = serveSchedule({ weeks })
+    const user = userEvent.setup()
+    renderApp(route, { session: warehouseManagerSession })
+    await screen.findByRole('region', { name: 'Weekly calendar' })
+    return { api, user }
+  }
+  async function copy(options?: Parameters<typeof openNextWeek>[0]) {
+    const context = await openNextWeek(options)
+    await context.user.click(calendar().getByRole('button', { name: 'Copy last week' }))
+    await screen.findByText(/copied shifts from|nothing to copy|no shifts were copied/i)
+    return context
+  }
+  const review = () => within(screen.getByRole('region', { name: 'Review overwrites' }))
+  const card = (name: string) => within(review().getByRole('group', { name }))
+  const copyPartly = () => copy({ weeks: [renoWeek, partlyFilled, week30] })
+
+  it('opens edit mode with the copies unsaved, naming the weeks', async () => {
+    const { api } = await copy()
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Edit schedule' })).toBeInTheDocument()
+    expect(screen.getByText('Copied shifts from 16–22 Nov 2026 to 23–29 Nov 2026.')).toBeInTheDocument()
+    expect(day('Mon 23').getByText('Ben')).toBeInTheDocument()
+    expect(api.saves()).toEqual([])
+  })
+
+  it('partway through a week with something to copy, names the days from today', async () => {
+    const lastWeek = { ...emptyWeek(renoWarehouse, '2026-11-09'), shifts: [on(960, 's-ben', '2026-11-11', 'early', '05:00', '13:00')] }
+
+    await copy({ route: '/schedule', weeks: [emptyWeek(), nextWeek, lastWeek] })
+
+    expect(screen.getByText('Copied shifts from 10–15 Nov 2026 to 17–22 Nov 2026.')).toBeInTheDocument()
+  })
+
+  it('saves only when Save changes is pressed, and Cancel discards', async () => {
+    const { api, user } = await copy()
+
+    await user.click(button('Cancel'))
+
+    expect(screen.getByText(/Not scheduled/)).toBeInTheDocument()
+    expect(api.saves()).toEqual([])
+  })
+
+  it('lists every day that would be overwritten, with what is there and what would replace it', async () => {
+    await copyPartly()
+
+    expect(review().getByText(/0 of 3 reviewed/)).toBeInTheDocument()
+    expect(card('Ben Carter, Tue 24').getByText('Late 13:00–21:00')).toBeInTheDocument()
+    expect(card('Ben Carter, Tue 24').getByText('Early 05:00–13:00')).toBeInTheDocument()
+    expect(card('Alina Petrov, Sun 29').getByText('Not scheduled')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('3 overwrites to review before saving.')
+  })
+
+  it('shows the logged reason of an adjusted shift and warns it will be removed', async () => {
+    await copyPartly()
+
+    const kenji = card('Kenji Tanaka, Wed 25')
+    expect(kenji.getByText('Mid, adjusted 08:00–16:00')).toBeInTheDocument()
+    expect(kenji.getByText('Reason logged: Cycle count on the dock')).toBeInTheDocument()
+    expect(kenji.getByText('Accepting removes the adjusted hours. The removal is added to the audit log.')).toBeInTheDocument()
+  })
+
+  it('blocks Save until each one is decided, and lets a decision be undone', async () => {
+    const { user } = await copyPartly()
+    expect(save()).toBeDisabled()
+
+    await user.click(card('Ben Carter, Tue 24').getByRole('button', { name: 'Keep current' }))
+    await user.click(card('Alina Petrov, Sun 29').getByRole('button', { name: 'Accept overwrite' }))
+    await user.click(card('Kenji Tanaka, Wed 25').getByRole('button', { name: 'Accept overwrite' }))
+
+    expect(review().getByText('All 3 reviewed')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(save()).toBeEnabled()
+
+    await user.click(card('Ben Carter, Tue 24').getByRole('button', { name: 'Undo' }))
+
+    expect(review().getByText(/2 of 3 reviewed/)).toBeInTheDocument()
+    expect(save()).toBeDisabled()
+  })
+
+  it('says how each one was decided', async () => {
+    const { user } = await copyPartly()
+
+    await user.click(card('Ben Carter, Tue 24').getByRole('button', { name: 'Keep current' }))
+    await user.click(card('Kenji Tanaka, Wed 25').getByRole('button', { name: 'Accept overwrite' }))
+    await user.click(card('Alina Petrov, Sun 29').getByRole('button', { name: 'Accept overwrite' }))
+
+    expect(card('Ben Carter, Tue 24').getByText('Kept Late 13:00–21:00')).toBeInTheDocument()
+    expect(card('Kenji Tanaka, Wed 25').getByText('Overwritten with Mid, adjusted 07:00–12:00')).toBeInTheDocument()
+    expect(card('Alina Petrov, Sun 29').getByText('Removed Early 05:00–13:00')).toBeInTheDocument()
+  })
+
+  it('once none are left, can undo them all', async () => {
+    const { user } = await copyPartly()
+    await user.click(card('Ben Carter, Tue 24').getByRole('button', { name: 'Keep current' }))
+    await user.click(review().getByRole('button', { name: 'Accept all 2 overwrites' }))
+
+    await user.click(review().getByRole('button', { name: 'Undo overwrites' }))
+
+    expect(review().getByText('0 of 3 reviewed')).toBeInTheDocument()
+    expect(save()).toBeDisabled()
+  })
+
+  describe('from a shift', () => {
+    const onShift = () => within(screen.getByRole('region', { name: 'Edit shift' }))
+    const inShift = (name: string) => within(onShift().getByRole('group', { name }))
+    const ben = () => onShift().queryByRole('listitem', { name: /Ben Carter/ })
+
+    it('swaps the list for the shift, with a way back by the bar or by closing', async () => {
+      const { user } = await copyPartly()
+
+      await user.click(button('Edit Tue 24 Early shift'))
+      expect(screen.queryByRole('region', { name: 'Review overwrites' })).not.toBeInTheDocument()
+      await user.click(onShift().getByRole('button', { name: 'Review overwrites · 3 left' }))
+      expect(review().getByText('0 of 3 reviewed')).toBeInTheDocument()
+
+      await user.click(button('Edit Tue 24 Early shift'))
+      await user.click(onShift().getByRole('button', { name: 'Close' }))
+      expect(review().getByText('0 of 3 reviewed')).toBeInTheDocument()
+    })
+
+    it('marks the person instead of offering Remove until it is decided', async () => {
+      const { user } = await copyPartly()
+
+      await user.click(button('Edit Tue 24 Early shift'))
+
+      expect(within(ben()!).getByText('Overwrite above')).toBeInTheDocument()
+      expect(within(ben()!).queryByRole('button', { name: /remove/i })).not.toBeInTheDocument()
+    })
+
+    it('accepting from the shift being replaced takes the person off it', async () => {
+      const { user } = await copyPartly()
+      await user.click(button('Edit Tue 24 Late shift'))
+
+      await user.click(inShift('Ben Carter, Tue 24').getByRole('button', { name: 'Accept overwrite' }))
+
+      expect(inShift('Ben Carter, Tue 24').getByText('Overwritten with Early 05:00–13:00')).toBeInTheDocument()
+      expect(ben()).not.toBeInTheDocument()
+      expect(onShift().getByRole('button', { name: 'Review overwrites · 2 left' })).toBeInTheDocument()
+    })
+
+    it('keeping from the current shift leaves the person on it, removable', async () => {
+      const { user } = await copyPartly()
+      await user.click(button('Edit Tue 24 Late shift'))
+
+      await user.click(inShift('Ben Carter, Tue 24').getByRole('button', { name: 'Keep current' }))
+
+      expect(inShift('Ben Carter, Tue 24').getByText('Kept Late 13:00–21:00')).toBeInTheDocument()
+      expect(within(ben()!).getByRole('button', { name: /remove/i })).toBeInTheDocument()
+    })
+
+    it("shows it in an employee's day too", async () => {
+      const { user } = await copy({ route: '/schedule?week=2026-11-23&employee=s-ben', weeks: [renoWeek, partlyFilled, week30] })
+
+      await user.click(button('Edit Tue 24 Early shift'))
+
+      expect(dayPanel().getByRole('group', { name: 'Ben Carter, Tue 24' })).toBeInTheDocument()
+      expect(dayPanel().getByText('Overwrite above')).toBeInTheDocument()
+      expect(dayPanel().getByRole('button', { name: 'Review overwrites · 1 left' })).toBeInTheDocument()
+    })
+  })
+
+  it('can accept them all at once', async () => {
+    const { api, user } = await copyPartly()
+
+    await user.click(review().getByRole('button', { name: 'Accept all 3 overwrites' }))
+    await user.click(save())
+
+    await screen.findByRole('heading', { level: 1, name: 'Schedule' })
+    expect((api.saves()[0].body as { delete: number[] }).delete.sort()).toEqual([950, 951, 952])
+  })
+
+  const timeOffNote = () => screen.getByText('Time off days were not copied:').closest('[role="status"]') as HTMLElement
+  const skippedDays = () =>
+    within(timeOffNote())
+      .getAllByRole('listitem')
+      .map((item) => item.textContent)
+  /** This week's shifts again, a week later. */
+  const sameAsThisWeek = renoWeek.shifts.map((shift) => ({
+    ...shift,
+    id: shift.id + 1000,
+    startsAt: new Date(Date.parse(shift.startsAt) + 7 * 86_400_000).toISOString(),
+    endsAt: new Date(Date.parse(shift.endsAt) + 7 * 86_400_000).toISOString(),
+  }))
+  const jamalOff = { userId: 's-jamal', type: 'vacation' as const, startDate: '2026-11-23', endDate: '2026-11-23' }
+
+  it('says which time off days were not copied as soon as it copies, as information', async () => {
+    await copyPartly()
+
+    expect(skippedDays()).toEqual(['Jamal Brooks, Mon 23'])
+  })
+
+  it('given the week already matches last week, says nothing was copied', async () => {
+    await copy({ weeks: [renoWeek, { ...nextWeek, shifts: sameAsThisWeek }, week30] })
+
+    expect(screen.getByText('No shifts were copied. This week already matches last week.')).toBeInTheDocument()
+    expect(save()).toBeDisabled()
+  })
+
+  it('given every overwrite is kept and nothing else was copied, says there are no changes to save', async () => {
+    const extra = on(970, 's-ben', '2026-11-24', 'late', '13:00', '21:00')
+    const { user } = await copy({ weeks: [renoWeek, { ...nextWeek, shifts: [...sameAsThisWeek, extra] }, week30] })
+
+    await user.click(card('Ben Carter, Tue 24').getByRole('button', { name: 'Keep current' }))
+
+    const note = screen.getByText('No changes to save. The schedule matches what was already there.')
+    expect(note.closest('[role="status"]')).toBeInTheDocument()
+    expect(screen.queryByText(/copied shifts from/i)).not.toBeInTheDocument()
+    expect(save()).toBeDisabled()
+
+    await user.click(card('Ben Carter, Tue 24').getByRole('button', { name: 'Undo' }))
+    expect(screen.getByText(/copied shifts from/i)).toBeInTheDocument()
+  })
+
+  it('given only time off stands between the weeks, says nothing was copied and why', async () => {
+    const shifts = sameAsThisWeek.filter((s) => !(s.userId === 's-jamal' && s.startsAt === reno('2026-11-23', '09:00')))
+
+    await copy({ weeks: [renoWeek, { ...nextWeek, shifts, timeOff: [jamalOff] }, week30] })
+
+    const note = screen.getByText('No shifts were copied. Time off days:').closest('[role="status"]') as HTMLElement
+    expect(within(note).getByRole('listitem')).toHaveTextContent('Jamal Brooks, Mon 23')
+    expect(screen.queryByText('No shifts were copied.')).not.toBeInTheDocument()
+  })
+
+  it('on one employee, copies only their week', async () => {
+    await copy({ route: '/schedule?week=2026-11-23&employee=s-ben', weeks: [renoWeek, partlyFilled, week30] })
+
+    expect(screen.getByRole('heading', { level: 1, name: "Edit Ben's schedule" })).toBeInTheDocument()
+    expect(review().getByText(/0 of 1 reviewed/)).toBeInTheDocument()
+  })
+
+  it('says when there is nothing to copy', async () => {
+    await copy({ weeks: [emptyWeek(), nextWeek, week30] })
+
+    expect(screen.getByText('Nothing to copy from last week.')).toBeInTheDocument()
+    expect(save()).toBeDisabled()
+  })
+
+  it('is not offered on a past week, which cannot change', async () => {
+    await open('/schedule?week=2026-11-09')
+
+    expect(screen.queryByRole('button', { name: 'Copy last week' })).not.toBeInTheDocument()
   })
 })

@@ -25,6 +25,20 @@ export const CalledIn = ({ children }: { children: ReactNode }) => (
   </>
 )
 
+export const UnsavedLegend = () => (
+  <span>
+    <span aria-hidden="true" className="legend-swatch unsaved" />
+    Unsaved change
+  </span>
+)
+
+export const ReviewLegend = () => (
+  <span>
+    <span aria-hidden="true" className="legend-swatch review" />
+    Overwrite to review
+  </span>
+)
+
 /**
  * Seven day columns against an hour axis. Each hour has a fixed height on purpose, so that a block's
  * size matches how long it lasts; a narrow window scrolls the calendar sideways.
@@ -117,7 +131,7 @@ export function WeekCalendar<T extends Block>({ days, today, legend, toolbar }: 
           </span>
         ))}
         {legend}
-        <span className="caption">Crossed out = called in</span>
+        <span className="caption">Crossed out = called in or removed</span>
         </div>
       </div>
     </section>

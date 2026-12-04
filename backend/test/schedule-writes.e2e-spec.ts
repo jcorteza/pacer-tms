@@ -500,3 +500,29 @@ describe('the audit log', () => {
     expect(await log()).toEqual([]);
   });
 });
+
+describe("a week's adjusted shifts", () => {
+  const read = ({ header, warehouse }: Setup) => api().get(`/schedule/warehouses/${warehouse.id}`).query({ week: WEEK }).set(header).expect(200);
+  const adjusted = (ctx: Setup, reason: string) => ({ ...newShift(ctx.worker.id, WED, 'early', ['06:00', '14:00']), reason });
+
+  it('carry the latest reason logged for them', async () => {
+    const ctx = await setup();
+    const { body } = await save(ctx, { create: [adjusted(ctx, 'Dock inspection')] }).expect(200);
+    const [{ id }] = body.shifts;
+    await save(ctx, { update: [{ id, startsAt: at(WED, '07:00'), endsAt: at(WED, '15:00'), reason: 'Late delivery' }] }).expect(200);
+
+    const res = await read(ctx);
+
+    expect(res.body.shifts[0].adjustReason).toBe('Late delivery');
+  });
+
+  it('carry none once reset to the preset', async () => {
+    const ctx = await setup();
+    const { body } = await save(ctx, { create: [adjusted(ctx, 'Dock inspection')] }).expect(200);
+    await save(ctx, { update: [{ id: body.shifts[0].id, startsAt: at(WED, '05:00'), endsAt: at(WED, '13:00') }] }).expect(200);
+
+    const res = await read(ctx);
+
+    expect(res.body.shifts[0].adjustReason).toBeNull();
+  });
+});

@@ -211,15 +211,7 @@ describe('schedule page', () => {
       expect(block('Mon 16', /^Late/).getByText('Kenji').tagName).not.toBe('S')
     })
 
-    it('warns which days are short and who called in on them', async () => {
-      await open()
-
-      const warning = screen.getByText(/open shifts to fill/i).closest('[role="status"]')
-      expect(warning).toHaveTextContent('Tue 17, Thu 19 and Sun 22 have open shifts to fill.')
-      expect(warning).toHaveTextContent('Kenji Tanaka called in on Tue 17.')
-    })
-
-    it('given every slot is filled, shows no warning', async () => {
+    it('given every slot is filled, shows no open slots', async () => {
       const filled = Array.from({ length: 7 }, (_, i) => {
         const weekend = i > 4
         const slots = weekend
@@ -235,7 +227,6 @@ describe('schedule page', () => {
       }).flat()
       await open({ weeks: [{ ...emptyWeek(), shifts: filled }] })
 
-      expect(screen.queryByText(/open shifts to fill/i)).not.toBeInTheDocument()
       expect(calendar().queryByText('Open')).not.toBeInTheDocument()
     })
   })
@@ -247,11 +238,9 @@ describe('schedule page', () => {
       await openUnscheduled()
 
       expect(screen.getByText('Reno Distribution Center · 5 employees · Not scheduled · 24 shifts to fill')).toBeInTheDocument()
-      const note = screen.getByText(/nothing is scheduled for 23–29 Nov/i).closest('[role="status"]')
+      const note = screen.getByText(/nothing is scheduled for 23–29 Nov/i).closest('[role="alert"]')
       expect(note).toHaveTextContent('24 shifts are needed across Early, Mid and Late.')
-      expect(screen.getByText('Early 12 · Mid 5 · Late 7')).toBeInTheDocument()
-      expect(screen.queryByText(/open shifts to fill/i)).not.toBeInTheDocument()
-    })
+      expect(screen.getByText('Early 12 · Mid 5 · Late 7')).toBeInTheDocument()    })
 
     it('shows every slot open', async () => {
       await openUnscheduled()

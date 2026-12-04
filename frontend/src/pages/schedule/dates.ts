@@ -36,13 +36,16 @@ export const todayIn = (timeZone: string, now: Date) => localDateOf(now.toISOStr
 /** "Tue 17" */
 export const dayName = (date: string) => `${DAYS[weekday(date) - 1]} ${Temporal.PlainDate.from(date).day}`
 
-/** "16–22 Nov 2026", naming the month and year twice only when the week crosses them. */
-export function weekLabel(weekStart: string) {
-  const first = Temporal.PlainDate.from(weekStart)
-  const last = first.add({ days: 6 })
+/** "16–22 Nov 2026", naming the month and year twice only when the range crosses them. */
+export function rangeLabel(from: string, to: string) {
+  const first = Temporal.PlainDate.from(from)
+  const last = Temporal.PlainDate.from(to)
   const full = (d: Temporal.PlainDate) => `${d.day} ${MONTHS[d.month - 1]} ${d.year}`
 
+  if (from === to) return full(first)
   if (first.year !== last.year) return `${full(first)} – ${full(last)}`
   if (first.month !== last.month) return `${first.day} ${MONTHS[first.month - 1]} – ${full(last)}`
   return `${first.day}–${full(last)}`
 }
+
+export const weekLabel = (weekStart: string) => rangeLabel(weekStart, addDays(weekStart, 6))
