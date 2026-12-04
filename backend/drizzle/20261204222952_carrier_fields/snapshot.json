@@ -1,0 +1,601 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "b6a9b40f-6d5f-4ae0-8fe7-c3490ae4add1",
+  "prevIds": [
+    "43253ef6-1a02-43b0-83c2-1181f85ebe24"
+  ],
+  "footprints": [
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "carriers",
+        "carrier_number"
+      ],
+      "writes": [
+        "s|col|public.carriers.carrier_number",
+        "n|col|public.carriers.carrier_number",
+        "s|col|public.carriers.fmcsa_number",
+        "n|col|public.carriers.fmcsa_number"
+      ],
+      "reads": [
+        "n|tbl|public.carriers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "carriers",
+        "carrier_number_type"
+      ],
+      "writes": [
+        "s|col|public.carriers.carrier_number_type",
+        "n|col|public.carriers.carrier_number_type",
+        "s|col|public.carriers.fmcsa_type",
+        "n|col|public.carriers.fmcsa_type"
+      ],
+      "reads": [
+        "n|tbl|public.carriers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "carriers"
+      ],
+      "writes": [
+        "s|ck|public.carriers.carriers_number_type",
+        "n|ck|public.carriers.carriers_number_type",
+        "e|ck|public.carriers.carriers_number_type",
+        "n|con|public.carriers.carriers_number_type"
+      ],
+      "reads": [
+        "n|tbl|public.carriers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "carriers",
+        "scac"
+      ],
+      "writes": [
+        "s|col|public.carriers.scac",
+        "n|col|public.carriers.scac",
+        "e|col|public.carriers.scac"
+      ],
+      "reads": [
+        "n|tbl|public.carriers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "carriers",
+        "preferred"
+      ],
+      "writes": [
+        "s|col|public.carriers.preferred",
+        "n|col|public.carriers.preferred",
+        "e|col|public.carriers.preferred"
+      ],
+      "reads": [
+        "n|tbl|public.carriers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "carriers",
+        "modes"
+      ],
+      "writes": [
+        "s|col|public.carriers.modes",
+        "n|col|public.carriers.modes",
+        "e|col|public.carriers.modes"
+      ],
+      "reads": [
+        "n|tbl|public.carriers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "carriers",
+        "routes"
+      ],
+      "writes": [
+        "s|col|public.carriers.routes",
+        "n|col|public.carriers.routes",
+        "e|col|public.carriers.routes"
+      ],
+      "reads": [
+        "n|tbl|public.carriers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "carriers",
+        "rate"
+      ],
+      "writes": [
+        "s|col|public.carriers.rate",
+        "n|col|public.carriers.rate",
+        "e|col|public.carriers.rate"
+      ],
+      "reads": [
+        "n|tbl|public.carriers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "carriers",
+        "rate_unit"
+      ],
+      "writes": [
+        "s|col|public.carriers.rate_unit",
+        "n|col|public.carriers.rate_unit",
+        "e|col|public.carriers.rate_unit"
+      ],
+      "reads": [
+        "n|tbl|public.carriers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "carriers",
+        "minimum_charge"
+      ],
+      "writes": [
+        "s|col|public.carriers.minimum_charge",
+        "n|col|public.carriers.minimum_charge",
+        "e|col|public.carriers.minimum_charge"
+      ],
+      "reads": [
+        "n|tbl|public.carriers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "carriers",
+        "carriers_live_name"
+      ],
+      "writes": [
+        "s|idx|public.carriers_live_name",
+        "n|idx|public.carriers_live_name",
+        "e|idx|public.carriers_live_name",
+        "n|rel|public.carriers_live_name"
+      ],
+      "reads": [
+        "n|tbl|public.carriers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "carriers"
+      ],
+      "writes": [
+        "s|ck|public.carriers.carriers_fmcsa_type",
+        "n|ck|public.carriers.carriers_fmcsa_type",
+        "e|ck|public.carriers.carriers_fmcsa_type",
+        "n|con|public.carriers.carriers_fmcsa_type"
+      ],
+      "reads": [
+        "n|tbl|public.carriers",
+        "n|sch|public",
+        "n|col|public.carriers.fmcsa_type"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "carriers"
+      ],
+      "writes": [
+        "s|ck|public.carriers.carriers_scac",
+        "n|ck|public.carriers.carriers_scac",
+        "e|ck|public.carriers.carriers_scac",
+        "n|con|public.carriers.carriers_scac"
+      ],
+      "reads": [
+        "n|tbl|public.carriers",
+        "n|sch|public",
+        "n|col|public.carriers.scac"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "carriers"
+      ],
+      "writes": [
+        "s|ck|public.carriers.carriers_modes",
+        "n|ck|public.carriers.carriers_modes",
+        "e|ck|public.carriers.carriers_modes",
+        "n|con|public.carriers.carriers_modes"
+      ],
+      "reads": [
+        "n|tbl|public.carriers",
+        "n|sch|public",
+        "n|col|public.carriers.modes"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "carriers"
+      ],
+      "writes": [
+        "s|ck|public.carriers.carriers_service_levels",
+        "n|ck|public.carriers.carriers_service_levels",
+        "e|ck|public.carriers.carriers_service_levels",
+        "n|con|public.carriers.carriers_service_levels"
+      ],
+      "reads": [
+        "n|tbl|public.carriers",
+        "n|sch|public",
+        "n|col|public.carriers.service_levels"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "carriers"
+      ],
+      "writes": [
+        "s|ck|public.carriers.carriers_rate_unit",
+        "n|ck|public.carriers.carriers_rate_unit",
+        "e|ck|public.carriers.carriers_rate_unit",
+        "n|con|public.carriers.carriers_rate_unit"
+      ],
+      "reads": [
+        "n|tbl|public.carriers",
+        "n|sch|public",
+        "n|col|public.carriers.rate_unit"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "carriers"
+      ],
+      "writes": [
+        "s|ck|public.carriers.carriers_rate_has_unit",
+        "n|ck|public.carriers.carriers_rate_has_unit",
+        "e|ck|public.carriers.carriers_rate_has_unit",
+        "n|con|public.carriers.carriers_rate_has_unit"
+      ],
+      "reads": [
+        "n|tbl|public.carriers",
+        "n|sch|public",
+        "n|col|public.carriers.rate",
+        "n|col|public.carriers.rate_unit"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "carriers"
+      ],
+      "writes": [
+        "s|ck|public.carriers.carriers_rate_not_negative",
+        "n|ck|public.carriers.carriers_rate_not_negative",
+        "e|ck|public.carriers.carriers_rate_not_negative",
+        "n|con|public.carriers.carriers_rate_not_negative"
+      ],
+      "reads": [
+        "n|tbl|public.carriers",
+        "n|sch|public",
+        "n|col|public.carriers.rate"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "carriers"
+      ],
+      "writes": [
+        "s|ck|public.carriers.carriers_minimum_not_negative",
+        "n|ck|public.carriers.carriers_minimum_not_negative",
+        "e|ck|public.carriers.carriers_minimum_not_negative",
+        "n|con|public.carriers.carriers_minimum_not_negative"
+      ],
+      "reads": [
+        "n|tbl|public.carriers",
+        "n|sch|public",
+        "n|col|public.carriers.minimum_charge"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"carriers\",\"carrier_number\"]",
+      "set": {
+        "name": "fmcsa_number"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"carriers\",\"carrier_number_type\"]",
+      "set": {
+        "name": "fmcsa_type"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "carriers",
+        "name": "scac",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "carriers",
+        "name": "preferred",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "carriers",
+        "name": "modes",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "carriers",
+        "name": "routes",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "carriers",
+        "name": "rate",
+        "type": "numeric(12,2)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "carriers",
+        "name": "rate_unit",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "carriers",
+        "name": "minimum_charge",
+        "type": "numeric(12,2)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "carriers",
+        "name": "carriers_live_name",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "lower(\"name\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"deleted_at\" is null",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "carriers",
+        "name": "carriers_fmcsa_type",
+        "value": "\"fmcsa_type\" in ('usdot', 'mc')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "carriers",
+        "name": "carriers_scac",
+        "value": "\"scac\" ~ '^[A-Z]{2,4}$'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "carriers",
+        "name": "carriers_modes",
+        "value": "\"modes\" <@ array['Road FTL', 'Road LTL', 'Reefer', 'Drayage', 'Rail intermodal', 'Ocean FCL', 'Ocean LCL', 'Air']::text[]",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "carriers",
+        "name": "carriers_service_levels",
+        "value": "\"service_levels\" <@ array['ground', 'expedited', 'air', 'ocean', 'freight forwarding']::text[]",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "carriers",
+        "name": "carriers_rate_unit",
+        "value": "\"rate_unit\" in ('mile', 'container', 'kg', 'cwt', 'move')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "carriers",
+        "name": "carriers_rate_has_unit",
+        "value": "\"rate\" is null or \"rate_unit\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "carriers",
+        "name": "carriers_rate_not_negative",
+        "value": "\"rate\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "carriers",
+        "name": "carriers_minimum_not_negative",
+        "value": "\"minimum_charge\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"carriers\",\"carriers_number_type\"]"
+    }
+  ]
+}

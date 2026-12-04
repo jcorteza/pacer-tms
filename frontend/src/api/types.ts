@@ -40,6 +40,50 @@ export type Client = {
 
 export type NewClient = Omit<Client, 'id'>
 
+export type CarrierMode =
+  | 'Road FTL'
+  | 'Road LTL'
+  | 'Reefer'
+  | 'Drayage'
+  | 'Rail intermodal'
+  | 'Ocean FCL'
+  | 'Ocean LCL'
+  | 'Air'
+export type ServiceLevel =
+  | 'Standard'
+  | 'Expedited'
+  | 'Same-day'
+  | 'Threshold'
+  | 'White glove'
+  | 'Deferred'
+  | 'Express'
+  | 'Express direct'
+export type RateUnit = 'mile' | 'container' | 'kg' | 'cwt' | 'move'
+
+export type Carrier = {
+  id: number
+  name: string
+  scac: string | null
+  contactName: string
+  contactEmail: string
+  contactPhone: string
+  fmcsaNumber: string
+  fmcsaType: 'usdot' | 'mc'
+  preferred: boolean
+  modes: CarrierMode[]
+  serviceLevels: ServiceLevel[]
+  routes: string[]
+  /** Decimal amounts, e.g. "2.35". */
+  rate: string | null
+  rateUnit: RateUnit | null
+  minimumCharge: string | null
+  notes: string | null
+  shipmentsThisYear: number
+  lastShipment: { id: number; orderId: number; sentAt: string } | null
+}
+
+export type CarrierChanges = Partial<Omit<Carrier, 'id' | 'shipmentsThisYear' | 'lastShipment'>>
+
 export type ClientActivity = {
   openOrders: number
   openInvoices: number

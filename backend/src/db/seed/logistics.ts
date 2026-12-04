@@ -6,12 +6,36 @@ import { addDays, addHours, daysAgo, daysAhead } from './dates.js';
 type Row<T extends { $inferSelect: unknown }> = T['$inferSelect'];
 
 const CARRIERS = [
-  { name: 'Ridgeline Freight Lines', prefix: 'RFL', type: 'usdot', number: '2841107', levels: ['ground', 'expedited'] },
-  { name: 'Bluebird Logistics', prefix: 'BBL', type: 'mc', number: '613902', levels: ['ground'] },
-  { name: 'Northstar Haulage', prefix: 'NSH', type: 'usdot', number: '3150668', levels: ['ground', 'freight forwarding'] },
-  { name: 'Silverline Express', prefix: 'SLX', type: 'mc', number: '774215', levels: ['expedited', 'air'] },
-  { name: 'Basin Pacific Carriers', prefix: 'BPC', type: 'usdot', number: '1987342', levels: ['ground', 'ocean'] },
-  { name: 'Tumbleweed Transport', prefix: 'TWT', type: 'mc', number: '508831', levels: ['ground', 'expedited'] },
+  {
+    name: 'Ridgeline Freight Lines', prefix: 'RFL', type: 'usdot', number: '2841107', levels: ['Standard', 'Expedited'],
+    scac: 'RDGL', preferred: true, modes: ['Road FTL', 'Road LTL'], routes: ['Reno to Boise', 'Reno to Sacramento'],
+    rate: '2.35', rateUnit: 'mile', minimumCharge: '480.00',
+  },
+  {
+    name: 'Bluebird Logistics', prefix: 'BBL', type: 'mc', number: '613902', levels: ['Standard'],
+    scac: 'BBLG', preferred: false, modes: ['Road LTL'], routes: ['West coast regional'],
+    rate: '38.00', rateUnit: 'cwt', minimumCharge: '120.00',
+  },
+  {
+    name: 'Northstar Haulage', prefix: 'NSH', type: 'usdot', number: '3150668', levels: ['Standard', 'White glove'],
+    scac: 'NSTH', preferred: true, modes: ['Road FTL', 'Reefer', 'Drayage', 'Rail intermodal'], routes: ['Salt Lake City to Denver'],
+    rate: '2.60', rateUnit: 'mile', minimumCharge: '450.00',
+  },
+  {
+    name: 'Silverline Express', prefix: 'SLX', type: 'mc', number: '774215', levels: ['Expedited', 'Express'],
+    scac: null, preferred: false, modes: ['Air'], routes: ['RNO to LAX', 'SLC to SEA'],
+    rate: '1.85', rateUnit: 'kg', minimumCharge: '210.00',
+  },
+  {
+    name: 'Basin Pacific Carriers', prefix: 'BPC', type: 'usdot', number: '1987342', levels: ['Standard', 'Deferred'],
+    scac: 'BSPC', preferred: false, modes: ['Ocean FCL', 'Ocean LCL', 'Drayage'], routes: ['Long Beach to Busan'],
+    rate: '3150.00', rateUnit: 'container', minimumCharge: null,
+  },
+  {
+    name: 'Tumbleweed Transport', prefix: 'TWT', type: 'mc', number: '508831', levels: ['Standard', 'Same-day'],
+    scac: 'TMBW', preferred: false, modes: ['Road FTL'], routes: [],
+    rate: null, rateUnit: null, minimumCharge: null,
+  },
 ] as const;
 
 /**
@@ -62,9 +86,16 @@ export async function seedLogistics(
         contactName: 'Dispatch Desk',
         contactPhone: '800-555-0100',
         contactEmail: `dispatch@${c.name.split(' ')[0].toLowerCase()}.test`,
-        carrierNumber: c.number,
-        carrierNumberType: c.type,
+        fmcsaNumber: c.number,
+        fmcsaType: c.type,
         serviceLevels: [...c.levels],
+        scac: c.scac,
+        preferred: c.preferred,
+        modes: [...c.modes],
+        routes: [...c.routes],
+        rate: c.rate,
+        rateUnit: c.rateUnit,
+        minimumCharge: c.minimumCharge,
       })),
     )
     .returning();

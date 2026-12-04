@@ -83,6 +83,14 @@ describe('configuration page', () => {
     })
   })
 
+  it('says an item with no location has no site or building assigned', async () => {
+    await open()
+
+    const oak = within(await within(region('Item locations')).findByRole('row', { name: /Oak Dining Table/ }))
+
+    expect(oak.getAllByText('Not assigned')).toHaveLength(2)
+  })
+
   describe('sites table', () => {
     it('lists each site with its address and how many buildings it has', async () => {
       await open()

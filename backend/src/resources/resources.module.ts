@@ -3,6 +3,7 @@ import { SessionGuard } from '../auth/session.guard.js';
 import { CrudService } from '../common/crud/crud.service.js';
 import { StatusChangeLogService } from '../status-change-log/status-change-log.service.js';
 import { ClientActivityService } from './client-activity.service.js';
+import { CarrierShipmentsService } from './carrier-shipments.service.js';
 import { ClientsController } from './clients.controller.js';
 import { CarriersController } from './carriers.controller.js';
 import { OrdersController } from './orders.controller.js';
@@ -33,6 +34,6 @@ import { StatusChangeLogController } from './status-change-log.controller.js';
     ItemLocationsController,
     StatusChangeLogController,
   ],
-  providers: [ClientActivityService, CrudService, StatusChangeLogService, SessionGuard],
+  providers: [CarrierShipmentsService, ClientActivityService, CrudService, StatusChangeLogService, SessionGuard],
 })
 export class ResourcesModule {}

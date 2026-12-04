@@ -131,3 +131,28 @@ export function TextAreaField(field: FieldBase) {
     </div>
   )
 }
+
+/** A labelled amount in dollars. */
+export function MoneyField(field: FieldBase) {
+  const id = useId()
+  return (
+    <div className="field">
+      <label className="label" htmlFor={id}>
+        {labelText(field)}
+      </label>
+      <div className="money">
+        <span aria-hidden="true">$</span>
+        <input
+          className="input"
+          id={id}
+          inputMode="decimal"
+          value={field.value}
+          aria-invalid={field.error ? true : undefined}
+          aria-describedby={describedBy(id, field)}
+          onChange={(event) => field.onChange(event.target.value)}
+        />
+      </div>
+      <FieldError id={`${id}-error`} error={field.error} />
+    </div>
+  )
+}

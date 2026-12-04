@@ -33,7 +33,7 @@ const PHONE: Column = {
         {phone}
       </a>
     ) : (
-      '—'
+      'No phone'
     ),
 }
 const LOCATION: Column = { heading: 'Location', render: (person) => person.location }
@@ -41,7 +41,7 @@ const LOCATION: Column = { heading: 'Location', render: (person) => person.locat
 const STATUS: Column = {
   heading: 'Status',
   render: (_person, week) => {
-    if (!week) return '—'
+    if (!week) return 'No status'
     const { icon, pill } = STATUS_STYLES[week.status]
     return (
       <span className="status-cell">
@@ -57,7 +57,8 @@ const STATUS: Column = {
 const OVERTIME: Column = {
   heading: 'Overtime',
   render: (_person, week) => {
-    if (!week?.overtime) return '—'
+    if (!week) return 'Not available'
+    if (!week.overtime) return 'None'
     const hours = Number(week.overtime.toFixed(2))
     return (
       <Link

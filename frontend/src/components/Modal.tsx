@@ -16,6 +16,8 @@ type Props = {
   cancelLabel?: string
   onSubmit?: () => void
   onClose: () => void
+  /** What the cancel button and Escape do, if not close the dialog. */
+  onCancel?: () => void
   busy?: boolean
   /** Disables the submit button, e.g. once a partial save means submitting again would duplicate work. */
   submitDisabled?: boolean
@@ -30,7 +32,7 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
  * A dialog form. Focus moves to its first field on open, Tab stays inside it, Escape closes it,
  * and focus goes back to whatever opened it.
  */
-export function Modal({ title, caption, wide, footnote, submitLabel, cancelLabel = 'Cancel', onSubmit, onClose, busy, submitDisabled, error, children }: Props) {
+export function Modal({ title, caption, wide, footnote, submitLabel, cancelLabel = 'Cancel', onSubmit, onClose, onCancel = onClose, busy, submitDisabled, error, children }: Props) {
   const titleId = useId()
   const dialog = useRef<HTMLDivElement>(null)
 
@@ -44,7 +46,7 @@ export function Modal({ title, caption, wide, footnote, submitLabel, cancelLabel
   }, [])
 
   const handleKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') return onClose()
+    if (event.key === 'Escape') return onCancel()
     if (event.key !== 'Tab') return
     const items = [...(dialog.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])]
     const [first, last] = [items[0], items[items.length - 1]]
@@ -82,7 +84,7 @@ export function Modal({ title, caption, wide, footnote, submitLabel, cancelLabel
           {submitLabel && (
             <div className="modal-foot">
               {footnote && <span className="caption modal-footnote">{footnote}</span>}
-              <button className="btn-secondary" type="button" onClick={onClose}>
+              <button className="btn-secondary" type="button" onClick={onCancel}>
                 {cancelLabel}
               </button>
               <button className="btn" type="submit" disabled={busy || submitDisabled}>

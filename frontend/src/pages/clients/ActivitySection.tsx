@@ -2,15 +2,7 @@ import { useEffect, useState } from 'react'
 import { getClientActivity } from '../../api/clients.ts'
 import type { ClientActivity } from '../../api/types.ts'
 import { useAuth } from '../../auth/useAuth.ts'
-import { localDateOf, rangeLabel } from '../schedule/dates.ts'
-
-const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
-
-/** The viewer's own calendar date, as "15 Nov 2026". */
-function dateLabel(instant: string) {
-  const date = localDateOf(instant, Intl.DateTimeFormat().resolvedOptions().timeZone)
-  return rangeLabel(date, date)
-}
+import { dateLabel, moneyLabel } from '../../components/format.ts'
 
 const Stat = ({ label, value, note }: { label: string; value: string | number; note?: string }) => (
   <div className="stat">
@@ -47,7 +39,7 @@ export function ActivitySection({ clientId }: { clientId: string }) {
         <div className="stats">
           <Stat label="Open orders" value={activity.openOrders} />
           <Stat label="Open invoices" value={activity.openInvoices} />
-          <Stat label="Outstanding" value={money.format(Number(activity.outstanding))} />
+          <Stat label="Outstanding" value={moneyLabel(activity.outstanding)} />
           <Stat label="Latest order" value={latest ? `ORD-${latest.id}` : 'None'} note={latest ? dateLabel(latest.createdAt) : undefined} />
         </div>
       )}

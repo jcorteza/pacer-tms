@@ -102,12 +102,13 @@ export async function createCarrier(over: Partial<typeof schema.carriers.$inferI
     .insert(schema.carriers)
     .values({
       name: `Carrier ${next()}`,
+      scac: 'ABCD',
       contactName: 'Casey',
       contactPhone: '555-0102',
       contactEmail: 'casey@carrier.test',
-      carrierNumber: '1234567',
-      carrierNumberType: 'usdot',
-      serviceLevels: ['ground'],
+      fmcsaNumber: '1234567',
+      fmcsaType: 'usdot',
+      serviceLevels: ['Standard'],
       ...over,
     })
     .returning();

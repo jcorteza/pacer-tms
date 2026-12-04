@@ -403,3 +403,28 @@ textarea.input { padding: 10px 12px; resize: vertical; }
 .modal-footnote { margin-right: auto; align-self: center; }
 .page-intro { color: var(--ink-muted); }
 .table-foot { padding: 12px 16px; border-top: 1px solid var(--line); background: var(--surface-subtle); }
+
+/* Carriers: chips to read or toggle, the preferred star, and view mode's labelled details. */
+.chip-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tag { padding: 2px 8px; border: 1px solid var(--control-border); border-radius: 999px; font-size: 12px; line-height: 16px; font-weight: 600; white-space: nowrap; }
+.chip-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 2.5rem; padding: 0 14px; border: 1px solid var(--control-border); border-radius: 999px; background: var(--surface-card); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.chip-toggle[aria-pressed="true"] { background: var(--msg-status-bg); border-color: var(--brand); color: var(--msg-status-ink); }
+.preferred-star { display: inline-flex; color: var(--brand); }
+/* Only as wide as the star, and close to the name it marks. */
+.table .star-col { width: 1px; padding-right: 0; }
+.preferred-star svg, .preferred-state svg { fill: currentColor; color: var(--brand); }
+.preferred-bar { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.preferred-bar button { margin-left: auto; }
+.preferred-state { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+.details { display: flex; flex-wrap: wrap; gap: 16px; margin: 0; }
+.detail { flex: 1 1 12rem; }
+.detail dd { margin: 0; }
+.plain-list { margin: 0; padding: 0; list-style: none; }
+.route-row { display: flex; align-items: flex-end; gap: 8px; }
+.route-row > .field { flex: 1; }
+/* The $ sits inside the box, so the box is drawn around both. */
+.money { display: flex; align-items: center; gap: 6px; padding-left: 12px; border: 1px solid var(--control-border); border-radius: var(--radius-md); background: var(--surface-card); color: var(--ink-muted); }
+.money .input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; text-align: right; }
+.money:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
+.money:has([aria-invalid="true"]) { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.money .input[aria-invalid="true"] { box-shadow: none; }

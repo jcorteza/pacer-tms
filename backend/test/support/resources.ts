@@ -46,6 +46,8 @@ const CLIENT_WRITERS: readonly Role[] = [
   'Accounting Management',
 ];
 
+const CARRIER_WRITERS: readonly Role[] = ['Operations Management', 'Dispatcher'];
+
 const code = (prefix: string, n: number) => `${prefix}${String(n).padStart(2, '0')}`;
 const at = '2027-01-10T00:00:00.000Z';
 
@@ -75,14 +77,17 @@ export const resources: Resource[] = [
     pageSize: 20,
     setup: async () => (n) => ({
       name: `Carrier ${n}`,
+      scac: 'ABCD',
       contactName: 'Casey',
       contactPhone: '555-0102',
       contactEmail: 'casey@carrier.test',
-      carrierNumber: `${1000000 + n}`,
-      carrierNumberType: 'usdot',
-      serviceLevels: ['ground'],
+      fmcsaNumber: `${1000000 + n}`,
+      fmcsaType: 'usdot',
+      serviceLevels: ['Standard'],
     }),
-    patch: { serviceLevels: ['ground', 'air'] },
+    patch: { serviceLevels: ['Standard', 'Express'] },
+    writeRoles: CARRIER_WRITERS,
+    noRemove: true,
   },
   {
     path: 'orders',

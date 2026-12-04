@@ -8,6 +8,8 @@ const HOUR = 60 * MINUTE;
 export const TTL = {
   /** Items and sites: only Pacer writes them. */
   reference: 24 * HOUR,
+  /** Carriers affect shipments under way, so changes made outside Pacer are picked up sooner. */
+  carriers: 15 * MINUTE,
   /** Reporting lines and warehouse assignments belong to a third-party platform. */
   people: HOUR,
   /** Only a schedule save writes shifts. */

@@ -27,5 +27,14 @@ export const CLIENT_ROLES: readonly Role[] = [
 ];
 export const CLIENT_WRITERS: readonly Role[] = CLIENT_ROLES.filter((role) => role !== 'Dispatcher');
 
+/** The roles that see the Carriers page, and of those, the ones that may change carriers. */
+export const CARRIER_ROLES: readonly Role[] = [
+  'Operations Management',
+  'Dispatcher',
+  'Accounting Operations',
+  'Accounting Management',
+];
+export const CARRIER_WRITERS: readonly Role[] = ['Operations Management', 'Dispatcher'];
+
 /** The managers with a Team page. */
 export const TEAM_ROLES: readonly Role[] = ['Operations Management', 'Warehouse Management'];

@@ -250,8 +250,8 @@ export function ItemsSection({ data, reload }: SectionProps) {
                   <span className="strong">{item.name}</span>
                   <div className="caption num">{item.sku}</div>
                 </td>
-                <td>{site?.name ?? '—'}</td>
-                <td>{building?.name ?? '—'}</td>
+                <td>{site?.name ?? 'Not assigned'}</td>
+                <td>{building?.name ?? 'Not assigned'}</td>
                 <td>{location ? (location.description ?? location.code) : 'No location'}</td>
                 <td className="end">
                   <button className="link-btn" type="button" aria-label={`Edit ${item.name}`} onClick={() => setDialog(item)}>

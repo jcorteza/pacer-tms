@@ -94,11 +94,11 @@ describe('team page', () => {
       expect(gabriela.getByRole('link', { name: '(312) 555-0164' })).toHaveAttribute('href', 'tel:3125550164')
     })
 
-    it('given no phone, shows a dash and no empty phone link', async () => {
+    it('given no phone, says so and shows no empty phone link', async () => {
       await open(operationsManagerSession, operationsReportees)
 
       const lucy = row('Lucy Frost')
-      expect(lucy.getByRole('cell', { name: '—' })).toBeInTheDocument()
+      expect(lucy.getByRole('cell', { name: 'No phone' })).toBeInTheDocument()
       expect(lucy.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['mailto:lucy.frost@larkspurfreight.test'])
     })
 
@@ -386,20 +386,20 @@ describe('team page', () => {
       expect(row('Mei Lin').getByRole('link').getAttribute('href')).toContain('warehouse=2')
     })
 
-    it('given 40 hours or fewer, shows a dash for overtime', async () => {
+    it('given 40 hours or fewer, says there is no overtime', async () => {
       await openWithSchedule()
 
-      expect(cell('Alina Petrov', 'Overtime')).toHaveTextContent(/^—$/) // exactly 40h
-      expect(cell('Sofia Marin', 'Overtime')).toHaveTextContent(/^—$/) // 32h
+      expect(cell('Alina Petrov', 'Overtime')).toHaveTextContent(/^None$/) // exactly 40h
+      expect(cell('Sofia Marin', 'Overtime')).toHaveTextContent(/^None$/) // 32h
     })
 
-    it('given a reportee who is on no schedule, shows dashes and counts them only under All', async () => {
+    it('given a reportee who is on no schedule, says so and counts them only under All', async () => {
       const dispatcher = operationsReportees[0]
 
       await openWithSchedule({ reportees: [...team, dispatcher] })
 
-      expect(cell('Gabriela Santos', 'Status')).toHaveTextContent(/^—$/)
-      expect(cell('Gabriela Santos', 'Overtime')).toHaveTextContent(/^—$/)
+      expect(cell('Gabriela Santos', 'Status')).toHaveTextContent(/^No status$/)
+      expect(cell('Gabriela Santos', 'Overtime')).toHaveTextContent(/^Not available$/)
       expect(segmentLabels('Filter by status')).toEqual(['All 8', 'Working 2', 'Break or lunch 2', 'Off 1', 'Unavailable 2'])
     })
 
@@ -437,8 +437,8 @@ describe('team page', () => {
       renderApp('/team', { session: warehouseManagerSession })
 
       expect(await screen.findByRole('alert')).toHaveTextContent(/could not load statuses and overtime/i)
-      expect(cell('Ben Carter', 'Status')).toHaveTextContent(/^—$/)
-      expect(cell('Ben Carter', 'Overtime')).toHaveTextContent(/^—$/)
+      expect(cell('Ben Carter', 'Status')).toHaveTextContent(/^No status$/)
+      expect(cell('Ben Carter', 'Overtime')).toHaveTextContent(/^Not available$/)
     })
 
     it('given only the operations layout, asks for no schedule', async () => {

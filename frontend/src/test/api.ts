@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw'
-import { buildings, clientRows, clients, itemLocations, mapleActivity, items, managers, sites } from './fixtures.ts'
+import { buildings, carrierRows, clientRows, clients, itemLocations, mapleActivity, items, managers, sites } from './fixtures.ts'
 import { renoWarehouse, renoWeek } from './schedule-fixtures.ts'
 import { server } from './server.ts'
 
@@ -196,6 +196,38 @@ export function serveClients({ rows = clientRows }: { rows?: typeof clientRows }
 
   /** What was sent with each save, in order. */
   const saves = () => log.filter((r) => r.method !== 'GET')
+
+  return { log, saves, failNextSave }
+}
+
+/** A stand-in for the carrier routes, kept in memory so a save shows up in the next list. */
+export function serveCarriers({ rows = carrierRows }: { rows?: typeof carrierRows } = {}) {
+  const table: Record<string, unknown>[] = structuredClone(rows)
+  const log: string[] = []
+  const saves: { path: string; body: unknown }[] = []
+  let failure: { status: number; message: string } | null = null
+  const failNextSave = (status: number, message: string) => {
+    failure = { status, message }
+  }
+
+  server.use(
+    http.get('*/api/carriers', ({ request }) => {
+      log.push(request.url)
+      return HttpResponse.json(pageOf(table))
+    }),
+    http.patch('*/api/carriers/:id', async ({ request, params }) => {
+      const body = (await request.json()) as Record<string, unknown>
+      saves.push({ path: `/carriers/${String(params.id)}`, body })
+      if (failure) {
+        const { status, message } = failure
+        failure = null
+        return HttpResponse.json({ message }, { status })
+      }
+      const row = table.find((r) => String(r.id) === params.id)!
+      Object.assign(row, body)
+      return HttpResponse.json(row)
+    }),
+  )
 
   return { log, saves, failNextSave }
 }

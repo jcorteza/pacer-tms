@@ -1,4 +1,4 @@
-# Pacer TMS: Clients, Carriers, Documents, Financials
+# Pacer TMS: Clients, Carriers, Documents, Financials, Orders
 
 ## Context
 The next UI work, from the mockups at https://claude.ai/artifact/NmyY23geVqX6YnfmBjznNg, Notion "Project Scope", Decision Log #42–45 and your notes (which win over the mockups). Overall plan; each page gets its own detailed plan before its tests.
@@ -13,6 +13,16 @@ Per page: agree its plan (testing plan first) → tests → your approval → bu
 | 2 | Carriers | Medium | Documents and Financials need carrier names and contacts. |
 | 3 | Documents | Medium | Needs both parties. |
 | 4 | Financials | Large | Needs all of the above. |
+
+## Caching orders and shipments
+Cached like documents and invoices, except their statuses, which are never cached. Planned with those pages; details to confirm then.
+
+## Carriers, later (with the Shipments page)
+- Rename the "Shipments this year" column to "Shipments" and count active shipments.
+- Link "Last shipment" to the shipment.
+
+## Also to do: Orders page
+Added after this plan. The `orders` table and `/orders` routes already exist. Mockup: https://claude.ai/artifact/MPtTE2jufMA22zyFebiD6B (page `page-90968434f041`). It comes after Shipments.
 
 ## For every page
 - **Nav:** Financials, Shipments, Documents, Schedule, Team, Clients, Carriers, Configuration, Settings. The app opens on the first of these the user can see.

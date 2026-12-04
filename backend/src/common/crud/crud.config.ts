@@ -16,6 +16,8 @@ export type CrudConfig = {
   generatedCode?: true;
   /** Reads are cached until this resource is written. */
   cached?: true;
+  /** How long a cached read is kept; left out, the reference data TTL. */
+  ttlMs?: number;
   /** Other cache groups a write here makes stale. */
   alsoClears?: string[];
 };

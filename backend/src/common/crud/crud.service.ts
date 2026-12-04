@@ -77,7 +77,7 @@ export class CrudService {
   }
 
   private read<T>(config: CrudConfig, key: string, load: () => Promise<T>) {
-    return config.cached ? cache.get(config.entityType, key, TTL.reference, load) : load();
+    return config.cached ? cache.get(config.entityType, key, config.ttlMs ?? TTL.reference, load) : load();
   }
 
   /** Runs `change` in a transaction, then, once it has committed, clears what it made stale. */

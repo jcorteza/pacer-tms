@@ -52,7 +52,7 @@ const wait = (ms: number) => vi.setSystemTime(Date.now() + ms);
 type Header = Record<string, string>;
 type RowId = string | number;
 
-const CACHED_PATHS = ['clients', 'items', 'warehouse-codes', 'building-codes', 'item-locations'];
+const CACHED_PATHS = ['carriers', 'clients', 'items', 'warehouse-codes', 'building-codes', 'item-locations'];
 const cachedResources = resources.filter((r) => CACHED_PATHS.includes(r.path));
 
 const listIds = async (path: string, header: Header, page = 1): Promise<RowId[]> => {
@@ -74,6 +74,8 @@ const removeBehindTheApi = ({ table }: Resource, id: RowId) =>
 
 describe.each(cachedResources)('cached $path', (resource) => {
   const { path, patch } = resource;
+  // Carriers affect shipments under way, so they are re-read sooner.
+  const ttl = path === 'carriers' ? 15 * MINUTE : TTL.reference;
 
   it('shows a create, change and removal made through the API on the next read', async () => {
     const { header, add, row } = await created(resource);
@@ -95,13 +97,13 @@ describe.each(cachedResources)('cached $path', (resource) => {
     await api().get(`/${path}/${row.id}`).set(header).expect(404);
   });
 
-  it('shows a change made outside Pacer only after 24 hours', async () => {
+  it('shows a change made outside Pacer only once its TTL passes', async () => {
     const { header, row } = await created(resource);
     await listIds(path, header);
     await api().get(`/${path}/${row.id}`).set(header).expect(200);
 
     await removeBehindTheApi(resource, row.id);
-    wait(TTL.reference - MINUTE);
+    wait(ttl - MINUTE);
     expect(await listIds(path, header)).toContain(row.id);
     await api().get(`/${path}/${row.id}`).set(header).expect(200);
 

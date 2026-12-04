@@ -4,6 +4,7 @@ import { RequireRole } from './auth/RequireRole.tsx'
 import { MANAGEMENT_ROLES } from './auth/roles.ts'
 import { NAV_ITEMS } from './nav.ts'
 import { ComingSoonPage } from './pages/ComingSoonPage.tsx'
+import { CarriersPage } from './pages/CarriersPage.tsx'
 import { ClientsPage } from './pages/ClientsPage.tsx'
 import { ConfigurationPage } from './pages/ConfigurationPage.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
@@ -35,6 +36,7 @@ export function AppRoutes() {
           }
         />
         <Route path="schedule" element={<SchedulePage />} />
+        <Route path="carriers" element={<CarriersPage />} />
         <Route path="clients" element={<ClientsPage />} />
         <Route path="team" element={<TeamPage />} />
         <Route path="settings" element={<SettingsPage />} />
