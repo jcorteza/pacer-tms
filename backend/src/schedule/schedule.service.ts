@@ -1,8 +1,10 @@
 import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, asc, eq, gte, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNull, lt, lte, or } from 'drizzle-orm';
+import { GROUPS, TTL } from '../common/cache/policy.js';
+import { cache } from '../common/cache/ttl-cache.js';
 import type { Db } from '../db/db.js';
-import { type CurrentStatus, shifts, timeOff, userStatuses, users, warehouseCodes } from '../db/schema.js';
+import { shifts, timeOff, userStatuses, users, warehouseCodes } from '../db/schema.js';
 import { StatusChangeLogService } from '../status-change-log/status-change-log.service.js';
 import { loggedReasons } from './logged-reasons.js';
 import type { PresetId } from './presets.js';
@@ -17,7 +19,7 @@ const warehouseColumns = { id: warehouseCodes.id, name: warehouseCodes.name, tim
 function weekRange(monday: string, timeZone: string) {
   const start = Temporal.PlainDate.from(monday);
   const startOf = (day: Temporal.PlainDate) => new Date(day.toZonedDateTime(timeZone).epochMilliseconds);
-  return { from: startOf(start), to: startOf(start.add({ days: 7 })), sunday: start.add({ days: 6 }).toString() };
+  return { from: startOf(start), to: startOf(start.add({ days: 7 })) };
 }
 
 @Injectable()
@@ -38,28 +40,51 @@ export class ScheduleService {
   }
 
   async week(userId: string, warehouseId: number, weekStart: string) {
+    // Read every time: who may see a warehouse is never cached.
     const warehouse = await this.accessibleWarehouse(userId, warehouseId);
-    const { from, to, sunday } = weekRange(weekStart, warehouse.timezone);
+    const key = `${warehouseId}:${weekStart}`;
 
-    const weekShifts = await this.db
+    const weekShifts = await cache.get(GROUPS.shifts, key, TTL.shifts, () => this.shifts(warehouseId, weekStart, warehouse.timezone));
+    const staff = await cache.get(GROUPS.staff, key, TTL.people, () =>
+      this.staff(warehouseId, [...new Set(weekShifts.map((s) => s.userId))]),
+    );
+    const staffIds = staff.map((person) => person.id);
+    const weekTimeOff = await cache.get(GROUPS.timeOff, key, TTL.timeOff, () => this.timeOff(staffIds, weekStart));
+
+    return { warehouse, weekStart, staff: await this.withStatus(staff), shifts: weekShifts, timeOff: weekTimeOff };
+  }
+
+  private async shifts(warehouseId: number, weekStart: string, timeZone: string) {
+    const { from, to } = weekRange(weekStart, timeZone);
+    const rows = await this.db
       .select({ id: shifts.id, userId: shifts.userId, preset: shifts.preset, startsAt: shifts.startsAt, endsAt: shifts.endsAt })
       .from(shifts)
       .where(and(eq(shifts.warehouseId, warehouseId), isNull(shifts.deletedAt), gte(shifts.startsAt, from), lt(shifts.startsAt, to)))
       .orderBy(asc(shifts.startsAt), asc(shifts.id));
+    return this.withReasons(rows, timeZone);
+  }
 
-    const staff = await this.staff(warehouseId, [...new Set(weekShifts.map((s) => s.userId))]);
+  /** Read from the stand-in for an HR integration; see the schema. */
+  private async timeOff(userIds: string[], weekStart: string) {
+    if (userIds.length === 0) return [];
+    const sunday = Temporal.PlainDate.from(weekStart).add({ days: 6 }).toString();
+    return this.db
+      .select({ userId: timeOff.userId, type: timeOff.type, startDate: timeOff.startDate, endDate: timeOff.endDate })
+      .from(timeOff)
+      .where(and(inArray(timeOff.userId, userIds), lte(timeOff.startDate, sunday), gte(timeOff.endDate, weekStart)))
+      .orderBy(asc(timeOff.startDate), asc(timeOff.userId));
+  }
 
-    // Time off is read from the stand-in for an HR integration; see the schema.
-    const staffIds = staff.map((person) => person.id);
-    const weekTimeOff = staffIds.length
+  /** Never cached: it's their status right now, from the stand-in for a third-party integration; see the schema. */
+  private async withStatus<T extends { id: string }>(staff: T[]) {
+    const rows = staff.length
       ? await this.db
-          .select({ userId: timeOff.userId, type: timeOff.type, startDate: timeOff.startDate, endDate: timeOff.endDate })
-          .from(timeOff)
-          .where(and(inArray(timeOff.userId, staffIds), lte(timeOff.startDate, sunday), gte(timeOff.endDate, weekStart)))
-          .orderBy(asc(timeOff.startDate), asc(timeOff.userId))
+          .select({ userId: userStatuses.userId, status: userStatuses.status })
+          .from(userStatuses)
+          .where(inArray(userStatuses.userId, staff.map((person) => person.id)))
       : [];
-
-    return { warehouse, weekStart, staff, shifts: await this.withReasons(weekShifts, warehouse.timezone), timeOff: weekTimeOff };
+    const statuses = new Map(rows.map((row) => [row.userId, row.status]));
+    return staff.map((person) => ({ ...person, currentStatus: statuses.get(person.id) ?? ('off' as const) }));
   }
 
   /** Adds `adjustReason`: why a shift's hours differ from its preset's, or null when they don't. */
@@ -77,6 +102,9 @@ export class ScheduleService {
       await tx.select({ id: warehouseCodes.id }).from(warehouseCodes).where(eq(warehouseCodes.id, warehouseId)).for('update');
       await saveChanges({ tx, auditLog: this.auditLog, warehouse, actorId: userId }, changes);
     });
+    // Only after the commit, or a read could cache the old week again. Staff and time off go too: someone newly
+    // assigned may now be on the schedule.
+    for (const group of [GROUPS.shifts, GROUPS.staff, GROUPS.timeOff]) cache.clear(group, `${warehouseId}:`);
     return this.week(userId, warehouseId, weekStart);
   }
 
@@ -84,16 +112,8 @@ export class ScheduleService {
   private staff(warehouseId: number, scheduledIds: string[]) {
     const assigned = and(eq(users.warehouseId, warehouseId), isRegularWarehouse);
     return this.db
-      .select({
-        id: users.id,
-        firstName: users.firstName,
-        lastName: users.lastName,
-        title: users.title,
-        // From the stand-in for a third-party integration; see the schema.
-        currentStatus: sql<CurrentStatus>`coalesce(${userStatuses.status}, 'off')`,
-      })
+      .select({ id: users.id, firstName: users.firstName, lastName: users.lastName, title: users.title })
       .from(users)
-      .leftJoin(userStatuses, eq(userStatuses.userId, users.id))
       .where(scheduledIds.length ? or(assigned, inArray(users.id, scheduledIds)) : assigned)
       .orderBy(asc(users.lastName), asc(users.firstName), asc(users.id));
   }

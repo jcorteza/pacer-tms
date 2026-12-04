@@ -182,6 +182,50 @@ These override anything above.
 - No "overwrite to review" pill in either view (the employee view still had it).
 - When every overwrite is decided and nothing differs from what's saved, an info message replaces the copy message: "No changes to save. The schedule matches what was already there."
 
+## Phase 4: Team status and overtime — agreed; cache built
+Branch `team-status-overtime`, off `schedule-page`.
+
+### Agreed
+- The team API doesn't change or return status. The UI works it out from the schedule week route, for each warehouse the viewer can schedule, matching people by id. A manager's reportees are all at warehouses they can schedule.
+- Columns on the warehouse layout only. Only warehouse staff have a status; anyone else shows a dash.
+- Filter: All, Working, Break or lunch, Off clock, Unavailable (vacation, leave, called in), with counts.
+- Sick shows as "Called in", with no date. Vacation and leave show the dates the person is out (the record's range). No "Back <date>".
+- "+Nh" overtime above 40h links to that person's week.
+- No row selection and no row hover effect.
+- Sample data: add a current vacation; each week has at most 2–3 open slots, preferably on no more than 2 days.
+
+### Server-side cache (agreed)
+Principle: clear on every write Pacer makes; the TTL only covers changes Pacer never sees.
+
+| Data | TTL | Cleared by |
+|---|---|---|
+| Items, warehouses, buildings, item locations (list and get) | 24h | create, update, delete of that resource |
+| Team reportees (per manager and page), warehouse staff | 1h | warehouse writes (names); a save, for that warehouse's staff |
+| Shifts and logged reasons (per warehouse and week) | 24h | a save, for all that warehouse's weeks; a warehouse update (time zone) |
+| Time off (per warehouse and week) | 5 min | TTL, or a save at that warehouse |
+| Current status | not cached | — |
+
+- Never cached: status, access and role checks, the checks a save makes, sessions, the audit log.
+- The week route caches its parts and joins status on every read. The response doesn't change.
+- Clear after the transaction commits; a read that started before a clear doesn't store its result.
+- A save clears that warehouse's shifts, staff and time off, so a newly assigned person who gets scheduled is in the saved week.
+- A demo reset clears everything.
+- In memory, one small module of our own: TTL, clearing by group, a maximum entry count. No Redis or new dependency while there's one instance. Not shared between instances; emptied by a restart (README). Running the seed script needs a restart.
+- No browser cache.
+
+### Testing plan
+- **Cache module:** returns the stored value until the TTL passes; clearing a group leaves others; drops the oldest past the maximum; a load that overlaps a clear isn't stored; a failed load isn't stored.
+- **API:** each resource write is visible on the next read; a save shows on the next read of any week, including one copied into; a time zone change moves week boundaries; a direct database change appears only after the TTL; a status change appears immediately; a save is refused for time off added after the week was cached; a refused save leaves the cache correct; a demo reset serves the new data; access is lost immediately when a role or warehouse manager changes.
+- **Test setup:** the database reset clears the cache, so tests don't leak into each other.
+- **UI:** time off today replaces the stored status; "Called in"; vacation and leave dates; filter counts, filtering, and filter with search; "+Nh" only above 40h, a dash otherwise, with its link; "today" follows the warehouse's time zone; both warehouses' people get a status; a failed schedule load still lists the team.
+- **Approved tests that change:** `TeamPage.test`'s warehouse columns.
+
+### Order
+1. Cache (own commit). 2. Team columns and filter. 3. Sample data.
+
+## Later work
+- Work out a warehouse's time zone from its address instead of choosing it (needs its own plan; a state alone isn't enough).
+
 ## Mockup details to build
 ### All views
 - Week range with previous and next; today's column highlighted.

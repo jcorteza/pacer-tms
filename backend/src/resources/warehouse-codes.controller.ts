@@ -16,6 +16,7 @@ import { ThrottlerGuard } from '@nestjs/throttler';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { RequireAnyRole } from '../auth/roles.guard.js';
 import { SessionGuard } from '../auth/session.guard.js';
+import { GROUPS } from '../common/cache/policy.js';
 import type { CrudConfig, SoftDeletable } from '../common/crud/crud.config.js';
 import { crudSchemas, pageQuery } from '../common/crud/crud.schemas.js';
 import { CrudService } from '../common/crud/crud.service.js';
@@ -29,6 +30,9 @@ const WAREHOUSE_CODES: CrudConfig = {
   table: warehouseCodes as SoftDeletable,
   pageSize: 50,
   generatedCode: true,
+  cached: true,
+  // The team shows warehouse names, and a time zone decides which week a shift falls in.
+  alsoClears: [GROUPS.team, GROUPS.staff, GROUPS.shifts],
 };
 const { insert: createBody, update: updateBody } = crudSchemas(WAREHOUSE_CODES.table, {
   generatedCode: true,

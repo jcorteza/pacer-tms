@@ -27,6 +27,7 @@ const BUILDING_CODES: CrudConfig = {
   table: buildingCodes as SoftDeletable,
   pageSize: 50,
   generatedCode: true,
+  cached: true,
 };
 const { insert: createBody, update: updateBody } = crudSchemas(BUILDING_CODES.table, { generatedCode: true });
 

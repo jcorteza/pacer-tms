@@ -26,6 +26,7 @@ const ITEMS: CrudConfig = {
   entityType: 'item',
   table: items as SoftDeletable,
   pageSize: 50,
+  cached: true,
 };
 const { insert: createBody, update: updateBody } = crudSchemas(ITEMS.table);
 

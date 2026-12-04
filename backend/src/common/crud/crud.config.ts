@@ -14,6 +14,10 @@ export type CrudConfig = {
   logsWrites?: false;
   /** `code` may be left out of a create; the server numbers it A1, A2, ... (see common/codes.ts). */
   generatedCode?: true;
+  /** Reads are cached until this resource is written. */
+  cached?: true;
+  /** Other cache groups a write here makes stale. */
+  alsoClears?: string[];
 };
 
 export type Id = number | string;

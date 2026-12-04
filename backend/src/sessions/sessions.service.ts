@@ -1,6 +1,7 @@
 import { ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { eq } from 'drizzle-orm';
+import { cache } from '../common/cache/ttl-cache.js';
 import type { Db } from '../db/db.js';
 import { sessions, users } from '../db/schema.js';
 import { seedDatabase } from '../db/seed/index.js';
@@ -34,11 +35,14 @@ export class SessionsService {
    * Demo User, so each demo starts clean and earlier sessions end. One transaction: if reseeding fails, nothing changes.
    */
   async startDemo() {
-    return this.db.transaction(async (tx) => {
+    const demo = await this.db.transaction(async (tx) => {
       const user = await seedDatabase(tx, { reset: true });
       const [session] = await tx.insert(sessions).values({ userId: user.id, isDemoUser: true }).returning();
       return withUser(session, user);
     });
+    // Everything cached came from the data just replaced.
+    cache.clear();
+    return demo;
   }
 
   /** Demo mode has no accounts to sign in to, so credentials are refused rather than checked. */

@@ -2,6 +2,8 @@ import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, count, eq, getTableName, isNull, sql } from 'drizzle-orm';
 import type { PgColumn } from 'drizzle-orm/pg-core';
+import { TTL } from '../cache/policy.js';
+import { cache } from '../cache/ttl-cache.js';
 import { highestCode, nextCode } from '../codes.js';
 import { buildPage, pageWindow } from '../pagination.js';
 import type { Db, Tx } from '../../db/db.js';
@@ -19,7 +21,15 @@ export class CrudService {
     @Inject(StatusChangeLogService) private readonly log: StatusChangeLogService,
   ) {}
 
-  async list({ table, pageSize }: CrudConfig, page: number) {
+  list(config: CrudConfig, page: number) {
+    return this.read(config, `list:${page}`, () => this.loadList(config, page));
+  }
+
+  get(config: CrudConfig, id: Id) {
+    return this.read(config, `get:${id}`, () => this.loadOne(config, id));
+  }
+
+  private async loadList({ table, pageSize }: CrudConfig, page: number) {
     const live = isNull(table.deletedAt);
     const { limit, offset } = pageWindow(page, pageSize);
     const [rows, [{ total }]] = await Promise.all([
@@ -29,14 +39,14 @@ export class CrudService {
     return buildPage(rows, { total, page, pageSize });
   }
 
-  async get({ table }: CrudConfig, id: Id) {
+  private async loadOne({ table }: CrudConfig, id: Id) {
     const [row] = await this.db.select().from(table).where(and(eq(table.id, id), isNull(table.deletedAt)));
     if (!row) throw new NotFoundException();
     return row;
   }
 
   create(config: CrudConfig, userId: string, body: Body) {
-    return this.db.transaction(async (tx) => {
+    return this.write(config, async (tx) => {
       const values = config.generatedCode && body.code === undefined ? { ...body, code: await this.nextCodeFor(tx, config) } : body;
       const [row] = (await tx.insert(config.table).values(values).returning()) as Row[];
       await this.record(tx, config, 'create', row.id, userId);
@@ -45,7 +55,7 @@ export class CrudService {
   }
 
   update(config: CrudConfig, userId: string, id: Id, body: Body) {
-    return this.db.transaction(async (tx) => {
+    return this.write(config, async (tx) => {
       const [row] = await tx.update(config.table).set(body).where(this.live(config, id)).returning();
       if (!row) throw new NotFoundException();
       await this.record(tx, config, 'update', id, userId);
@@ -55,7 +65,7 @@ export class CrudService {
 
   /** Soft delete: the row stays, hidden from every read. */
   async remove(config: CrudConfig, userId: string, id: Id) {
-    await this.db.transaction(async (tx) => {
+    await this.write(config, async (tx) => {
       const [row] = await tx
         .update(config.table)
         .set({ deletedAt: new Date() })
@@ -64,6 +74,17 @@ export class CrudService {
       if (!row) throw new NotFoundException();
       await this.record(tx, config, 'delete', id, userId);
     });
+  }
+
+  private read<T>(config: CrudConfig, key: string, load: () => Promise<T>) {
+    return config.cached ? cache.get(config.entityType, key, TTL.reference, load) : load();
+  }
+
+  /** Runs `change` in a transaction, then, once it has committed, clears what it made stale. */
+  private async write<T>(config: CrudConfig, change: (tx: Tx) => Promise<T>) {
+    const result = await this.db.transaction(change);
+    for (const group of [config.entityType, ...(config.alsoClears ?? [])]) cache.clear(group);
+    return result;
   }
 
   /**

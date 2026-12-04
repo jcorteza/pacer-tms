@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { count, eq, sql } from 'drizzle-orm';
+import { GROUPS, TTL } from '../common/cache/policy.js';
+import { cache } from '../common/cache/ttl-cache.js';
 import { buildPage, pageWindow } from '../common/pagination.js';
 import type { Db } from '../db/db.js';
 import { users, warehouseCodes } from '../db/schema.js';
@@ -21,7 +23,11 @@ const reporteeColumns = {
 export class TeamService {
   constructor(@InjectDrizzle() private readonly db: Db) {}
 
-  async list(userId: string, page: number) {
+  list(userId: string, page: number) {
+    return cache.get(GROUPS.team, `${userId}:${page}`, TTL.people, () => this.load(userId, page));
+  }
+
+  private async load(userId: string, page: number) {
     const pageSize = 50;
     const { limit, offset } = pageWindow(page, pageSize);
     const where = eq(users.managerId, userId);
