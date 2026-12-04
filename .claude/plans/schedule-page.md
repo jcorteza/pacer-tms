@@ -38,7 +38,7 @@ Second half of the Teams & Schedule mockups (Team is built). The mockups are the
 - Sick workers don't count toward headcount.
 - Time off is in whole days.
 - Vacation, like sick, comes from the `time_off` table, not from `user_statuses`.
-- Shifts and time off are seeded from 14 days before the seed date to 14 days after.
+- Shifts are seeded for whole weeks: this one and two either side.
 
 ### Headcount, copying and publishing
 - Headcount is fixed, the same at every site and sized to the seed data: 4 people on weekdays, 2 on weekends, each counted once a day. Configuration comes later.
@@ -182,13 +182,13 @@ These override anything above.
 - No "overwrite to review" pill in either view (the employee view still had it).
 - When every overwrite is decided and nothing differs from what's saved, an info message replaces the copy message: "No changes to save. The schedule matches what was already there."
 
-## Phase 4: Team status and overtime — agreed; cache built
+## Phase 4: Team status and overtime — cache committed; Team columns built, awaiting UI check
 Branch `team-status-overtime`, off `schedule-page`.
 
 ### Agreed
 - The team API doesn't change or return status. The UI works it out from the schedule week route, for each warehouse the viewer can schedule, matching people by id. A manager's reportees are all at warehouses they can schedule.
 - Columns on the warehouse layout only. Only warehouse staff have a status; anyone else shows a dash.
-- Filter: All, Working, Break or lunch, Off clock, Unavailable (vacation, leave, called in), with counts.
+- Filter: All, Working, Break or lunch, Off, Unavailable (vacation, leave, called in), with counts.
 - Sick shows as "Called in", with no date. Vacation and leave show the dates the person is out (the record's range). No "Back <date>".
 - "+Nh" overtime above 40h links to that person's week.
 - No row selection and no row hover effect.
@@ -223,7 +223,16 @@ Principle: clear on every write Pacer makes; the TTL only covers changes Pacer n
 ### Order
 1. Cache (own commit). 2. Team columns and filter. 3. Sample data.
 
+### Team columns and sample data (built)
+- No schedule entry (including while loading) shows a dash and counts only under All.
+- A failed load keeps the team listed, with "Could not load statuses and overtime."
+- Stored "off" reads "Off", as does its filter.
+- Operations filter: All, Corporate, Warehouse (anyone at a warehouse, whatever their role), replacing one button per location.
+- The schedule data is matched by person and their current warehouse id (`GET /team` returns `warehouseId`).
+- Sample data seeds whole weeks (two either side of this one), replacing ±14 days; one person per site is on vacation today; others cover so a week has at most 3 open slots on 2 days.
+
 ## Later work
+- Adding a warehouse, location or item must be refused if the name already exists, and the UI must say so: the user may not realise it's already there.
 - Work out a warehouse's time zone from its address instead of choosing it (needs its own plan; a state alone isn't enough).
 
 ## Mockup details to build

@@ -16,6 +16,7 @@ const reporteeColumns = {
   email: users.email,
   phone: users.phone,
   location: sql<string>`coalesce(${warehouseCodes.name}, 'Corporate office')`,
+  warehouseId: users.warehouseId,
   roles: users.roles,
 };
 

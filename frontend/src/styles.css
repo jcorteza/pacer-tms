@@ -219,6 +219,13 @@ h1, h2 { margin: 0; }
 .pill-info { background: var(--msg-info-bg); color: var(--ink); }
 .pill-status { background: var(--msg-status-bg); color: var(--msg-status-ink); }
 .pill-warning { background: var(--msg-warning-bg); color: var(--msg-warning-ink); }
+/* Team statuses; the others reuse the pills above. */
+.pill-training { background: var(--msg-status-bg); color: var(--msg-status-ink); border: 1px solid var(--msg-status-ink); }
+.pill-away { background: var(--surface-card); color: var(--ink); border: 1px solid var(--control-border); }
+.pill-link { text-decoration: none; }
+.status-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+/* The filled pills get a clear border, so every status is the same height. */
+.status-cell .pill-status, .status-cell .pill-info, .status-cell .pill-warning { border: 1px solid transparent; }
 .strong { font-weight: 700; }
 .num { font-variant-numeric: tabular-nums; }
 .schedule-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }

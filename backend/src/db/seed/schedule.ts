@@ -7,7 +7,17 @@ import { shifts, statusChangeLog, timeOff, userStatuses } from '../schema.js';
  * integrations (an HR system such as Workday); this seed is the only thing that writes them.
  */
 
-const DAYS_EACH_SIDE = 14;
+/** Whole weeks are seeded, this one and this many either side, so no seeded week is half empty. */
+const WEEKS_EACH_SIDE = 2;
+
+/** People each preset needs, as the schedule shows them. */
+const NEEDED = {
+  weekday: { early: 2, mid: 1, late: 1 },
+  weekend: { early: 1, mid: 0, late: 1 },
+} as const satisfies Record<string, Record<PresetId, number>>;
+
+/** Open slots a week is left with at most, so there is something to fill without every day looking short. */
+const MAX_OPEN = { slots: 3, days: 2 };
 
 const CODES = { E: 'early', M: 'mid', L: 'late' } as const satisfies Record<string, PresetId>;
 type Code = keyof typeof CODES;
@@ -29,6 +39,8 @@ const STATUSES = ['on_shift', 'lunch', 'break', 'training', 'off'] as const;
 const TIME_OFF = [
   [1, 'sick', -8, -8],
   [3, 'vacation', -10, -9],
+  // Someone is away right now, so the Team page has dates to show.
+  [3, 'vacation', -1, 1],
   [2, 'vacation', 8, 10],
   [4, 'leave', 11, 11],
 ] as const;
@@ -46,14 +58,48 @@ const draftOf = (worker: number, date: Temporal.PlainDate, preset: PresetId): Dr
 const covers = (off: Off, date: Temporal.PlainDate) =>
   Temporal.PlainDate.compare(off.start, date) <= 0 && Temporal.PlainDate.compare(date, off.end) <= 0;
 
+/**
+ * Gives open slots to people who are free that day, those with the fewest shifts that week first, until the
+ * week is within `MAX_OPEN`. Slots left by someone sick stay open before any others.
+ */
+function coverGaps(monday: Temporal.PlainDate, shifts: Draft[], off: Off[]) {
+  const week = Array.from({ length: 7 }, (_, i) => monday.add({ days: i }));
+  const isOff = (worker: number, date: Temporal.PlainDate) => off.some((o) => o.worker === worker && covers(o, date));
+  const on = (date: Temporal.PlainDate) => shifts.filter((s) => s.date.equals(date));
+
+  const gaps = week.flatMap((date) => {
+    const needed = NEEDED[date.dayOfWeek > 5 ? 'weekend' : 'weekday'];
+    const present = on(date).filter((s) => !isOff(s.worker, date));
+    return (Object.keys(needed) as PresetId[]).flatMap((preset) => {
+      const missing = Math.max(0, needed[preset] - present.filter((s) => s.preset === preset).length);
+      const sick = on(date).some((s) => s.preset === preset && isOff(s.worker, date));
+      return Array.from({ length: missing }, () => ({ date, preset, sick }));
+    });
+  });
+
+  const leftOpen: Temporal.PlainDate[] = [];
+  for (const { date, preset } of gaps.toSorted((a, b) => Number(b.sick) - Number(a.sick))) {
+    const days = new Set([...leftOpen, date].map(String)).size;
+    if (leftOpen.length < MAX_OPEN.slots && days <= MAX_OPEN.days) {
+      leftOpen.push(date);
+      continue;
+    }
+    const shiftsThisWeek = (worker: number) => shifts.filter((s) => s.worker === worker && week.some((d) => d.equals(s.date))).length;
+    const [cover] = ROTA.map((_, worker) => worker)
+      .filter((worker) => !isOff(worker, date) && !on(date).some((s) => s.worker === worker))
+      .toSorted((a, b) => shiftsThisWeek(a) - shiftsThisWeek(b));
+    if (cover !== undefined) shifts.push(draftOf(cover, date, preset));
+  }
+}
+
 /** The shifts and time off for one site's five workers, around `today` on its clock. */
 function planSite(today: Temporal.PlainDate) {
   const monday = today.subtract({ days: today.dayOfWeek - 1 });
   const inThisWeek = (date: Temporal.PlainDate) => date.since(monday).days >= 0 && date.since(monday).days < 7;
 
   const drafts: Draft[] = [];
-  for (let offset = -DAYS_EACH_SIDE; offset <= DAYS_EACH_SIDE; offset++) {
-    const date = today.add({ days: offset });
+  const mondays = Array.from({ length: WEEKS_EACH_SIDE * 2 + 1 }, (_, i) => monday.add({ weeks: i - WEEKS_EACH_SIDE }));
+  for (const date of mondays.flatMap((start) => Array.from({ length: 7 }, (_, i) => start.add({ days: i })))) {
     ROTA.forEach((week, worker) => {
       const code = week[date.dayOfWeek - 1];
       if (code !== '-') drafts.push(draftOf(worker, date, CODES[code]));
@@ -80,6 +126,7 @@ function planSite(today: Temporal.PlainDate) {
 
   // Nobody is scheduled during vacation or leave.
   const worked = drafts.filter((d) => !off.some((o) => o.type !== 'sick' && o.worker === d.worker && covers(o, d.date)));
+  for (const start of mondays) coverGaps(start, worked, off);
   return { shifts: worked, timeOff: off };
 }
 

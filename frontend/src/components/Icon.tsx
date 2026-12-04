@@ -16,6 +16,13 @@ const PATHS: Record<string, ReactNode> = {
   xcircle: <><circle cx="12" cy="12" r="9.6" /><path d="M8.8 8.8l6.4 6.4" /><path d="M15.2 8.8l-6.4 6.4" /></>,
   checkcircle: <><circle cx="12" cy="12" r="9.6" /><path d="M8 12.5l2.7 2.7L16 9.5" /></>,
   alert: <><path d="M12 3.5L2.5 20h19z" /><path d="M12 10v5" /><path d="M12 17.5v.5" /></>,
+  book: <><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z" /><path d="M4 20.5A2.5 2.5 0 0 0 6.5 21H19v-3" /></>,
+  lunch: <><path d="M7 3v6a2 2 0 0 0 4 0V3" /><path d="M9 11v10" /><path d="M17 21V3c-2.2 1.2-3.5 4-3.5 8H17" /></>,
+  cup: <><path d="M5 8h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z" /><path d="M16 9.5h1.5a2.5 2.5 0 0 1 0 5H16" /><path d="M8 3.5v2" /><path d="M11.5 3.5v2" /></>,
+  minuscircle: <><circle cx="12" cy="12" r="9" /><path d="M8 12h8" /></>,
+  pluscircle: <><circle cx="12" cy="12" r="9" /><path d="M12 8v8" /><path d="M8 12h8" /></>,
+  calendar: <><path d="M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" /><path d="M4 10h16" /><path d="M8.5 3v4" /><path d="M15.5 3v4" /></>,
+  sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" /></>,
   info: <><circle cx="12" cy="12" r="9.6" /><path d="M12 11v5.5" /><path d="M12 7.8h.01" /></>,
 }
 

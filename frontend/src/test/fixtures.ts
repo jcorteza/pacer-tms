@@ -83,7 +83,23 @@ export const itemLocations = [
   { id: 3, code: 'A3', buildingId: 2, itemId: null, description: 'Aisle 1 · Rack A · Shelf 1' },
 ]
 
-const reportee = (id: string, firstName: string, lastName: string, title: string, role: string, location: string, phone: string | null) => ({
+const WAREHOUSE_IDS: Record<string, number> = {
+  'Central DC': 1,
+  'Northgate Depot': 2,
+  'Reno Distribution Center': 1,
+  'Salt Lake Cross-Dock': 2,
+}
+
+export const reportee = (
+  id: string,
+  firstName: string,
+  lastName: string,
+  title: string,
+  role: string,
+  location: string,
+  phone: string | null,
+  warehouseId: number | null = WAREHOUSE_IDS[location] ?? null,
+) => ({
   id,
   firstName,
   lastName,
@@ -91,6 +107,7 @@ const reportee = (id: string, firstName: string, lastName: string, title: string
   email: `${firstName}.${lastName}@larkspurfreight.test`.toLowerCase(),
   phone,
   location,
+  warehouseId,
   roles: [role],
 })
 

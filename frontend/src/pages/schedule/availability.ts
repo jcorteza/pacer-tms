@@ -5,8 +5,12 @@ import { neededOn, PRESETS, type PerPreset } from './presets.ts'
 
 export type Status = CurrentStatus | TimeOffType
 
+/** The person's time off record covering `date`, if there is one. */
+export const timeOffRecordOn = (timeOff: TimeOff[], userId: string, date: string) =>
+  timeOff.find((t) => t.userId === userId && t.startDate <= date && date <= t.endDate)
+
 export const timeOffOn = (timeOff: TimeOff[], userId: string, date: string) =>
-  timeOff.find((t) => t.userId === userId && t.startDate <= date && date <= t.endDate)?.type ?? null
+  timeOffRecordOn(timeOff, userId, date)?.type ?? null
 
 /** Time off covering today replaces the stored status. */
 export const statusOn = (person: { id: string; currentStatus: CurrentStatus }, timeOff: TimeOff[], today: string): Status =>

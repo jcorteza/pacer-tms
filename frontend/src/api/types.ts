@@ -52,6 +52,8 @@ export type Reportee = {
   email: string
   phone: string | null
   location: string
+  /** Null for the corporate office. */
+  warehouseId: number | null
   roles: string[]
 }
 

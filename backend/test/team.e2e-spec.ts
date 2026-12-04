@@ -1,5 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
-import { closeDatabase, createUser, resetDatabase } from '../src/db/test/helpers.js';
+import { closeDatabase, createUser, createWarehouse, resetDatabase } from '../src/db/test/helpers.js';
 import { ROLES, type Role } from '../src/users/roles.js';
 import { apiClient, createTestApp, signedIn } from './support/app.js';
 
@@ -50,7 +50,22 @@ describe('GET /team', () => {
 
     const res = await api().get('/team').set(header).expect(200);
 
-    expect(res.body.data).toEqual([{ id: reportee.id, ...details, location: 'Corporate office' }]);
+    expect(res.body.data).toEqual([{ id: reportee.id, ...details, location: 'Corporate office', warehouseId: null }]);
+  });
+
+  it("gives a reportee's warehouse by id and name, telling apart two with the same name", async () => {
+    const { user, header } = await signedIn({ roles: ['Warehouse Management'] });
+    const first = await createWarehouse('A1', { name: 'Reno' });
+    const second = await createWarehouse('A2', { name: 'Reno' });
+    await createUser({ lastName: 'Bello', managerId: user.id, warehouseId: first.id });
+    await createUser({ lastName: 'Park', managerId: user.id, warehouseId: second.id });
+
+    const res = await api().get('/team').set(header).expect(200);
+
+    expect(res.body.data).toMatchObject([
+      { lastName: 'Bello', warehouseId: first.id, location: 'Reno' },
+      { lastName: 'Park', warehouseId: second.id, location: 'Reno' },
+    ]);
   });
 
   it('given more reportees than fit on a page, serves the rest on the next page', async () => {
