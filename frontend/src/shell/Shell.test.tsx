@@ -33,7 +33,7 @@ describe('app shell', () => {
     expect(within(header).getByRole('button', { name: 'Account: Dana W.' })).toBeInTheDocument()
   })
 
-  it('lists the sections in order, with no Home page', () => {
+  it('lists the sections in order', () => {
     renderApp('/', { session: operationsManagerSession })
 
     expectLinks(['Shipments', 'Schedule', 'Team', 'Configuration', 'Account settings'])

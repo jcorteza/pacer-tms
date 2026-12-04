@@ -19,12 +19,11 @@ describe('login page', () => {
     expect(screen.getByText(/accounts are created by your administrator/i)).toBeInTheDocument()
   })
 
-  it('has labelled email and password fields, and no sign-up link', () => {
+  it('has labelled email and password fields', () => {
     renderApp('/login', { session: null })
 
     expect(email()).toHaveAttribute('type', 'email')
     expect(password()).toHaveAttribute('type', 'password')
-    expect(screen.queryByRole('link', { name: /sign up|create account|register/i })).not.toBeInTheDocument()
   })
 
   it('sends a signed-out visitor from any page to login', () => {

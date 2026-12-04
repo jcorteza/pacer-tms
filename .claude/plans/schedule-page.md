@@ -89,6 +89,26 @@ Where these differ from earlier sections, these win.
 - Sample data and the tables standing in for third-party services aren't tested; they just need to be correct. How Pacer *uses* time off and status is tested, as is seed safety (not overwriting data, resetting demo sessions).
 - "Adjusted" compares only a shift's start and end clock times with its preset's.
 
+- **No edits to past days** (by the warehouse's date), in the UI or API, including by copying. Today and later can be changed.
+- The adjustment reason belongs to the audit log entry, not the shift.
+
+### Saving (phase 2)
+- `PUT /schedule/warehouses/:id?week=` takes `{ create, update, delete }`. A new or changed shift may carry `reason`, `allowLongShift` and, for a copy, `copiedFrom` (the original's id, whose logged reason is reused).
+- One `reason` field per adjusted shift replaces `longShiftReason`. Resetting to the preset needs none.
+- `status_change_log` gets an optional, general-purpose `reason` column. The server writes `shift` entries and `override-long-shift` actions; the public create route can't.
+
+- A saved shift's date, employee and preset can't change: an update carries only its hours (and reason or override). Otherwise it is removed.
+- A shift can't be copied from one warehouse to another, in the UI or API.
+- **Copying a shift to other days (team):** someone isn't given the copy if, that day, they already work any of those hours or already have that preset.
+- Don't test that an element is missing if the UI never has it; only where it exists in one state and not another.
+
+### Implementation notes (phase 2)
+- The server takes "today" from `new Date()`: tests fake `Date`, which `Temporal.Now` ignores.
+- Draft keys for saved shifts come from their ids, so the same shift has the same key in any draft.
+- A copy of a shift over 12h carries `allowLongShift`, so the server's rule is the same for every save.
+- List items in the edit panel are named with `aria-labelledby`. The team view's clock link is left out in edit mode, where blocks are buttons.
+- The audit description reads the same in the preview and the log: "Mona G. adjusted Early on Wed 18 from 05:00–13:00 to 06:00–14:00 for Jun Park".
+
 ### Notes for phase 2
 - `AUDIT_ACTIONS` and `AUDIT_ENTITY_TYPES` need shift entries, including the long-shift override and adjustments.
 - If team blocks become buttons, the clock link can't sit inside them.

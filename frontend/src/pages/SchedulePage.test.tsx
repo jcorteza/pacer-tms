@@ -162,7 +162,6 @@ describe('schedule page', () => {
       const { user } = await open()
       const wedMid = block('Wed 18', /^Mid 09:00–17:00/)
       expect(wedMid.getByText('Kenji')).toBeInTheDocument()
-      expect(day('Wed 18').queryByRole('group', { name: /07:00/ })).not.toBeInTheDocument()
       expect(wedMid.queryByRole('link', { name: /Jamal/ })).not.toBeInTheDocument()
 
       await user.click(wedMid.getByRole('link', { name: 'Kenji Tanaka has adjusted hours' }))
@@ -210,12 +209,10 @@ describe('schedule page', () => {
         .find((item) => item.textContent?.includes('Kenji'))!
       expect(within(kenji).getByText('Kenji').tagName).toBe('S')
       expect(kenji).toHaveTextContent('called in') // said aloud too, since a line through may not be
-      expect(kenji).not.toHaveTextContent(/sick/i)
-      expect(within(kenji).queryByRole('img')).not.toBeInTheDocument()
       expect(block('Mon 16', /^Late/).getByText('Kenji').tagName).not.toBe('S')
     })
 
-    it('warns which days are short and who called in on them, without saying why', async () => {
+    it('warns which days are short and who called in on them', async () => {
       await open()
 
       const warning = screen.getByText(/open shifts to fill/i).closest('[role="status"]')
@@ -289,16 +286,6 @@ describe('schedule page', () => {
       await open()
 
       expect(within(hoursRow('Jamal Brooks')).queryByText(/overtime/)).not.toBeInTheDocument()
-    })
-  })
-
-  describe('time off', () => {
-    it('offers no way to add or change it', async () => {
-      await open({ route: '/schedule?employee=s-sofia' })
-
-      expect(screen.queryByRole('button', { name: /^(add|mark|edit|remove).*(time off|vacation|leave|sick)/i })).not.toBeInTheDocument()
-      expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
-      expect(screen.queryByRole('radio')).not.toBeInTheDocument()
     })
   })
 
@@ -414,7 +401,6 @@ describe('schedule page', () => {
       expect(day('Tue 17').getByRole('group', { name: /^Mid/ })).toBeInTheDocument()
       expect(day('Tue 17').getByText('09:00–17:00').closest('s')).toBeInTheDocument()
       expect(day('Tue 17').getByText('called in')).toBeInTheDocument()
-      expect(day('Tue 17').queryByText(/sick/i)).not.toBeInTheDocument()
     })
 
     it('given someone in the address who is not on this schedule, shows the team week', async () => {

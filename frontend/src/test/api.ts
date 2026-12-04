@@ -103,7 +103,19 @@ export function serveSchedule({
   weeks = [renoWeek],
 }: { warehouses?: { id: number; name: string; timezone: string }[]; weeks?: ScheduleWeekBody[] } = {}) {
   const log: string[] = []
+  const saved: { warehouseId: string; week: string | null; body: unknown }[] = []
+  let failure: { status: number; message: string } | null = null
   server.use(
+    http.put('*/api/schedule/warehouses/:id', async ({ request, params }) => {
+      const week = new URL(request.url).searchParams.get('week')
+      if (failure) {
+        const { status, message } = failure
+        failure = null
+        return HttpResponse.json({ message }, { status })
+      }
+      saved.push({ warehouseId: String(params.id), week, body: await request.json() })
+      return HttpResponse.json(weeks.find((w) => String(w.warehouse.id) === params.id && w.weekStart === week))
+    }),
     http.get('*/api/schedule/warehouses', ({ request }) => {
       log.push(request.url)
       return HttpResponse.json(warehouses)
@@ -124,5 +136,11 @@ export function serveSchedule({
       return match ? [{ warehouseId: match[1], week: searchParams.get('week') }] : []
     })
 
-  return { log, weekRequests }
+  /** What has been saved, in order. */
+  const saves = () => saved
+  const failNextSave = (status: number, message: string) => {
+    failure = { status, message }
+  }
+
+  return { log, weekRequests, saves, failNextSave }
 }
