@@ -5,6 +5,8 @@ import { Message } from './Message.tsx'
 type Props = {
   title: string
   submitLabel: string
+  /** The button that closes without submitting. */
+  cancelLabel?: string
   onSubmit: () => void
   onClose: () => void
   busy?: boolean
@@ -21,7 +23,7 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
  * A dialog form. Focus moves to its first field on open, Tab stays inside it, Escape closes it,
  * and focus goes back to whatever opened it.
  */
-export function Modal({ title, submitLabel, onSubmit, onClose, busy, submitDisabled, error, children }: Props) {
+export function Modal({ title, submitLabel, cancelLabel = 'Cancel', onSubmit, onClose, busy, submitDisabled, error, children }: Props) {
   const titleId = useId()
   const dialog = useRef<HTMLDivElement>(null)
 
@@ -66,7 +68,7 @@ export function Modal({ title, submitLabel, onSubmit, onClose, busy, submitDisab
           </div>
           <div className="modal-foot">
             <button className="btn-secondary" type="button" onClick={onClose}>
-              Cancel
+              {cancelLabel}
             </button>
             <button className="btn" type="submit" disabled={busy || submitDisabled}>
               {submitLabel}

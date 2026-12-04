@@ -21,7 +21,7 @@ describe('users', () => {
     await expectPgError(
       db
         .insert(users)
-        .values({ firstName: 'A', lastName: 'B', title: 'T', location: 'L', email: 'x@y.test', passwordHash: 'h' } as never),
+        .values({ firstName: 'A', lastName: 'B', title: 'T', email: 'x@y.test', passwordHash: 'h' } as never),
       '23502',
     );
   });
@@ -40,22 +40,22 @@ describe('users', () => {
     await expectPgError(
       db
         .insert(users)
-        .values({ firstName: 'A', lastName: 'B', title: 'T', location: 'L', email: 'x@y.test', roles: ['Warehouse'] } as never),
+        .values({ firstName: 'A', lastName: 'B', title: 'T', email: 'x@y.test', roles: ['Warehouse'] } as never),
       '23502',
     );
   });
 });
 
 describe('job and reporting details', () => {
-  it.each(['title', 'location'] as const)('given a user without a %s, when saved, then it is rejected', async (field) => {
-    const complete = { firstName: 'A', lastName: 'B', title: 'T', location: 'L', email: 'x@y.test', passwordHash: 'h', roles: ['Warehouse'] };
+  it.each(['title'] as const)('given a user without a %s, when saved, then it is rejected', async (field) => {
+    const complete = { firstName: 'A', lastName: 'B', title: 'T', email: 'x@y.test', passwordHash: 'h', roles: ['Warehouse'] };
 
     await expectPgError(db.insert(users).values({ ...complete, [field]: undefined } as never), '23502');
   });
 
-  it('given a title, phone, location and manager, when saved, then they round-trip', async () => {
+  it('given a title, phone and manager, when saved, then they round-trip', async () => {
     const manager = await createUser();
-    const details = { title: 'Dock loader', phone: '(312) 555-0147', location: 'Central DC', managerId: manager.id };
+    const details = { title: 'Dock loader', phone: '(312) 555-0147', managerId: manager.id };
 
     expect(await createUser(details)).toMatchObject(details);
   });

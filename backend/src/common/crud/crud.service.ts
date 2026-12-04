@@ -5,7 +5,7 @@ import type { PgColumn } from 'drizzle-orm/pg-core';
 import { highestCode, nextCode } from '../codes.js';
 import { buildPage, pageWindow } from '../pagination.js';
 import type { Db, Tx } from '../../db/db.js';
-import { StatusChangeLogService } from '../../status-change-log/status-change-log.service.js';
+import { type AuditAction, type AuditEntityType, StatusChangeLogService } from '../../status-change-log/status-change-log.service.js';
 import type { CrudConfig, Id } from './crud.config.js';
 
 type Body = Record<string, unknown>;
@@ -80,8 +80,9 @@ export class CrudService {
     return and(eq(table.id, id), isNull(table.deletedAt));
   }
 
-  private async record(tx: Tx, config: CrudConfig, action: 'create' | 'update' | 'delete', id: Id, userId: string) {
+  private async record(tx: Tx, config: CrudConfig, action: AuditAction, id: Id, userId: string) {
     if (config.logsWrites === false) return;
-    await this.log.record(tx, { entityType: config.entityType, entityId: String(id), action, userId });
+    await this.log.record(tx, { // The log itself has `logsWrites: false`, so it never gets here.
+      entityType: config.entityType as AuditEntityType, entityId: String(id), action, userId });
   }
 }

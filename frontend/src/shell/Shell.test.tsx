@@ -33,15 +33,15 @@ describe('app shell', () => {
     expect(within(header).getByRole('button', { name: 'Account: Dana W.' })).toBeInTheDocument()
   })
 
-  it('lists the sections in order, with no Home page', () => {
+  it('lists the sections in order', () => {
     renderApp('/', { session: operationsManagerSession })
 
-    expectLinks(['Shipments', 'Team', 'Configuration', 'Account settings'])
+    expectLinks(['Shipments', 'Schedule', 'Team', 'Configuration', 'Account settings'])
   })
 
   it.each([
-    ['Operations Management', operationsManagerSession, ['Shipments', 'Team', 'Configuration', 'Account settings']],
-    ['Warehouse Management', warehouseManagerSession, ['Shipments', 'Team', 'Configuration', 'Account settings']],
+    ['Operations Management', operationsManagerSession, ['Shipments', 'Schedule', 'Team', 'Configuration', 'Account settings']],
+    ['Warehouse Management', warehouseManagerSession, ['Shipments', 'Schedule', 'Team', 'Configuration', 'Account settings']],
     ['Accounting Management', accountingManagerSession, ['Shipments', 'Configuration', 'Account settings']],
   ])('given %s, lists the sections that role may open', (_role: string, roleSession: Session, links: string[]) => {
     renderApp('/', { session: roleSession })

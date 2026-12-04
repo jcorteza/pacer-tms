@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { count, eq } from 'drizzle-orm';
+import { count, eq, sql } from 'drizzle-orm';
 import { buildPage, pageWindow } from '../common/pagination.js';
 import type { Db } from '../db/db.js';
-import { users } from '../db/schema.js';
+import { users, warehouseCodes } from '../db/schema.js';
 
 /** What a manager sees about a reportee: work details only, never the password hash or settings. */
 const reporteeColumns = {
@@ -13,7 +13,7 @@ const reporteeColumns = {
   title: users.title,
   email: users.email,
   phone: users.phone,
-  location: users.location,
+  location: sql<string>`coalesce(${warehouseCodes.name}, 'Corporate office')`,
   roles: users.roles,
 };
 
@@ -26,7 +26,11 @@ export class TeamService {
     const { limit, offset } = pageWindow(page, pageSize);
     const where = eq(users.managerId, userId);
     const [rows, [{ total }]] = await Promise.all([
-      this.db.select(reporteeColumns).from(users).where(where).orderBy(users.lastName, users.firstName, users.id).limit(limit).offset(offset),
+      this.db
+        .select(reporteeColumns)
+        .from(users)
+        .leftJoin(warehouseCodes, eq(users.warehouseId, warehouseCodes.id))
+        .where(where).orderBy(users.lastName, users.firstName, users.id).limit(limit).offset(offset),
       this.db.select({ total: count() }).from(users).where(where),
     ]);
     return buildPage(rows, { total, page, pageSize });

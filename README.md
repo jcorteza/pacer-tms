@@ -6,7 +6,7 @@ Pacer TMS started as my bootcamp project. I'm rebuilding it as an AI-assisted de
 
 ## Status
 
-Early development. The scope and architecture are planned and the backend and frontend are scaffolded. The features below are the MVP scope, not yet built.
+Early development. Sign-in, account settings, configuration, Team and the weekly schedule, including editing, are built. The rest of the MVP scope below is not yet.
 
 ## MVP scope
 

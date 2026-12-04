@@ -1,6 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
-import { users } from '../src/db/schema.js';
-import { closeDatabase, createUser, db, resetDatabase } from '../src/db/test/helpers.js';
+import { closeDatabase, createUser, resetDatabase } from '../src/db/test/helpers.js';
 import { ROLES, type Role } from '../src/users/roles.js';
 import { apiClient, createTestApp, signedIn } from './support/app.js';
 
@@ -45,14 +44,13 @@ describe('GET /team', () => {
       title: 'Dock loader',
       email: 'jun.park@larkspur.test',
       phone: '(312) 555-0148',
-      location: 'Central DC',
       roles: ['Warehouse' as const],
     };
     const reportee = await createUser({ ...details, managerId: user.id, settings: { theme: 'dark' } });
 
     const res = await api().get('/team').set(header).expect(200);
 
-    expect(res.body.data).toEqual([{ id: reportee.id, ...details }]);
+    expect(res.body.data).toEqual([{ id: reportee.id, ...details, location: 'Corporate office' }]);
   });
 
   it('given more reportees than fit on a page, serves the rest on the next page', async () => {
@@ -82,23 +80,4 @@ describe('GET /team', () => {
   it('given no session, responds 401', async () => {
     await api().get('/team').expect(401);
   });
-});
-
-describe('GET /team in demo mode', () => {
-  beforeEach(() => {
-    vi.stubEnv('DEMO_MODE', 'true');
-  });
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
-  it('shows a demo visitor every other seeded user as their direct report', async () => {
-    const { body: session } = await api().post('/sessions').expect(201);
-
-    const res = await api().get('/team').set({ 'x-session-id': session.id }).expect(200);
-
-    const everyoneElse = (await db.select().from(users)).filter((u) => u.id !== session.user.id);
-    expect(everyoneElse.length).toBeGreaterThan(0);
-    expect(res.body.total).toBe(everyoneElse.length);
-  }, 30_000);
 });

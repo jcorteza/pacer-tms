@@ -12,7 +12,7 @@ export const groupByView = (reportees: Reportee[]): Record<TeamView, Reportee[]>
   operations: reportees.filter((person) => !isRegularWarehouse(person)),
 })
 
-export const fullName = ({ firstName, lastName }: Reportee) => `${firstName} ${lastName}`
+export const fullName = ({ firstName, lastName }: Pick<Reportee, 'firstName' | 'lastName'>) => `${firstName} ${lastName}`
 
 /** Whether the person's name or title contains `text`, ignoring case. */
 export const matchesSearch = (person: Reportee, text: string) =>

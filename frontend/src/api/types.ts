@@ -11,6 +11,7 @@ export type Site = {
   zip: string
   phone: string
   managerId: string
+  timezone: string
 }
 
 export type Building = {
@@ -52,4 +53,44 @@ export type Reportee = {
   phone: string | null
   location: string
   roles: string[]
+}
+
+export type ScheduleWarehouse = { id: number; name: string; timezone: string }
+
+export type CurrentStatus = 'on_shift' | 'training' | 'lunch' | 'break' | 'off'
+
+export type StaffMember = { id: string; firstName: string; lastName: string; title: string; currentStatus: CurrentStatus }
+
+export type PresetId = 'early' | 'mid' | 'late'
+
+/** `preset` is what the shift started from; its hours may since have been adjusted, with a logged reason. */
+export type Shift = {
+  id: number
+  userId: string
+  preset: PresetId
+  startsAt: string
+  endsAt: string
+  adjustReason?: string | null
+}
+
+export type TimeOffType = 'vacation' | 'sick' | 'leave'
+
+/** Whole days, both included. */
+export type TimeOff = { userId: string; type: TimeOffType; startDate: string; endDate: string }
+
+export type ScheduleWeek = {
+  warehouse: ScheduleWarehouse
+  weekStart: string
+  staff: StaffMember[]
+  shifts: Shift[]
+  timeOff: TimeOff[]
+}
+
+type ShiftHours = { startsAt: string; endsAt: string; reason?: string; allowLongShift?: boolean }
+
+/** One save of a week, applied all or nothing. */
+export type SaveChanges = {
+  create: (ShiftHours & { userId: string; preset: PresetId; copiedFrom?: number })[]
+  update: (ShiftHours & { id: number })[]
+  delete: number[]
 }

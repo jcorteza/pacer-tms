@@ -1,11 +1,12 @@
-import { count, is, sql } from 'drizzle-orm';
+import { count, inArray, is, sql } from 'drizzle-orm';
 import { PgTable } from 'drizzle-orm/pg-core';
 import type { Db, Tx } from '../db.js';
 import * as schema from '../schema.js';
 import { seedCustomers } from './customers.js';
 import { seedLogistics } from './logistics.js';
 import { seedDocuments, seedInvoices, seedStatusLog } from './paperwork.js';
-import { assignItemLocations, seedUsers, seedWarehouses } from './people.js';
+import { assignItemLocations, assignStaffToWarehouses, seedUsers, seedWarehouses } from './people.js';
+import { seedSchedule } from './schedule.js';
 
 export { DEMO_USER_EMAIL } from './people.js';
 
@@ -29,14 +30,17 @@ async function wipe(tx: Tx) {
  * database that already has data unless `reset` is set, which wipes it first.
  * It all happens in one transaction, or inside the caller's when given one. Returns the Demo User.
  */
-export async function seedDatabase(db: Db | Tx, { reset = false }: { reset?: boolean } = {}) {
+export async function seedDatabase(db: Db | Tx, { reset = false, now = new Date() }: { reset?: boolean; now?: Date } = {}) {
   return db.transaction(async (tx) => {
     if (reset) await wipe(tx);
     else if (!(await isEmpty(tx))) throw new Error('Database is not empty; run with reset to wipe and reseed it');
 
-    const now = new Date();
     const people = await seedUsers(tx);
     const warehouse = await seedWarehouses(tx, people.warehouseManagers);
+    await assignStaffToWarehouses(tx, warehouse.warehouses);
+    const workerIds = people.warehouseStaff.map((w) => w.id);
+    const workers = await tx.select().from(schema.users).where(inArray(schema.users.id, workerIds)).orderBy(schema.users.title, schema.users.lastName);
+    await seedSchedule(tx, now, warehouse.warehouses, workers);
     const customers = await seedCustomers(tx);
     await assignItemLocations(tx, customers.items.map((i) => i.id), warehouse.locations);
 

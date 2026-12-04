@@ -24,6 +24,8 @@ export const warehouseCodes = pgTable(
     city: text('city').notNull(),
     state: text('state').notNull(),
     zip: text('zip').notNull(),
+    /** IANA name, e.g. America/Denver. Decides which day and week a shift belongs to. */
+    timezone: text('timezone').notNull(),
   },
   (t) => [codeIsTwoToFourChars('warehouse_codes', t.code)],
 );

@@ -112,9 +112,16 @@ h1, h2 { margin: 0; }
 
 /* ---- Forms ---- */
 .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-/* Fields side by side share the row, each at least ~10rem before wrapping to the next line. */
-.row { display: flex; flex-wrap: wrap; gap: 12px; }
-.row > .field { flex: 1 1 10rem; }
+/*
+ * Fields side by side share the row, each at least ~10rem before wrapping to the next line. Their labels, inputs,
+ * hints and errors share tracks (subgrid), so inputs stay level when one label wraps or one field has an error.
+ * The spacing is margins, as a row gap would also open space under empty tracks.
+ */
+.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); column-gap: 12px; margin-bottom: -12px; }
+.row > .field { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 0; margin-bottom: 12px; }
+.row > .field > * + * { margin-top: 6px; }
+.row > .field > .label { align-self: end; }
+.row > .field > .error { align-self: start; }
 .label { font-size: 13px; line-height: 18px; font-weight: 600; }
 .hint { font-size: 12px; line-height: 16px; color: var(--ink-muted); }
 .error { display: flex; gap: 6px; align-items: flex-start; font-size: 13px; line-height: 18px; font-weight: 700; color: var(--ink); }
@@ -206,3 +213,160 @@ h1, h2 { margin: 0; }
 .login-sub { margin: 0; font-size: 16px; line-height: 24px; color: var(--ink-muted); text-align: center; }
 .login-card { width: 100%; max-width: 27.5rem; display: flex; flex-direction: column; gap: 20px; padding: clamp(1.25rem, 4vw, 1.75rem); background: var(--surface-card); border: 1px solid var(--line); border-radius: var(--radius-lg); }
 .login-note { width: 100%; max-width: 27.5rem; }
+
+/* ---- Schedule ---- */
+.pill { display: inline-flex; align-self: flex-start; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap; }
+.pill-info { background: var(--msg-info-bg); color: var(--ink); }
+.pill-status { background: var(--msg-status-bg); color: var(--msg-status-ink); }
+.pill-warning { background: var(--msg-warning-bg); color: var(--msg-warning-ink); }
+.strong { font-weight: 700; }
+.num { font-variant-numeric: tabular-nums; }
+.schedule-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.schedule-controls > .field { flex-direction: row; align-items: center; gap: 10px; }
+.week-picker { display: flex; align-items: center; gap: 8px; }
+.week-picker .icon-btn { border: 1px solid var(--control-border); background: var(--surface-card); }
+.week-picker .previous svg { transform: rotate(90deg); }
+.week-picker .next svg { transform: rotate(-90deg); }
+.week-picker .strong { min-width: 10rem; text-align: center; }
+.schedule-layout { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px; }
+.calendar-card { flex: 999 1 40rem; overflow: hidden; }
+.calendar-scroll { overflow-x: auto; }
+/* Two shared rows, so every day's header is as tall as the tallest and the hour lines stay level. */
+.calendar { --hour: 2.25rem; display: grid; grid-template-columns: 3.25rem repeat(7, minmax(6.5rem, 1fr)); grid-template-rows: auto auto; min-width: 48.75rem; }
+.calendar-axis, .calendar-day { display: grid; grid-row: span 2; grid-template-rows: subgrid; min-width: 0; }
+.calendar-day { border-left: 1px solid var(--line); }
+.calendar-day[aria-current="date"] { background: var(--surface-subtle); }
+.calendar-day-head { display: flex; flex-direction: column; gap: 6px; padding: 10px 6px; border-bottom: 1px solid var(--line); }
+.calendar-day-name { font-size: 15px; font-weight: 700; }
+/* Fixed height per hour, with a little room above and below for the first and last labels. */
+.calendar-body { position: relative; height: calc(var(--hour) * var(--hours)); margin: 10px 0; }
+.calendar-grid { background-image: linear-gradient(to bottom, var(--line-subtle) 1px, transparent 1px); background-size: 100% var(--hour); }
+.calendar-hour { position: absolute; right: 6px; transform: translateY(-50%); font-size: 12px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.shift-block { position: absolute; overflow: auto; padding: 4px; border: 1px solid transparent; border-radius: 8px; font-size: 12px; line-height: 16px; }
+.shift-early { background: var(--msg-info-bg); border-color: var(--disabled-border); }
+.shift-mid { background: var(--msg-status-bg); color: var(--msg-status-ink); }
+.shift-late { background: var(--ink); color: var(--ink-inverse); }
+.shift-adjusted { background: var(--surface-card); color: var(--ink); border: 2px solid var(--ink); }
+.shift-title { font-weight: 700; overflow-wrap: anywhere; }
+.shift-names { margin: 4px 0 0; padding: 0; list-style: none; font-weight: 600; }
+.shift-names li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 0 4px; }
+.shift-names li.open-slot { margin-bottom: 2px; border: 1px dashed currentColor; border-radius: 6px; }
+.adjusted-link { display: inline-flex; padding: 2px; color: inherit; border-radius: 4px; }
+.pill-empty { border: 1px dashed var(--control-border); color: var(--ink); }
+.pill-adjusted { border: 2px solid var(--ink); background: var(--surface-card); font-size: 12px; }
+.side-needs { display: flex; flex-direction: column; gap: 2px; padding: 0 16px 12px; font-size: 12px; }
+.off-card { margin: 0 3px; padding: 6px; border: 1px dashed var(--control-border); border-radius: 8px; background: var(--surface-card); font-size: 12px; font-weight: 600; }
+.calendar-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 12px 8px; background: var(--surface-subtle); font-size: 12px; }
+/* The toolbar and legend keep the hour axis's width, so both line up with the days and the axis runs on through. */
+.calendar-bar { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr); }
+/* The line beside the axis starts where the days' own left borders do, so it runs straight. */
+.calendar-bar > :last-child { border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+.calendar-bar > :first-child { background: var(--surface-card); }
+.calendar-toolbar > :last-child { border-top: 0; border-bottom: 1px solid var(--line); }
+.calendar-toolbar > :last-child, .calendar-toolbar-alone { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 8px; }
+.calendar-toolbar .week-picker ~ *, .toolbar-actions { margin-left: auto; }
+.toolbar-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+/* Past days are muted by colour rather than opacity, which keeps the text readable. */
+.calendar-day[data-past] .calendar-day-name { color: var(--ink-muted); }
+.calendar-day[data-past] .pill { background: transparent; color: var(--ink-muted); border: 0; }
+.calendar-day[data-past] .shift-block { background: var(--surface-page); border: 1px solid var(--line); color: var(--ink-muted); }
+.calendar-day[aria-current="date"] { border: 2px solid var(--ink); border-top-width: 5px; }
+mark { padding: 0 4px; border-radius: 6px; background: var(--ink); color: var(--ink-inverse); }
+.shift-late mark { background: var(--surface-card); color: var(--ink); }
+.failure-list { margin: 4px 0 0; padding-left: 18px; }
+.calendar-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.legend-swatch { width: 14px; height: 14px; border: 1px solid var(--disabled-border); border-radius: 4px; }
+.schedule-side { flex: 1 1 18rem; overflow: hidden; }
+.side-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; padding: 16px; }
+.side-head h2, .summary h2 { font-size: 16px; line-height: 22px; font-weight: 700; }
+.side-list { display: flex; flex-direction: column; }
+.staff-row { display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 10px 16px; border: 0; border-top: 1px solid var(--line-subtle); background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.staff-row:hover, .staff-row[aria-pressed="true"] { background: var(--line-subtle); }
+.staff-line { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.hours-bar { position: relative; display: block; height: 6px; border-radius: 999px; background: var(--msg-info-bg); }
+.hours-fill { position: absolute; left: 0; top: 0; height: 100%; border-radius: 999px; background: var(--ink); }
+.hours-target { position: absolute; top: -3px; width: 2px; height: 12px; background: var(--ink-muted); }
+.summary { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; padding: 16px; }
+.summary-close { margin-left: auto; }
+.figure { font-size: 28px; line-height: 34px; font-weight: 700; font-stretch: 112%; font-variant-numeric: tabular-nums; }
+
+/* Copying last week: amber marks what is still to be reviewed. */
+.name-chip.review, .shift-block.review, .legend-swatch.review { background: var(--msg-warning-bg); color: var(--msg-warning-ink); border: 1px solid var(--msg-warning-ink); }
+.schedule-sides { flex: 1 1 18rem; display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+
+/* Unsaved edits, and shifts removed but not yet saved. */
+.name-chip.removed { border-color: var(--control-border); background: var(--surface-card); color: var(--ink-muted); }
+.shift-block.unsaved, .legend-swatch.unsaved { background: var(--surface-card); color: var(--ink); border: 1px solid var(--brand); }
+.shift-block.removed { color: var(--ink-muted); }
+/*
+ * The sidebar never grows taller than the calendar beside it: its content doesn't count towards the row's height,
+ * and it scrolls inside. The minimum applies when it wraps below the calendar.
+ */
+.schedule-sides { align-self: stretch; contain: size; min-height: 30rem; }
+.schedule-sides > .schedule-side { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+.panel-head, .panel-section.panel-head { display: flex; flex-direction: row; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.review-bar { display: flex; align-items: center; gap: 8px; width: 100%; min-height: var(--control); padding: 10px 16px; border: 0; border-bottom: 1px solid var(--line); background: var(--surface-page); color: var(--ink); font: inherit; font-size: 13px; line-height: 18px; font-weight: 700; cursor: pointer; }
+.review-bar.pending { background: var(--msg-warning-bg); color: var(--msg-warning-ink); border-bottom-color: #e8d5ad; }
+.review-bar svg { transform: rotate(90deg); }
+.overwrite-card { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-subtle); font-size: 13px; line-height: 18px; }
+.overwrite-card.pending { border-color: var(--control-border); background: var(--surface-card); }
+/* Inside a chosen shift, the one waiting is picked out. */
+.schedule-side[aria-label^="Edit"] .overwrite-card.pending { border: 2px solid var(--msg-warning-ink); background: #fdf8ee; }
+.overwrite-card h3, .panel-section .overwrite-card h3 { margin: 0; font-size: 14px; line-height: 20px; }
+.overwrite-card .caption { font-size: 12px; line-height: 16px; }
+.overwrite-card .overwrite-row > .caption { font-size: 13px; line-height: 18px; }
+.overwrite-card .strong { font-weight: 400; }
+.overwrite-card .overwrite-outcome .strong { font-weight: 600; }
+.overwrite-row { display: grid; grid-template-columns: 4rem 1fr; gap: 0 12px; align-items: baseline; }
+/* The two choices share a row where there's room, and wrap in a narrow sidebar. */
+.overwrite-card .item-actions { margin-top: 6px; }
+.overwrite-card .item-actions > button { flex: 1 1 auto; justify-content: center; white-space: nowrap; }
+.overwrite-outcome { display: flex; align-items: center; gap: 8px; }
+.overwrite-outcome span { flex: 1; }
+.overwrite-outcome svg { flex: none; }
+
+/* Buttons in the sidebar are quieter than the page's own. */
+.schedule-sides .btn, .schedule-sides .btn-secondary { min-height: 2.5rem; padding: 0 12px; font-size: 13px; font-weight: 600; }
+/* Accept overwrite is the primary choice, in ink as in the mockup. */
+.schedule-sides .btn { background: var(--ink); font-weight: 700; }
+.schedule-sides .btn:hover { background: #211d23; }
+.schedule-sides .panel-section h3 { font-weight: 600; }
+.schedule-sides .panel-head .icon-btn { border: 1px solid var(--control-border); background: var(--surface-card); }
+.panel-people > li { padding-top: 10px; border-top: 1px solid var(--line-subtle); }
+.removed-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.removed-row s { color: var(--ink-muted); text-decoration-thickness: 2px; }
+.tag { padding: 0 8px; border: 1px solid; border-radius: 999px; font-size: 12px; line-height: 16px; font-weight: 600; white-space: nowrap; }
+.tag-new { border-color: var(--brand); color: var(--brand); }
+.tag-removed { border-color: var(--control-border); color: var(--ink-muted); }
+.staff-line .pill { font-size: 12px; line-height: 16px; padding: 0 8px; gap: 4px; }
+
+/* Editing */
+.block { display: block; }
+.block-button { display: block; width: 100%; min-height: 2rem; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+/* The whole block is the target, not just the text inside it. The block is positioned, so this fills it. */
+.block-button::after { content: ''; position: absolute; inset: 0; border-radius: 8px; }
+.block-button:focus-visible { outline: none; }
+.block-button:focus-visible::after { outline: 2px solid var(--brand); outline-offset: -2px; }
+.shift-block:has(.block-button[aria-pressed="true"]) { outline: 2px solid var(--brand); outline-offset: 1px; z-index: 1; }
+.name-chip { display: flex; align-items: center; gap: 4px; padding: 0 4px; border: 1px solid transparent; border-radius: 6px; font-weight: 600; }
+.name-chip.new { border-color: var(--brand); background: var(--surface-card); color: var(--ink); }
+span.open-slot { margin-bottom: 2px; padding: 0 4px; border: 1px dashed currentColor; border-radius: 6px; font-weight: 600; }
+.add-card { display: block; width: calc(100% - 6px); min-height: var(--control); margin: 0 3px; border: 1px dashed var(--control-border); border-radius: 8px; background: var(--surface-card); color: var(--ink); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; position: relative; z-index: 1; }
+.panel-section { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-top: 1px solid var(--line-subtle); }
+.panel-section h2 { font-size: 16px; line-height: 22px; }
+.panel-section h3, .panel-person h3 { margin: 0; font-size: 13px; line-height: 18px; font-weight: 700; }
+.panel-people { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; }
+.panel-person { display: flex; flex-direction: column; gap: 6px; }
+.shift-item { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius-md); }
+.item-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.item-actions:empty { display: none; }
+.shift-remove { position: absolute; top: 4px; right: 4px; }
+.shift-heading { padding-right: var(--control); min-height: var(--control); }
+.check { display: inline-flex; align-items: center; gap: 6px; min-height: 2.5rem; font-weight: 600; font-size: 13px; }
+.day-picks { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.day-picks legend { margin-bottom: 6px; padding: 0; font-size: 13px; font-weight: 700; }
+.preset-btn { display: flex; flex-direction: column; align-items: flex-start; padding: 6px 12px; }
+.preset-btn:disabled, .btn-secondary:disabled { background: var(--disabled-bg); border-color: var(--disabled-border); color: var(--disabled-ink); cursor: not-allowed; }
+.add-person { display: flex; align-items: flex-end; gap: 8px; }
+.add-person .field { flex: 1; }
+.audit-preview { padding: 10px; border-radius: var(--radius-md); background: var(--msg-info-bg); font-size: 12px; line-height: 16px; }

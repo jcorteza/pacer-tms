@@ -1,5 +1,8 @@
 import { defineConfig } from 'vitest/config';
 
+// Tests run far from the warehouses, so code that leans on the machine's time zone fails.
+process.env.TZ = 'Asia/Tokyo';
+
 // E2E specs run the real Nest app against the throwaway pacer_test database.
 export default defineConfig({
   resolve: { tsconfigPaths: true },

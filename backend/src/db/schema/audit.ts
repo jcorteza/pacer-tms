@@ -12,6 +12,8 @@ export const statusChangeLog = pgTable('status_change_log', {
   /** create, update, delete, ... */
   action: text('action').notNull(),
   description: text('description').notNull(),
+  /** Why it was done, when whoever did it was asked to say. */
+  reason: text('reason'),
   userId: uuid('user_id')
     .notNull()
     .references(() => users.id),

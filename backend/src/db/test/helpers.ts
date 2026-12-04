@@ -44,7 +44,6 @@ export async function createUser(over: Partial<typeof schema.users.$inferInsert>
       firstName: 'Ada',
       lastName: 'Lovelace',
       title: 'Picker / packer',
-      location: 'Central DC',
       email: `user${next()}@larkspur.test`,
       passwordHash: 'hashed',
       roles: ['Warehouse'],
@@ -125,19 +124,21 @@ export async function createOrder(clientId: string) {
   return row;
 }
 
-export async function createWarehouse(code = 'WH01') {
-  const manager = await createUser();
+export async function createWarehouse(code = 'WH01', over: Partial<typeof schema.warehouseCodes.$inferInsert> = {}) {
+  const managerId = over.managerId ?? (await createUser()).id;
   const [row] = await db
     .insert(schema.warehouseCodes)
     .values({
       code,
       name: `Site ${code}`,
-      managerId: manager.id,
       phone: '555-0103',
       address: '5 Depot Way',
       city: 'Reno',
       state: 'NV',
       zip: '89502',
+      timezone: 'America/Los_Angeles',
+      ...over,
+      managerId,
     })
     .returning();
   return row;
@@ -173,4 +174,29 @@ export async function createShipment(over: Partial<typeof schema.shipments.$infe
     })
     .returning();
   return { shipment, client, address, item, order };
+}
+
+/** An Early shift in Reno on Tue 17 Nov 2026. Pass the owner's `userId` and `warehouseId`. */
+export async function createShift(over: Partial<typeof schema.shifts.$inferInsert> & { userId: string; warehouseId: number }) {
+  const [row] = await db
+    .insert(schema.shifts)
+    .values({ preset: 'early', startsAt: new Date('2026-11-17T13:00:00Z'), endsAt: new Date('2026-11-17T21:00:00Z'), ...over })
+    .returning();
+  return row;
+}
+
+export async function createTimeOff(over: Partial<typeof schema.timeOff.$inferInsert> & { userId: string }) {
+  const [row] = await db
+    .insert(schema.timeOff)
+    .values({ type: 'vacation', startDate: '2026-11-17', endDate: '2026-11-17', ...over })
+    .returning();
+  return row;
+}
+
+export async function createUserStatus(over: Partial<typeof schema.userStatuses.$inferInsert> & { userId: string }) {
+  const [row] = await db
+    .insert(schema.userStatuses)
+    .values({ status: 'on_shift', ...over })
+    .returning();
+  return row;
 }

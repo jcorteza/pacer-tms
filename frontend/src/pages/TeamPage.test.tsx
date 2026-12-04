@@ -75,7 +75,7 @@ describe('team page', () => {
       expect(columns()).toEqual(['Employee', 'Title', 'Email', 'Phone', 'Location'])
       const gabriela = row('Gabriela Santos')
       expect(gabriela.getByText('Carrier coordinator')).toBeInTheDocument()
-      expect(gabriela.getByText('Remote')).toBeInTheDocument()
+      expect(gabriela.getByText('Northgate Depot')).toBeInTheDocument()
       expect(gabriela.getByRole('link', { name: 'gabriela.santos@larkspurfreight.test' })).toHaveAttribute(
         'href',
         'mailto:gabriela.santos@larkspurfreight.test',
@@ -94,17 +94,17 @@ describe('team page', () => {
     it('offers a filter for all and for each location, with how many are in each', async () => {
       await open(operationsManagerSession, operationsReportees)
 
-      expect(segmentLabels('Filter by location')).toEqual(['All 3', 'Central DC 1', 'Corporate office 1', 'Remote 1'])
+      expect(segmentLabels('Filter by location')).toEqual(['All 3', 'Central DC 1', 'Corporate office 1', 'Northgate Depot 1'])
       expect(segment('Filter by location', /^All/)).toHaveAttribute('aria-pressed', 'true')
     })
 
     it('when a location is picked, lists only the people there, and All brings everyone back', async () => {
       const user = await open(operationsManagerSession, operationsReportees)
 
-      await user.click(segment('Filter by location', /^Remote/))
+      await user.click(segment('Filter by location', /^Northgate Depot/))
 
       expect(listed()).toEqual(['Gabriela'])
-      expect(segment('Filter by location', /^Remote/)).toHaveAttribute('aria-pressed', 'true')
+      expect(segment('Filter by location', /^Northgate Depot/)).toHaveAttribute('aria-pressed', 'true')
       expect(segment('Filter by location', /^All/)).toHaveAttribute('aria-pressed', 'false')
 
       await user.click(segment('Filter by location', /^All/))
@@ -113,7 +113,7 @@ describe('team page', () => {
 
     it('applies the search and the location together, and says when nobody matches both', async () => {
       const user = await open(operationsManagerSession, operationsReportees)
-      await user.click(segment('Filter by location', /^Remote/))
+      await user.click(segment('Filter by location', /^Northgate Depot/))
 
       await user.type(search(), 'dispatcher')
 
@@ -161,7 +161,7 @@ describe('team page', () => {
       expect(columns()).toEqual(['Employee', 'Title', 'Email', 'Phone', 'Location'])
       expect(listed()).toEqual(['Gabriela', 'Ines', 'Lucy'])
       expect(screen.getByText('3 reportees')).toBeInTheDocument()
-      expect(segmentLabels('Filter by location')).toEqual(['All 3', 'Central DC 1', 'Corporate office 1', 'Remote 1'])
+      expect(segmentLabels('Filter by location')).toEqual(['All 3', 'Central DC 1', 'Corporate office 1', 'Northgate Depot 1'])
     })
 
     it('lists a reportee who is a manager under Operations, even if they also hold the Warehouse role', async () => {
@@ -177,7 +177,7 @@ describe('team page', () => {
     it('when switching views, starts the new one with no search or location filter', async () => {
       const user = await open(bothRolesSession, everyone)
       await user.click(segment('Team view', /^Operations/))
-      await user.click(segment('Filter by location', /^Remote/))
+      await user.click(segment('Filter by location', /^Northgate Depot/))
       await user.type(search(), 'gab')
 
       await user.click(segment('Team view', /^Warehouse/))

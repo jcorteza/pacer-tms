@@ -127,6 +127,7 @@ describe('configuration page', () => {
       await user.type(form.getByLabelText(/^zip code/i), '15201')
       await user.type(form.getByLabelText(/^phone/i), '412-555-0120')
       await user.selectOptions(form.getByLabelText(/^manager/i), 'Gareth Lindqvist')
+      await user.selectOptions(form.getByLabelText(/^time zone/i), 'America/New_York')
       await submit(user, 'Add site')
 
       expect(await within(region('Sites')).findByText('Eastside Cross-dock')).toBeInTheDocument()
@@ -139,6 +140,7 @@ describe('configuration page', () => {
         zip: '15201',
         phone: '412-555-0120',
         managerId: 'u-gareth',
+        timezone: 'America/New_York',
       })
     })
 
@@ -153,6 +155,23 @@ describe('configuration page', () => {
       expect(dialog()).toBeInTheDocument()
     })
 
+    it('given everything but a time zone, asks for it and sends nothing', async () => {
+      const { api, user } = await open()
+      const form = await openDialog(user, 'Add site')
+      await user.type(form.getByLabelText(/^site name/i), 'Eastside')
+      await user.type(form.getByLabelText(/^address/i), '450 Rail St')
+      await user.type(form.getByLabelText(/^city/i), 'Pittsburgh')
+      await user.selectOptions(form.getByLabelText(/^state/i), 'Pennsylvania')
+      await user.type(form.getByLabelText(/^zip code/i), '15201')
+      await user.type(form.getByLabelText(/^phone/i), '412-555-0120')
+      await user.selectOptions(form.getByLabelText(/^manager/i), 'Priya Nair')
+
+      await submit(user, 'Add site')
+
+      expect(await form.findByText(/time zone is required/i)).toBeInTheDocument()
+      expect(api.calls('POST', '/warehouse-codes')).toHaveLength(0)
+    })
+
     it('given a ZIP code that is not 5 digits, says so', async () => {
       const { api, user } = await open()
       const form = await openDialog(user, 'Add site')
@@ -163,6 +182,7 @@ describe('configuration page', () => {
       await user.type(form.getByLabelText(/^zip code/i), '12')
       await user.type(form.getByLabelText(/^phone/i), '1')
       await user.selectOptions(form.getByLabelText(/^manager/i), 'Priya Nair')
+      await user.selectOptions(form.getByLabelText(/^time zone/i), 'America/New_York')
 
       await submit(user, 'Add site')
 
@@ -181,6 +201,7 @@ describe('configuration page', () => {
       await user.type(form.getByLabelText(/^zip code/i), '15201')
       await user.type(form.getByLabelText(/^phone/i), '412-555-0120')
       await user.selectOptions(form.getByLabelText(/^manager/i), 'Priya Nair')
+      await user.selectOptions(form.getByLabelText(/^time zone/i), 'America/New_York')
 
       await submit(user, 'Add site')
 
@@ -213,6 +234,7 @@ describe('configuration page', () => {
       expect(form.getByLabelText(/^site name/i)).toHaveValue('Central DC')
       expect(form.getByLabelText(/^state/i)).toHaveValue('OH')
       expect(form.getByLabelText(/^manager/i)).toHaveDisplayValue('Priya Nair')
+      expect(form.getByLabelText(/^time zone/i)).toHaveValue('America/New_York')
 
       await user.clear(form.getByLabelText(/^site name/i))
       await user.type(form.getByLabelText(/^site name/i), 'Central Distribution')

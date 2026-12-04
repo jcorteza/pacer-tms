@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw'
 import { buildings, clients, itemLocations, items, managers, sites } from './fixtures.ts'
+import { renoWarehouse, renoWeek } from './schedule-fixtures.ts'
 import { server } from './server.ts'
 
 export type LoggedRequest = { method: string; path: string; body?: unknown; sessionId: string | null }
@@ -92,4 +93,54 @@ export function serveTeam(reportees: unknown[], { pageSize = 50 }: { pageSize?: 
     }),
   )
   return { log }
+}
+
+type ScheduleWeekBody = Record<string, unknown> & { warehouse: { id: number }; weekStart: string }
+
+/** A stand-in for the schedule routes. A week that wasn't provided answers 404. */
+export function serveSchedule({
+  warehouses = [renoWarehouse],
+  weeks = [renoWeek],
+}: { warehouses?: { id: number; name: string; timezone: string }[]; weeks?: ScheduleWeekBody[] } = {}) {
+  const log: string[] = []
+  const saved: { warehouseId: string; week: string | null; body: unknown }[] = []
+  let failure: { status: number; message: string | string[] } | null = null
+  server.use(
+    http.put('*/api/schedule/warehouses/:id', async ({ request, params }) => {
+      const week = new URL(request.url).searchParams.get('week')
+      if (failure) {
+        const { status, message } = failure
+        failure = null
+        return HttpResponse.json({ message }, { status })
+      }
+      saved.push({ warehouseId: String(params.id), week, body: await request.json() })
+      return HttpResponse.json(weeks.find((w) => String(w.warehouse.id) === params.id && w.weekStart === week))
+    }),
+    http.get('*/api/schedule/warehouses', ({ request }) => {
+      log.push(request.url)
+      return HttpResponse.json(warehouses)
+    }),
+    http.get('*/api/schedule/warehouses/:id', ({ request, params }) => {
+      log.push(request.url)
+      const weekStart = new URL(request.url).searchParams.get('week')
+      const week = weeks.find((w) => String(w.warehouse.id) === params.id && w.weekStart === weekStart)
+      return week ? HttpResponse.json(week) : new HttpResponse(null, { status: 404 })
+    }),
+  )
+
+  /** The weeks asked for, in order. */
+  const weekRequests = () =>
+    log.flatMap((url) => {
+      const { pathname, searchParams } = new URL(url)
+      const match = pathname.match(/\/schedule\/warehouses\/(\d+)$/)
+      return match ? [{ warehouseId: match[1], week: searchParams.get('week') }] : []
+    })
+
+  /** What has been saved, in order. */
+  const saves = () => saved
+  const failNextSave = (status: number, message: string | string[]) => {
+    failure = { status, message }
+  }
+
+  return { log, weekRequests, saves, failNextSave }
 }
