@@ -48,6 +48,15 @@ const CLIENT_WRITERS: readonly Role[] = [
 
 const CARRIER_WRITERS: readonly Role[] = ['Operations Management', 'Dispatcher'];
 
+/** The operations department, who may change documents. Every role may read them. */
+const DOCUMENT_ROLES: readonly Role[] = [
+  'Operations Management',
+  'Warehouse Management',
+  'Warehouse',
+  'Dispatcher',
+  'Customer Service',
+];
+
 const code = (prefix: string, n: number) => `${prefix}${String(n).padStart(2, '0')}`;
 const at = '2027-01-10T00:00:00.000Z';
 
@@ -158,18 +167,14 @@ export const resources: Resource[] = [
     path: 'documents',
     entityType: 'document',
     table: schema.documents as SoftDeletable,
-    pageSize: 50,
+    pageSize: 10,
     setup: async () => {
       const carrier = await createCarrier();
-      return () => ({
-        type: 'carrier insurance',
-        metadata: { expiration: '2027-06-01' },
-        carrierId: carrier.id,
-        url: 'https://files.test/insurance.pdf',
-        status: 'valid',
-      });
+      return () => ({ type: 'carrier insurance', carrierId: carrier.id, status: 'requested' });
     },
-    patch: { status: 'expired' },
+    patch: { status: 'flagged' },
+    writeRoles: DOCUMENT_ROLES,
+    noRemove: true,
   },
   {
     path: 'items',

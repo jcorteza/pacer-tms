@@ -204,3 +204,12 @@ export async function createUserStatus(over: Partial<typeof schema.userStatuses.
     .returning();
   return row;
 }
+
+/** A requested bill of lading unless told otherwise. Pass the owner its type needs: `carrierId` or `clientId`. */
+export async function createDocument(over: Partial<typeof schema.documents.$inferInsert> = {}) {
+  const [row] = await db
+    .insert(schema.documents)
+    .values({ type: 'bill of lading', status: 'requested', ...over })
+    .returning();
+  return row;
+}

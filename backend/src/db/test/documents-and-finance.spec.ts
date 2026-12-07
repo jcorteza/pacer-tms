@@ -17,46 +17,57 @@ beforeEach(resetDatabase);
 afterAll(closeDatabase);
 
 describe('documents', () => {
-  it('given a carrier insurance document, when only the carrier is set, then it is accepted', async () => {
+  const save = (values: Record<string, unknown>) => db.insert(documents).values(values as never).returning();
+
+  it('given a carrier insurance document, when only the carrier is set, then it is accepted with no file and a created date', async () => {
     const carrier = await createCarrier();
-    const [doc] = await db
-      .insert(documents)
-      .values({
-        type: 'carrier insurance',
-        metadata: { expiration: '2028-01-01' },
-        carrierId: carrier.id,
-        url: 'https://files.test/ins.pdf',
-        status: 'processed',
-      })
-      .returning();
-    expect(doc.clientId).toBeNull();
-    expect(doc.orderId).toBeNull();
-    expect(doc.shipmentId).toBeNull();
-    expect(doc.metadata).toEqual({ expiration: '2028-01-01' });
+
+    const [doc] = await save({ type: 'carrier insurance', carrierId: carrier.id, status: 'requested' });
+
+    expect(doc).toMatchObject({ clientId: null, orderId: null, shipmentId: null, url: null });
+    expect(doc.createdAt).toBeInstanceOf(Date);
   });
 
-  it('given a shipment label, when client, order and shipment are set, then it is accepted', async () => {
+  it('given a shipping label, when client, order and shipment are set, then it is accepted', async () => {
     const { shipment, client, order } = await createShipment();
-    const [doc] = await db
-      .insert(documents)
-      .values({
-        type: 'shipment label',
-        metadata: { trackingCode: shipment.trackingCode },
-        clientId: client.id,
-        orderId: order.id,
-        shipmentId: shipment.id,
-        url: 'https://files.test/label.pdf',
-        status: 'requested',
-      })
-      .returning();
+
+    const [doc] = await save({
+      type: 'shipping label',
+      clientId: client.id,
+      orderId: order.id,
+      shipmentId: shipment.id,
+      url: 's3://pacer/labels/1.pdf',
+      status: 'on file',
+    });
+
     expect(doc.shipmentId).toBe(shipment.id);
   });
 
+  it.each(['bill of lading', 'proof of delivery', 'carrier insurance'])('given a %s with no carrier, then it is rejected', async (type) => {
+    const client = await createClient();
+
+    await expectPgError(save({ type, clientId: client.id, status: 'requested' }), '23514');
+  });
+
+  it.each(['shipping label', 'packing list', 'custom paperwork'])('given a %s with no client, then it is rejected', async (type) => {
+    const carrier = await createCarrier();
+
+    await expectPgError(save({ type, carrierId: carrier.id, status: 'requested' }), '23514');
+  });
+
+  it.each([
+    ['an unknown type', { type: 'customs declaration' }],
+    ['an unknown status', { status: 'processed' }],
+  ])('given %s, then it is rejected', async (_case, change) => {
+    const carrier = await createCarrier();
+
+    await expectPgError(save({ type: 'carrier insurance', carrierId: carrier.id, status: 'requested', ...change }), '23514');
+  });
+
   it('given a shipment that does not exist, when a document references it, then it is rejected', async () => {
-    await expectPgError(
-      db.insert(documents).values({ type: 'bill of lading', shipmentId: 999, url: 'u', status: 'requested' }),
-      '23503',
-    );
+    const carrier = await createCarrier();
+
+    await expectPgError(save({ type: 'bill of lading', carrierId: carrier.id, shipmentId: 999, status: 'requested' }), '23503');
   });
 });
 

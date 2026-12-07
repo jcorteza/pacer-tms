@@ -200,3 +200,29 @@ export const carrierRows = [
     lastShipment: { id: 34, orderId: 12, sentAt: '2026-11-04T12:00:00.000Z' },
   },
 ]
+
+const documentRow = (id: number, type: string, status: string, company: string, over: Record<string, unknown> = {}) => {
+  const prefixes: Record<string, string> = { 'bill of lading': 'BOL', 'shipping label': 'LBL', 'packing list': 'PKL' }
+  const carriers = type === 'bill of lading'
+  return {
+    id,
+    code: `${prefixes[type]}-${id}`,
+    type,
+    status,
+    company,
+    companyKind: carriers ? 'carrier' : 'client',
+    carrierId: carriers ? 2 : null,
+    clientId: carriers ? null : 'c-maple',
+    orderId: null,
+    shipmentId: null,
+    url: null as string | null,
+    createdAt: '2026-11-12T12:00:00.000Z',
+    ...over,
+  }
+}
+
+/** Documents as `GET /documents` returns them. */
+export const documentRows = [
+  documentRow(13, 'bill of lading', 'on file', 'Skybridge Air Cargo', { url: 'https://files.test/bol-13.pdf', orderId: 12, shipmentId: 34 }),
+  documentRow(14, 'shipping label', 'requested', 'Maple & Birch Retail'),
+]

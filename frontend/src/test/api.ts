@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw'
-import { buildings, carrierRows, clientRows, clients, itemLocations, mapleActivity, items, managers, sites } from './fixtures.ts'
+import { buildings, carrierRows, clientRows, documentRows, clients, itemLocations, mapleActivity, items, managers, sites } from './fixtures.ts'
 import { renoWarehouse, renoWeek } from './schedule-fixtures.ts'
 import { server } from './server.ts'
 
@@ -230,4 +230,54 @@ export function serveCarriers({ rows = carrierRows }: { rows?: typeof carrierRow
   )
 
   return { log, saves, failNextSave }
+}
+
+/** A stand-in for the document routes and the company lists the dialog offers. `total` fakes a longer list. */
+export function serveDocuments({ rows = documentRows, total }: { rows?: typeof documentRows; total?: number } = {}) {
+  const table: Record<string, unknown>[] = structuredClone(rows)
+  const queries: Record<string, string>[] = []
+  const saves: { method: string; path: string; body: unknown }[] = []
+  const counts = { requested: 14, flagged: 4, blocked: 2 }
+  let failure: number | null = null
+  const failNextSave = (status: number) => {
+    failure = status
+  }
+  const save = async (request: Request) => {
+    const body = (await request.json()) as Record<string, unknown>
+    saves.push({ method: request.method, path: new URL(request.url).pathname.replace(/^\/api/, ''), body })
+    const status = failure
+    failure = null
+    return { body, refused: status ? new HttpResponse(null, { status }) : null }
+  }
+
+  server.use(
+    http.get('*/api/documents', ({ request }) => {
+      const query = Object.fromEntries(new URL(request.url).searchParams)
+      queries.push(query)
+      return HttpResponse.json(pageOf(table, Number(query.page ?? 1), 10, total ?? table.length))
+    }),
+    http.get('*/api/documents/counts', () => HttpResponse.json(counts)),
+    http.post('*/api/documents', async ({ request }) => {
+      const { body, refused } = await save(request)
+      if (refused) return refused
+      counts.requested += 1
+      table.unshift({ ...table[0], ...body, id: 99, code: 'PKL-99', url: null })
+      return HttpResponse.json(table[0], { status: 201 })
+    }),
+    http.patch('*/api/documents/:id', async ({ request, params }) => {
+      const { body, refused } = await save(request)
+      if (refused) return refused
+      if (body.status === 'flagged') counts.flagged += 1
+      const row = table.find((r) => String(r.id) === params.id)!
+      Object.assign(row, body)
+      return HttpResponse.json(row)
+    }),
+    http.get('*/api/clients', () => HttpResponse.json(pageOf(clientRows))),
+    http.get('*/api/carriers', () => HttpResponse.json(pageOf(carrierRows))),
+  )
+
+  /** The latest list request's parameters. */
+  const lastQuery = () => queries.at(-1)
+
+  return { queries, lastQuery, saves, failNextSave }
 }
