@@ -47,12 +47,12 @@ export class CarriersController {
   @Get()
   async getCarriers(@Query({ schema: pageQuery }) query: { page: number }) {
     const page = await this.crud.list(CARRIERS, query.page);
-    return { ...page, data: await this.shipments.addTo(page.data as { id: number }[]) };
+    return { ...page, data: await this.shipments.addShipmentFigures(page.data as { id: number }[]) };
   }
 
   @Get(':id')
   async getCarrier(@Param('id', ParseIntPipe) id: number) {
-    const [carrier] = await this.shipments.addTo([(await this.crud.get(CARRIERS, id)) as { id: number }]);
+    const [carrier] = await this.shipments.addShipmentFigures([(await this.crud.get(CARRIERS, id)) as { id: number }]);
     return carrier;
   }
 

@@ -4,6 +4,6 @@ import { moneyLabel } from '../../components/format.ts'
 
 export const priceLabel = ({ rate, rateUnit }: Carrier) => (rate ? `${moneyLabel(rate)} / ${rateUnit}` : 'Not set')
 
-export const shipmentLabel = ({ orderId, id }: NonNullable<Carrier['lastShipment']>) => `ORD-${orderId}-${id}`
+export const shipmentLabel = ({ orderId, id }: { orderId: number; id: number }) => `ORD-${orderId}-${id}`
 
 export const fmcsaLabel = ({ fmcsaType, fmcsaNumber }: Carrier) => `${fmcsaType.toUpperCase()} ${fmcsaNumber}`

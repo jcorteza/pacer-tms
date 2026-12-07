@@ -238,6 +238,7 @@ export function serveDocuments({ rows = documentRows, total }: { rows?: typeof d
   const queries: Record<string, string>[] = []
   const saves: { method: string; path: string; body: unknown }[] = []
   const counts = { requested: 14, flagged: 4, blocked: 2 }
+  const countQueries: Record<string, string>[] = []
   let failure: number | null = null
   const failNextSave = (status: number) => {
     failure = status
@@ -256,7 +257,12 @@ export function serveDocuments({ rows = documentRows, total }: { rows?: typeof d
       queries.push(query)
       return HttpResponse.json(pageOf(table, Number(query.page ?? 1), 10, total ?? table.length))
     }),
-    http.get('*/api/documents/counts', () => HttpResponse.json(counts)),
+    http.get('*/api/documents/counts', ({ request }) => {
+      const query = Object.fromEntries(new URL(request.url).searchParams)
+      countQueries.push(query)
+      // Narrowed to shipping labels, there is one requested and nothing else.
+      return HttpResponse.json(query.type === 'shipping label' ? { requested: 1, flagged: 0, blocked: 0 } : counts)
+    }),
     http.post('*/api/documents', async ({ request }) => {
       const { body, refused } = await save(request)
       if (refused) return refused
@@ -279,5 +285,8 @@ export function serveDocuments({ rows = documentRows, total }: { rows?: typeof d
   /** The latest list request's parameters. */
   const lastQuery = () => queries.at(-1)
 
-  return { queries, lastQuery, saves, failNextSave }
+  /** The latest counts request's parameters. */
+  const lastCountQuery = () => countQueries.at(-1)
+
+  return { queries, lastQuery, lastCountQuery, saves, failNextSave }
 }

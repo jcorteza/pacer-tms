@@ -40,6 +40,45 @@ export type Client = {
 
 export type NewClient = Omit<Client, 'id'>
 
+export type DocumentType =
+  | 'bill of lading'
+  | 'proof of delivery'
+  | 'carrier insurance'
+  | 'shipping label'
+  | 'packing list'
+  | 'custom paperwork'
+export type DocumentStatus = 'requested' | 'on file' | 'flagged' | 'blocked'
+
+export type DocumentRow = {
+  id: number
+  /** Its readable ID, e.g. "BOL-13". */
+  code: string
+  type: DocumentType
+  status: DocumentStatus
+  company: string | null
+  companyKind: 'carrier' | 'client'
+  carrierId: number | null
+  clientId: string | null
+  orderId: number | null
+  shipmentId: number | null
+  /** Where the file is stored; null when there is none. */
+  url: string | null
+  createdAt: string
+}
+
+export type DocumentCounts = { requested: number; flagged: number; blocked: number }
+
+/** All the browser sends of a file for now: its name and type. */
+export type DocumentFile = { name: string; type: string }
+
+export type DocumentChanges = {
+  type?: DocumentType
+  status?: DocumentStatus
+  carrierId?: number
+  clientId?: string
+  file?: DocumentFile
+}
+
 export type CarrierMode =
   | 'Road FTL'
   | 'Road LTL'

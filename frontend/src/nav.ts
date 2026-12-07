@@ -14,6 +14,7 @@ export type NavItem = {
 /** The nav bar, in order. The first entry is also where the app opens, so it must be open to everyone. */
 export const NAV_ITEMS: NavItem[] = [
   { path: '/shipments', label: 'Shipments', icon: 'shipments' },
+  { path: '/documents', label: 'Documents', icon: 'documents' },
   { path: '/schedule', label: 'Schedule', icon: 'schedule', roles: SCHEDULE_ROLES },
   { path: '/team', label: 'Team', icon: 'team', roles: TEAM_ROLES },
   { path: '/clients', label: 'Clients', icon: 'clients', roles: CLIENT_ROLES },

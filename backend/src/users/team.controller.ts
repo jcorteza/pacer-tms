@@ -16,6 +16,6 @@ export class TeamController {
   @Get()
   @RequireAnyRole(...TEAM_ROLES)
   list(@CurrentUser() userId: string, @Query({ schema: pageQuery }) query: { page: number }) {
-    return this.team.list(userId, query.page);
+    return this.team.listReportees(userId, query.page);
   }
 }

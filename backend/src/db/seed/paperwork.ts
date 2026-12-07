@@ -1,7 +1,8 @@
 import type { Tx } from '../db.js';
+import type { DocumentStatus } from '../schema/documents.js';
 import { documents, invoices, statusChangeLog } from '../schema.js';
 import type { carriers, orders, shipments } from '../schema.js';
-import { addDays, daysAhead } from './dates.js';
+import { addDays, daysAgo, daysAhead } from './dates.js';
 
 type Row<T extends { $inferSelect: unknown }> = T['$inferSelect'];
 type Logistics = {
@@ -36,43 +37,49 @@ export async function seedInvoices(tx: Tx, { orders: allOrders, shipments: allSh
   return tx.insert(invoices).values(rows).returning();
 }
 
-/** 25 documents: labels and packing lists and bills of lading for shipments, insurance for carriers. */
+/**
+ * 25 documents: labels, packing lists and bills of lading for shipments, insurance for carriers. The demo has
+ * no files, so none has a link; a deployed company's would point to S3.
+ */
 export async function seedDocuments(tx: Tx, now: Date, { carriers: allCarriers, shipments: all }: Logistics) {
-  const file = (kind: string, n: number) => `https://files.larkspurfreight.test/${kind}/${n}.pdf`;
-  const sentStatus = (i: number) => (all[i].sentAt ? 'processed' : i % 2 ? 'requested' : 'awaiting processing');
+  // Most are on file; a few are still wanted, held up or have something wrong with them.
+  const statusOf = (i: number): DocumentStatus => (i % 7 === 3 ? 'flagged' : i % 9 === 4 ? 'blocked' : all[i].sentAt ? 'on file' : 'requested');
+  const created = (i: number) => addDays(all[i].createdAt, 1);
 
   const labels = [0, 2, 4, 6, 8, 13, 16, 20, 24, 28].map((i) => ({
-    type: 'shipment label',
+    type: 'shipping label' as const,
     metadata: { trackingCode: all[i].trackingCode },
     clientId: all[i].clientId,
     orderId: all[i].orderId,
     shipmentId: all[i].id,
-    url: file('labels', all[i].id),
-    status: sentStatus(i),
+    status: statusOf(i),
+    createdAt: created(i),
   }));
   const billsOfLading = [1, 3, 5, 10, 12, 14].map((i) => ({
-    type: 'bill of lading',
+    type: 'bill of lading' as const,
     metadata: {},
     clientId: all[i].clientId,
+    orderId: all[i].orderId,
     shipmentId: all[i].id,
-    carrierId: all[i].carrierId,
-    url: file('bols', all[i].id),
-    status: i === 14 ? 'awaiting processing' : 'processed',
+    carrierId: all[i].carrierId ?? allCarriers[0].id,
+    status: statusOf(i),
+    createdAt: created(i),
   }));
   const packingLists = [7, 9, 15, 18, 21].map((i) => ({
-    type: 'packing list',
+    type: 'packing list' as const,
     metadata: {},
     clientId: all[i].clientId,
+    orderId: all[i].orderId,
     shipmentId: all[i].id,
-    url: file('packing-lists', all[i].id),
-    status: i === 21 ? 'awaiting processing' : 'processed',
+    status: statusOf(i),
+    createdAt: created(i),
   }));
   const insurance = allCarriers.slice(0, 4).map((carrier, n) => ({
-    type: 'carrier insurance',
+    type: 'carrier insurance' as const,
     metadata: { expiration: daysAhead(now, [200, 90, 25, -10][n]).toISOString().slice(0, 10) },
     carrierId: carrier.id,
-    url: file('insurance', carrier.id),
-    status: 'processed',
+    status: n === 3 ? ('flagged' as const) : ('on file' as const),
+    createdAt: daysAgo(now, 40 - n * 5),
   }));
 
   return tx.insert(documents).values([...labels, ...billsOfLading, ...packingLists, ...insurance]).returning();

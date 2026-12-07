@@ -22,11 +22,11 @@ export class CrudService {
   ) {}
 
   list(config: CrudConfig, page: number) {
-    return this.read(config, `list:${page}`, () => this.loadList(config, page));
+    return this.readThroughCache(config, `list:${page}`, () => this.loadList(config, page));
   }
 
   get(config: CrudConfig, id: Id) {
-    return this.read(config, `get:${id}`, () => this.loadOne(config, id));
+    return this.readThroughCache(config, `get:${id}`, () => this.loadOne(config, id));
   }
 
   private async loadList({ table, pageSize }: CrudConfig, page: number) {
@@ -46,7 +46,7 @@ export class CrudService {
   }
 
   create(config: CrudConfig, userId: string, body: Body) {
-    return this.write(config, async (tx) => {
+    return this.writeAndClearCache(config, async (tx) => {
       const values = config.generatedCode && body.code === undefined ? { ...body, code: await this.nextCodeFor(tx, config) } : body;
       const [row] = (await tx.insert(config.table).values(values).returning()) as Row[];
       await this.record(tx, config, 'create', row.id, userId);
@@ -55,7 +55,7 @@ export class CrudService {
   }
 
   update(config: CrudConfig, userId: string, id: Id, body: Body) {
-    return this.write(config, async (tx) => {
+    return this.writeAndClearCache(config, async (tx) => {
       const [row] = await tx.update(config.table).set(body).where(this.live(config, id)).returning();
       if (!row) throw new NotFoundException();
       await this.record(tx, config, 'update', id, userId);
@@ -65,7 +65,7 @@ export class CrudService {
 
   /** Soft delete: the row stays, hidden from every read. */
   async remove(config: CrudConfig, userId: string, id: Id) {
-    await this.write(config, async (tx) => {
+    await this.writeAndClearCache(config, async (tx) => {
       const [row] = await tx
         .update(config.table)
         .set({ deletedAt: new Date() })
@@ -76,12 +76,12 @@ export class CrudService {
     });
   }
 
-  private read<T>(config: CrudConfig, key: string, load: () => Promise<T>) {
-    return config.cached ? cache.get(config.entityType, key, config.ttlMs ?? TTL.reference, load) : load();
+  private readThroughCache<T>(config: CrudConfig, key: string, load: () => Promise<T>) {
+    return config.cached ? cache.getOrLoad(config.entityType, key, config.ttlMs ?? TTL.reference, load) : load();
   }
 
   /** Runs `change` in a transaction, then, once it has committed, clears what it made stale. */
-  private async write<T>(config: CrudConfig, change: (tx: Tx) => Promise<T>) {
+  private async writeAndClearCache<T>(config: CrudConfig, change: (tx: Tx) => Promise<T>) {
     const result = await this.db.transaction(change);
     for (const group of [config.entityType, ...(config.alsoClears ?? [])]) cache.clear(group);
     return result;

@@ -56,7 +56,7 @@ export class ClientsController {
   @RequireAnyRole(...CLIENT_ROLES)
   async getActivity(@Param('id', ParseUUIDPipe) id: string) {
     await this.crud.get(CLIENTS, id); // 404 for a client that isn't there
-    return this.activity.of(id);
+    return this.activity.summarizeActivity(id);
   }
 
   @Post()

@@ -21,7 +21,8 @@ async function open(served: Parameters<typeof serveDocuments>[0] = {}, as: Sessi
 }
 
 const row = (name: RegExp) => within(screen.getByRole('row', { name }))
-const tile = (name: string) => within(screen.getByRole('group', { name }))
+const tileButton = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}`) })
+const tile = (name: string) => within(tileButton(name))
 const dialog = () => within(screen.getByRole('dialog'))
 const noDialog = () => waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 const field = (label: string) => dialog().getByLabelText(new RegExp(`^${label}( \\(|$)`))
@@ -70,6 +71,51 @@ describe('documents page', () => {
       expect(tile('Blocked').getByText('2')).toBeInTheDocument()
     })
 
+    it('offers the counts as buttons that filter by status, one at a time, and clears the filter', async () => {
+      const { api, user } = await open()
+      expect(tileButton('Flagged')).toHaveAttribute('aria-pressed', 'false')
+      expect(tile('Flagged').queryByText('Clear filter')).not.toBeInTheDocument()
+
+      await user.click(tileButton('Flagged'))
+
+      await waitFor(() => expect(api.lastQuery()).toEqual({ page: '1', status: 'flagged' }))
+      expect(tileButton('Flagged')).toHaveAttribute('aria-pressed', 'true')
+      expect(tile('Flagged').getByText('Clear filter')).toBeInTheDocument()
+      expect(tileButton('Requested')).toHaveAttribute('aria-pressed', 'false')
+
+      await user.click(tileButton('Blocked'))
+      await waitFor(() => expect(api.lastQuery()).toEqual({ page: '1', status: 'blocked' }))
+      expect(tileButton('Flagged')).toHaveAttribute('aria-pressed', 'false')
+
+      await user.click(tileButton('Blocked'))
+      await waitFor(() => expect(api.lastQuery()).toEqual({ page: '1' }))
+      expect(tileButton('Blocked')).toHaveAttribute('aria-pressed', 'false')
+    })
+
+    it('combines the status with the other filters', async () => {
+      const { api, user } = await open()
+
+      await user.selectOptions(filter('Document type'), 'Bill of lading')
+      await user.click(tileButton('Requested'))
+
+      await waitFor(() => expect(api.lastQuery()).toEqual({ page: '1', type: 'bill of lading', id: 'BOL-', status: 'requested' }))
+    })
+
+    it('counts what the other filters leave, and leaves the counts alone when a status is chosen', async () => {
+      const { api, user } = await open()
+
+      await user.selectOptions(filter('Document type'), 'Shipping label')
+
+      await waitFor(() => expect(api.lastCountQuery()).toEqual({ type: 'shipping label', id: 'LBL-' }))
+      expect(await tile('Requested').findByText('1')).toBeInTheDocument()
+      expect(tile('Flagged').getByText('0')).toBeInTheDocument()
+
+      await user.click(tileButton('Flagged'))
+      await waitFor(() => expect(api.lastQuery()).toMatchObject({ status: 'flagged' }))
+      expect(api.lastCountQuery()).toEqual({ type: 'shipping label', id: 'LBL-' })
+      expect(tile('Requested').getByText('1')).toBeInTheDocument()
+    })
+
     it('shows each document with its type, company, status and date', async () => {
       await open()
 
@@ -113,13 +159,52 @@ describe('documents page', () => {
   })
 
   describe('finding documents', () => {
-    it('asks for the chosen type and typed ID together', async () => {
+    it('asks for any combination of type, ID and name together', async () => {
       const { api, user } = await open()
 
-      await user.selectOptions(filter('Document type'), 'Shipping label')
-      await user.type(filter('Document ID'), 'LBL-')
+      await user.selectOptions(filter('Document type'), 'Bill of lading')
+      await user.type(filter('Document ID'), '48')
+      await user.type(filter('Client or carrier name'), 'Northline')
 
-      await waitFor(() => expect(api.lastQuery()).toEqual({ page: '1', type: 'shipping label', id: 'LBL-' }))
+      await waitFor(() => expect(api.lastQuery()).toEqual({ page: '1', type: 'bill of lading', id: 'BOL-48', party: 'Northline' }))
+    })
+
+    it('starts the ID with the type\'s letters, and swaps them when the type changes', async () => {
+      const { user } = await open()
+
+      await user.selectOptions(filter('Document type'), 'Shipping label')
+      expect(filter('Document ID')).toHaveValue('LBL-')
+      await user.type(filter('Document ID'), '14')
+      await user.selectOptions(filter('Document type'), 'Packing list')
+
+      expect(filter('Document ID')).toHaveValue('PKL-14')
+    })
+
+    it('empties an ID that is only a type\'s letters when the type is cleared, and keeps one typed by hand', async () => {
+      const { user } = await open()
+      await user.selectOptions(filter('Document type'), 'Packing list')
+
+      await user.selectOptions(filter('Document type'), 'All types')
+      expect(filter('Document ID')).toHaveValue('')
+
+      await user.type(filter('Document ID'), 'abc')
+      await user.selectOptions(filter('Document type'), 'Packing list')
+      expect(filter('Document ID')).toHaveValue('abc')
+    })
+
+    it('clears the name and the ID with their X buttons, which show only when there is something to clear', async () => {
+      const { api, user } = await open()
+      expect(screen.queryByRole('button', { name: 'Clear document ID' })).not.toBeInTheDocument()
+      await user.type(filter('Document ID'), 'BOL-1')
+      await user.type(filter('Client or carrier name'), 'North')
+      await waitFor(() => expect(api.lastQuery()).toEqual({ page: '1', id: 'BOL-1', party: 'North' }))
+
+      await user.click(screen.getByRole('button', { name: 'Clear client or carrier name' }))
+      await user.click(screen.getByRole('button', { name: 'Clear document ID' }))
+
+      expect(filter('Client or carrier name')).toHaveValue('')
+      expect(filter('Document ID')).toHaveValue('')
+      await waitFor(() => expect(api.lastQuery()).toEqual({ page: '1' }))
     })
 
     it('waits for typing to pause before asking', async () => {
@@ -132,17 +217,13 @@ describe('documents page', () => {
       expect(api.queries.length).toBe(before + 1)
     })
 
-    it('clears the type and ID when a name is typed, and the name when either is used', async () => {
+    it('given no document has the chosen status, says so', async () => {
       const { user } = await open()
-      await user.selectOptions(filter('Document type'), 'Shipping label')
-      await user.type(filter('Document ID'), 'LBL')
+      server.use(http.get('*/api/documents', () => HttpResponse.json({ data: [], page: 1, pageSize: 10, total: 0, totalPages: 0 })))
 
-      await user.type(filter('Client or carrier name'), 'Maple')
-      expect(filter('Document type')).toHaveValue('')
-      expect(filter('Document ID')).toHaveValue('')
+      await user.click(tileButton('Blocked'))
 
-      await user.type(filter('Document ID'), 'B')
-      expect(filter('Client or carrier name')).toHaveValue('')
+      expect(await screen.findByText('No documents match.')).toBeInTheDocument()
     })
 
     it('given nothing matches, says so', async () => {
@@ -210,7 +291,9 @@ describe('documents page', () => {
       expect(field('Client')).toHaveAccessibleDescription('Client is required.')
       expect(api.saves).toEqual([])
 
-      await user.selectOptions(field('Client'), 'Maple & Birch Retail')
+      await waitFor(() => expect(options('Client')).toContain('Maple & Birch Retail'))
+      // By value: the option's text has an ampersand, which user-event can't match by name.
+      await user.selectOptions(field('Client'), 'c-maple')
       await press(user, 'Save changes')
 
       await noDialog()
@@ -267,7 +350,7 @@ describe('documents page', () => {
 
       await user.selectOptions(field('Type'), 'Packing list')
       await waitFor(() => expect(options('Client')).toContain('Maple & Birch Retail'))
-      await user.selectOptions(field('Client'), 'Maple & Birch Retail')
+      await user.selectOptions(field('Client'), 'c-maple')
       await press(user, 'Add document')
 
       await noDialog()

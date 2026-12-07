@@ -1,4 +1,4 @@
-# Documents page — agreed; tests awaiting approval
+# Documents page — done
 Branch `documents-page`, off `carriers-page`. Overall plan: `ui-pages.md`. Mockups: `Documents.dc.html`, `DocumentModal.dc.html`.
 
 ## Testing plan

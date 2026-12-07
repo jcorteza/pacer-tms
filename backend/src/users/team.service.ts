@@ -24,11 +24,11 @@ const reporteeColumns = {
 export class TeamService {
   constructor(@InjectDrizzle() private readonly db: Db) {}
 
-  list(userId: string, page: number) {
-    return cache.get(GROUPS.team, `${userId}:${page}`, TTL.people, () => this.load(userId, page));
+  listReportees(userId: string, page: number) {
+    return cache.getOrLoad(GROUPS.team, `${userId}:${page}`, TTL.people, () => this.loadReportees(userId, page));
   }
 
-  private async load(userId: string, page: number) {
+  private async loadReportees(userId: string, page: number) {
     const pageSize = 50;
     const { limit, offset } = pageWindow(page, pageSize);
     const where = eq(users.managerId, userId);

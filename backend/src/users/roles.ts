@@ -27,6 +27,15 @@ export const CLIENT_ROLES: readonly Role[] = [
 ];
 export const CLIENT_WRITERS: readonly Role[] = CLIENT_ROLES.filter((role) => role !== 'Dispatcher');
 
+/** The roles that may add and change documents. Everyone may read them. */
+export const DOCUMENT_WRITERS: readonly Role[] = [
+  'Operations Management',
+  'Warehouse Management',
+  'Warehouse',
+  'Dispatcher',
+  'Customer Service',
+];
+
 /** The roles that see the Carriers page, and of those, the ones that may change carriers. */
 export const CARRIER_ROLES: readonly Role[] = [
   'Operations Management',

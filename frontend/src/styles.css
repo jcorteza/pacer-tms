@@ -428,3 +428,24 @@ textarea.input { padding: 10px 12px; resize: vertical; }
 .money:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
 .money:has([aria-invalid="true"]) { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
 .money .input[aria-invalid="true"] { box-shadow: none; }
+
+/* Documents: summary tiles, the filters, the file link and paging. */
+.pill-dark { background: var(--ink); color: var(--ink-inverse); }
+.tiles { display: flex; flex-wrap: wrap; gap: 20px; }
+.tile { flex: 1 1 15rem; position: relative; display: flex; align-items: center; gap: 16px; padding: 16px; border: 1px solid var(--line); text-align: left; font: inherit; color: var(--ink); cursor: pointer; }
+.tile:hover { border: 2px solid var(--control-border); padding: 15px; }
+.tile.active { border: 2px solid var(--brand); padding: 15px; background: color-mix(in srgb, var(--brand) 8%, var(--surface-card)); }
+.tile-label { display: block; }
+.tile-clear { position: absolute; top: 12px; right: 14px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; line-height: 18px; font-weight: 700; color: var(--brand); }
+.tile-icon { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 12px; }
+.tile-count { display: block; font-size: 34px; line-height: 1; font-weight: 700; font-stretch: 112%; font-variant-numeric: tabular-nums; }
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: 16px; }
+.clearable { position: relative; display: flex; align-items: center; }
+.clearable .input { padding-right: 2.75rem; }
+/* Smaller than the field, so it sits inside it at any width. */
+.clearable .icon-btn { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 2rem; height: 2rem; min-width: 0; min-height: 0; padding: 0; margin: 0; }
+.row-btn-plain { color: var(--ink); font-weight: 400; }
+.add-action { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.pagination-buttons { display: flex; gap: 8px; }
+.card-body h2 { font-size: 16px; line-height: 22px; font-weight: 700; }

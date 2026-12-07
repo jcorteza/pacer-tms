@@ -156,3 +156,31 @@ export function MoneyField(field: FieldBase) {
     </div>
   )
 }
+
+/** A labelled file picker. `note` says something about the file without being read out as an error. */
+export function FileField({
+  accept,
+  note,
+  onChange,
+  ...field
+}: Omit<FieldBase, 'value' | 'onChange'> & { accept: string; note?: string; onChange: (file: File | null) => void }) {
+  const id = useId()
+  return (
+    <div className="field">
+      <label className="label" htmlFor={id}>
+        {labelText(field)}
+      </label>
+      <input
+        className="input"
+        id={id}
+        type="file"
+        accept={accept}
+        aria-invalid={field.error ? true : undefined}
+        aria-describedby={field.error ? `${id}-error` : undefined}
+        onChange={(event) => onChange(event.target.files?.[0] ?? null)}
+      />
+      {note && <span className="hint">{note}</span>}
+      <FieldError id={`${id}-error`} error={field.error} />
+    </div>
+  )
+}

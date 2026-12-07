@@ -19,7 +19,7 @@ export function CarrierDialog({ carrier, canWrite, onClose, onSaved }: Props) {
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
 
-  const view = () => {
+  const showDetails = () => {
     setValues(null)
     setErrors({})
     setFailure(null)
@@ -43,7 +43,7 @@ export function CarrierDialog({ carrier, canWrite, onClose, onSaved }: Props) {
         await updateCarrier(api, carrier.id, changes)
         await onSaved()
       }
-      view()
+      showDetails()
     } catch {
       setFailure('Could not save the carrier. Try again.')
       setBusy(false)
@@ -66,7 +66,7 @@ export function CarrierDialog({ carrier, canWrite, onClose, onSaved }: Props) {
       error={failure}
       onSubmit={() => void submit()}
       // In view mode there's nothing to cancel, so Escape closes.
-      onCancel={editing ? view : onClose}
+      onCancel={editing ? showDetails : onClose}
       onClose={onClose}
     >
       {values ? (

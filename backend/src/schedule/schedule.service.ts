@@ -44,28 +44,28 @@ export class ScheduleService {
     const warehouse = await this.accessibleWarehouse(userId, warehouseId);
     const key = `${warehouseId}:${weekStart}`;
 
-    const weekShifts = await cache.get(GROUPS.shifts, key, TTL.shifts, () => this.shifts(warehouseId, weekStart, warehouse.timezone));
-    const staff = await cache.get(GROUPS.staff, key, TTL.people, () =>
-      this.staff(warehouseId, [...new Set(weekShifts.map((s) => s.userId))]),
+    const weekShifts = await cache.getOrLoad(GROUPS.shifts, key, TTL.shifts, () => this.loadShifts(warehouseId, weekStart, warehouse.timezone));
+    const staff = await cache.getOrLoad(GROUPS.staff, key, TTL.people, () =>
+      this.loadStaff(warehouseId, [...new Set(weekShifts.map((s) => s.userId))]),
     );
     const staffIds = staff.map((person) => person.id);
-    const weekTimeOff = await cache.get(GROUPS.timeOff, key, TTL.timeOff, () => this.timeOff(staffIds, weekStart));
+    const weekTimeOff = await cache.getOrLoad(GROUPS.timeOff, key, TTL.timeOff, () => this.loadTimeOff(staffIds, weekStart));
 
-    return { warehouse, weekStart, staff: await this.withStatus(staff), shifts: weekShifts, timeOff: weekTimeOff };
+    return { warehouse, weekStart, staff: await this.addCurrentStatus(staff), shifts: weekShifts, timeOff: weekTimeOff };
   }
 
-  private async shifts(warehouseId: number, weekStart: string, timeZone: string) {
+  private async loadShifts(warehouseId: number, weekStart: string, timeZone: string) {
     const { from, to } = weekRange(weekStart, timeZone);
     const rows = await this.db
       .select({ id: shifts.id, userId: shifts.userId, preset: shifts.preset, startsAt: shifts.startsAt, endsAt: shifts.endsAt })
       .from(shifts)
       .where(and(eq(shifts.warehouseId, warehouseId), isNull(shifts.deletedAt), gte(shifts.startsAt, from), lt(shifts.startsAt, to)))
       .orderBy(asc(shifts.startsAt), asc(shifts.id));
-    return this.withReasons(rows, timeZone);
+    return this.addAdjustReasons(rows, timeZone);
   }
 
   /** Read from the stand-in for an HR integration; see the schema. */
-  private async timeOff(userIds: string[], weekStart: string) {
+  private async loadTimeOff(userIds: string[], weekStart: string) {
     if (userIds.length === 0) return [];
     const sunday = Temporal.PlainDate.from(weekStart).add({ days: 6 }).toString();
     return this.db
@@ -76,7 +76,7 @@ export class ScheduleService {
   }
 
   /** Never cached: it's their status right now, from the stand-in for a third-party integration; see the schema. */
-  private async withStatus<T extends { id: string }>(staff: T[]) {
+  private async addCurrentStatus<T extends { id: string }>(staff: T[]) {
     const rows = staff.length
       ? await this.db
           .select({ userId: userStatuses.userId, status: userStatuses.status })
@@ -88,7 +88,7 @@ export class ScheduleService {
   }
 
   /** Adds `adjustReason`: why a shift's hours differ from its preset's, or null when they don't. */
-  private async withReasons<T extends { id: number; preset: string; startsAt: Date; endsAt: Date }>(list: T[], timeZone: string) {
+  private async addAdjustReasons<T extends { id: number; preset: string; startsAt: Date; endsAt: Date }>(list: T[], timeZone: string) {
     const adjusted = new Set(list.filter((s) => isAdjusted(s.preset as PresetId, s, timeZone)).map((s) => s.id));
     const reasons = await loggedReasons(this.db, [...adjusted]);
     return list.map((s) => ({ ...s, adjustReason: reasons.get(s.id) ?? null }));
@@ -109,7 +109,7 @@ export class ScheduleService {
   }
 
   /** The warehouse's current workers, plus anyone since moved who has a shift in the week being read. */
-  private staff(warehouseId: number, scheduledIds: string[]) {
+  private loadStaff(warehouseId: number, scheduledIds: string[]) {
     const assigned = and(eq(users.warehouseId, warehouseId), isRegularWarehouse);
     return this.db
       .select({ id: users.id, firstName: users.firstName, lastName: users.lastName, title: users.title })

@@ -14,7 +14,7 @@ export class ClientActivityService {
   constructor(@InjectDrizzle() private readonly db: Db) {}
 
   /** Never cached: it changes with orders and invoices, not with the client. */
-  async of(clientId: string) {
+  async summarizeActivity(clientId: string) {
     const theirOrders = and(eq(orders.clientId, clientId), isNull(orders.deletedAt));
     const [[{ openOrders }], [latestOrder], [unpaid]] = await Promise.all([
       this.db

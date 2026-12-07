@@ -10,7 +10,7 @@ export class CarrierShipmentsService {
   constructor(@InjectDrizzle() private readonly db: Db) {}
 
   /** Each carrier with how many shipments it was sent this year, and the one sent most recently. */
-  async addTo<T extends { id: number }>(carriers: T[]) {
+  async addShipmentFigures<T extends { id: number }>(carriers: T[]) {
     if (carriers.length === 0) return [];
     const sent = and(
       inArray(shipments.carrierId, carriers.map((carrier) => carrier.id)),

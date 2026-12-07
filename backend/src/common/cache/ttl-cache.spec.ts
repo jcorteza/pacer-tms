@@ -23,19 +23,19 @@ describe('TtlCache', () => {
     const cache = newCache();
     const first = counter();
     const eleventh = counter();
-    await cache.get('shifts', '1:2026-11-16', TTL, first);
-    await cache.get('shifts', '11:2026-11-16', TTL, eleventh);
+    await cache.getOrLoad('shifts', '1:2026-11-16', TTL, first);
+    await cache.getOrLoad('shifts', '11:2026-11-16', TTL, eleventh);
 
     cache.clear('shifts', '1:');
 
-    expect(await cache.get('shifts', '1:2026-11-16', TTL, first)).toBe(2);
-    expect(await cache.get('shifts', '11:2026-11-16', TTL, eleventh)).toBe(1);
+    expect(await cache.getOrLoad('shifts', '1:2026-11-16', TTL, first)).toBe(2);
+    expect(await cache.getOrLoad('shifts', '11:2026-11-16', TTL, eleventh)).toBe(1);
   });
 
   it('past the maximum, drops the entry stored longest ago', async () => {
     const cache = newCache(2);
     const loads = { a: counter(), b: counter(), c: counter() };
-    const read = (key: keyof typeof loads) => cache.get('items', key, TTL, loads[key]);
+    const read = (key: keyof typeof loads) => cache.getOrLoad('items', key, TTL, loads[key]);
 
     await read('a');
     await read('b');
@@ -49,20 +49,20 @@ describe('TtlCache', () => {
   it('given a load that was already running when its group was cleared, does not store the result', async () => {
     const cache = newCache();
     const slow = deferred<string>();
-    const reading = cache.get('shifts', '1', TTL, () => slow.promise);
+    const reading = cache.getOrLoad('shifts', '1', TTL, () => slow.promise);
 
     cache.clear('shifts');
     slow.resolve('before the save');
 
     expect(await reading).toBe('before the save');
-    expect(await cache.get('shifts', '1', TTL, async () => 'after the save')).toBe('after the save');
+    expect(await cache.getOrLoad('shifts', '1', TTL, async () => 'after the save')).toBe('after the save');
   });
 
   it('given a failed load, passes the error on and tries again next time', async () => {
     const cache = newCache();
 
-    await expect(cache.get('items', '1', TTL, () => Promise.reject(new Error('down')))).rejects.toThrow('down');
+    await expect(cache.getOrLoad('items', '1', TTL, () => Promise.reject(new Error('down')))).rejects.toThrow('down');
 
-    expect(await cache.get('items', '1', TTL, async () => 'back')).toBe('back');
+    expect(await cache.getOrLoad('items', '1', TTL, async () => 'back')).toBe('back');
   });
 });

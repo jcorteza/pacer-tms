@@ -12,7 +12,7 @@ export class TtlCache {
   constructor(private readonly options: { maxEntries: number }) {}
 
   /** The stored value, or the result of `load`, kept for `ttlMs` from now. A failed load stores nothing. */
-  async get<T>(group: string, key: string, ttlMs: number, load: () => Promise<T>): Promise<T> {
+  async getOrLoad<T>(group: string, key: string, ttlMs: number, load: () => Promise<T>): Promise<T> {
     const id = entryId(group, key);
     const entry = this.entries.get(id);
     if (entry && Date.now() < entry.expiresAt) return entry.value as T;

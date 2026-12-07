@@ -17,6 +17,9 @@ export const CLIENT_ROLES = [
 ] as const
 export const CLIENT_WRITERS = CLIENT_ROLES.filter((role) => role !== 'Dispatcher')
 
+/** The roles that may add and change documents. Every role may read them. */
+export const DOCUMENT_WRITERS = ['Operations Management', 'Warehouse Management', 'Warehouse', 'Dispatcher', 'Customer Service'] as const
+
 /** The roles that see the Carriers page, and of those, the ones that may change carriers. */
 export const CARRIER_ROLES = ['Operations Management', 'Dispatcher', 'Accounting Operations', 'Accounting Management'] as const
 export const CARRIER_WRITERS = ['Operations Management', 'Dispatcher'] as const

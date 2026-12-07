@@ -96,6 +96,40 @@ describe('listed documents', () => {
     expect((await list({ party: 'birch' })).total).toBe(1);
   });
 
+  it('narrows by status, alone or with the other filters', async () => {
+    const owners = await parties();
+    const blocked = await createDocument({ ...owners, status: 'blocked' });
+    const flagged = await createDocument({ ...owners, status: 'flagged' });
+    const flaggedLabel = await createDocument({ ...owners, type: 'shipping label', status: 'flagged' });
+
+    expect(await codes({ status: 'blocked' })).toEqual([`BOL-${blocked.id}`]);
+    expect(await codes({ status: 'flagged' })).toEqual([`LBL-${flaggedLabel.id}`, `BOL-${flagged.id}`]);
+    expect(await codes({ status: 'flagged', type: 'bill of lading' })).toEqual([`BOL-${flagged.id}`]);
+    expect((await list({ status: 'flagged' })).total).toBe(2);
+  });
+
+  it('shows a status filter the documents as they are now, even with the unfiltered list cached', async () => {
+    const owners = await parties();
+    const doc = await createDocument({ ...owners });
+    await list();
+
+    await db.update(documents).set({ status: 'flagged' }).where(eq(documents.id, doc.id));
+
+    expect(await codes({ status: 'flagged' })).toEqual([`BOL-${doc.id}`]);
+  });
+
+  it('narrows by type, ID and company name all together', async () => {
+    const owners = await parties();
+    const other = await createCarrier({ name: 'Prairie Rail' });
+    const wanted = await createDocument({ ...owners });
+    await createDocument({ ...owners, type: 'proof of delivery' });
+    await createDocument({ carrierId: other.id });
+
+    expect(await codes({ type: 'bill of lading', id: `BOL-${wanted.id}`, party: 'north' })).toEqual([`BOL-${wanted.id}`]);
+    expect(await codes({ type: 'bill of lading', party: 'north' })).toEqual([`BOL-${wanted.id}`]);
+    expect(await codes({ type: 'bill of lading', id: 'pod', party: 'north' })).toEqual([]);
+  });
+
   it.each(['Maple', 'Birch', 'Retail', 'Birch Retail', 'maple & birch', 'ch Ret'])(
     'finds a company named "Maple & Birch Retail" by %s, the first, later or several words',
     async (typed) => {
@@ -117,6 +151,7 @@ describe('listed documents', () => {
 
   it.each([
     ['an unknown type', { type: 'customs declaration' }],
+    ['an unknown status', { status: 'processed' }],
     ['a page of zero', { page: 0 }],
   ])('given %s, responds 400', async (_case, query) => {
     await api().get('/documents').query(query).set(await reader()).expect(400);
@@ -124,7 +159,8 @@ describe('listed documents', () => {
 });
 
 describe('GET /documents/counts', () => {
-  const counts = async () => (await api().get('/documents/counts').set(await reader()).expect(200)).body;
+  const counts = async (query: Query = {}) =>
+    (await api().get('/documents/counts').query(query).set(await reader()).expect(200)).body;
 
   it('counts the requested, flagged and blocked documents, ignoring deleted ones', async () => {
     const { carrierId } = await parties();
@@ -134,6 +170,25 @@ describe('GET /documents/counts', () => {
     await createDocument({ carrierId, status: 'blocked', deletedAt: new Date() });
 
     expect(await counts()).toEqual({ requested: 2, flagged: 1, blocked: 1 });
+  });
+
+  it('counts what the type, ID and company name filters leave, ignoring the status', async () => {
+    const owners = await parties();
+    const other = await createCarrier({ name: 'Prairie Rail' });
+    const wanted = await createDocument({ ...owners, status: 'flagged' });
+    await createDocument({ ...owners, status: 'requested' });
+    await createDocument({ ...owners, type: 'shipping label', status: 'requested' });
+    await createDocument({ carrierId: other.id, status: 'blocked' });
+
+    expect(await counts({ type: 'bill of lading' })).toEqual({ requested: 1, flagged: 1, blocked: 1 });
+    // A shipping label's company is its client, so the carrier's name leaves it out.
+    expect(await counts({ party: 'north' })).toEqual({ requested: 1, flagged: 1, blocked: 0 });
+    expect(await counts({ id: `BOL-${wanted.id}`, party: 'north', type: 'bill of lading' })).toEqual({
+      requested: 0,
+      flagged: 1,
+      blocked: 0,
+    });
+    expect(await counts({ status: 'flagged', party: 'north' })).toEqual({ requested: 1, flagged: 1, blocked: 0 });
   });
 
   it.each([...OPERATIONS, ...ACCOUNTING])('is open to %s', async (role) => {
