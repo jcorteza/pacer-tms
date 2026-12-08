@@ -413,6 +413,50 @@ describe('reopening a fulfilled order', () => {
   });
 });
 
+describe('delivery times', () => {
+  const body = async (requestedDeliveryAt: string) => {
+    const { client, address, item } = await maple();
+    return { clientId: client.id, deliveryAddressId: address.id, requestedDeliveryAt, items: [{ itemId: item.id, quantity: 1 }] };
+  };
+  const post = async (payload: object, status: number) => api().post('/orders').set(await as()).send(payload).expect(status);
+
+  it('keeps the exact moment sent, whatever offset it came with', async () => {
+    const res = await post(await body('2026-11-19T14:30:00-08:00'), 201);
+
+    expect(res.body.requestedDeliveryAt).toBe('2026-11-19T22:30:00.000Z');
+    expect((await list()).data[0].requestedDeliveryAt).toBe('2026-11-19T22:30:00.000Z');
+  });
+
+  it.each([
+    ['a date with no time', '2026-11-19'],
+    ['a time with no offset', '2026-11-19T14:30:00'],
+    ['text that is not a time', 'tomorrow'],
+  ])('refuses %s for the requested delivery', async (_case, value) => {
+    await post(await body(value), 400);
+
+    expect((await list()).total).toBe(0);
+  });
+
+  it('sets an estimate to the minute, and refuses one with no offset', async () => {
+    const { client } = await maple();
+    const order = await createOrder(client.id);
+    const patch = async (estimatedDeliveryAt: string, status: number, role: Role = 'Dispatcher') =>
+      api().patch(`/orders/${order.id}`).set(await as(role)).send({ estimatedDeliveryAt }).expect(status);
+
+    expect((await patch('2026-11-21T09:15:00+09:00', 200)).body.estimatedDeliveryAt).toBe('2026-11-21T00:15:00.000Z');
+    await patch('2026-11-22', 400);
+    await patch('2026-11-22T09:15:00', 400);
+  });
+
+  it('puts orders wanted the same day in order of their time', async () => {
+    const client = await createClient();
+    const afternoon = await createOrder(client.id, { requestedDeliveryAt: new Date('2026-11-10T21:00:00Z') });
+    const morning = await createOrder(client.id, { requestedDeliveryAt: new Date('2026-11-10T16:00:00Z') });
+
+    expect(await codes()).toEqual([`ORD-${morning.id}`, `ORD-${afternoon.id}`]);
+  });
+});
+
 describe('changing an order', () => {
   const patch = async (id: number, change: object, status: number, role: Role = 'Customer Service') =>
     api().patch(`/orders/${id}`).set(await as(role)).send(change).expect(status);

@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { ORDER_STATUSES } from '../db/schema/orders.js';
 
 const text = z.string().trim().min(1);
-const day = z.coerce.date();
+/** A moment with its time and offset, such as `2026-11-19T14:30:00-08:00`. A bare date or a time with no offset could mean different moments. */
+const moment = z.iso.datetime({ offset: true }).transform((value) => new Date(value));
 
 export const orderItemLine = z.strictObject({ itemId: z.number().int(), quantity: z.number().int().min(1) });
 
@@ -11,7 +12,7 @@ export const newOrder = z.strictObject({
   clientId: z.uuid(),
   deliveryAddressId: z.uuid(),
   clientReference: text.optional(),
-  requestedDeliveryAt: day,
+  requestedDeliveryAt: moment,
   notes: text.optional(),
   items: z
     .array(orderItemLine)
@@ -26,8 +27,8 @@ export const orderChanges = z
     status: z.enum(ORDER_STATUSES),
     notes: text.nullable(),
     clientReference: text.nullable(),
-    requestedDeliveryAt: day,
-    estimatedDeliveryAt: day.nullable(),
+    requestedDeliveryAt: moment,
+    estimatedDeliveryAt: moment.nullable(),
     /** Why, for the audit log only. Needed to reopen a fulfilled order. */
     reason: z.string().trim().min(1).max(100),
   })

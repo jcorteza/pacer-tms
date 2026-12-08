@@ -72,8 +72,11 @@ const UNSENT: ShipmentStatus[] = ['pending', 'incoming'];
 
 const FLAGGED_NOTES = ['Damaged pallet found at the port. Claim and re-ship needed.', 'Temperature alarm on the reefer. Contents need inspection.'];
 
-/** A day, kept at noon UTC, as orders hold their delivery dates. */
-const noonUtc = (date: Date) => new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), 12));
+/** A delivery moment: the day at a working hour in Pacific time (UTC-8 in the sample's winter), at the hour given. */
+const deliveryAt = (date: Date, pacificHour: number) =>
+  new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), pacificHour + 8));
+
+const DELIVERY_HOURS = [8, 9, 11, 13, 14, 16];
 
 const CARRIER_INVOICE_STATUSES = ['unprocessed', 'blocked', 'flagged', 'validated', 'processed'];
 
@@ -119,9 +122,9 @@ export async function seedLogistics(
       clientId: client.id,
       deliveryAddressId: addresses.find((a) => a.clientId === client.id)!.id,
       status: o.status,
-      // Days, kept at noon UTC.
-      requestedDeliveryAt: noonUtc(addDays(createdAt, 14)),
-      estimatedDeliveryAt: o.status === 'open' && i % 2 === 1 ? null : noonUtc(addDays(createdAt, 10)),
+      // Delivery times across the working day, so no two read alike.
+      requestedDeliveryAt: deliveryAt(addDays(createdAt, 14), DELIVERY_HOURS[i % DELIVERY_HOURS.length]),
+      estimatedDeliveryAt: o.status === 'open' && i % 2 === 1 ? null : deliveryAt(addDays(createdAt, 10), DELIVERY_HOURS[(i + 2) % DELIVERY_HOURS.length]),
       notes: o.status === 'flagged' ? FLAGGED_NOTES[i % FLAGGED_NOTES.length] : null,
     };
   });

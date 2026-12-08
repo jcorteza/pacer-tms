@@ -128,12 +128,12 @@ export function AddOrderDialog({ lookups, canAddClients, onLookupsChange, onClos
           <TextField
             label="Requested delivery"
             required
-            type="date"
-            value={values.requestedDay}
-            error={errors.requestedDay}
-            onChange={(requestedDay) => {
-              change({ requestedDay })
-              clearing('requestedDay')
+            type="datetime-local"
+            value={values.requestedAt}
+            error={errors.requestedAt}
+            onChange={(requestedAt) => {
+              change({ requestedAt })
+              clearing('requestedAt')
             }}
           />
         </section>

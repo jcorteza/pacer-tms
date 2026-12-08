@@ -4,18 +4,18 @@ import type { OrderChanges, OrderDetails, OrderRow, OrderStatus } from '../../ap
 import { ORDER_ESTIMATORS, hasAnyRole } from '../../auth/roles.ts'
 import { useAuth } from '../../auth/useAuth.ts'
 import { SelectField, TextAreaField, TextField } from '../../components/fields.tsx'
-import { calendarDay, dateLabel, noonUtc } from '../../components/format.ts'
+import { dateTimeLabel, fromInputValue, toInputValue } from '../../components/format.ts'
 import { Message } from '../../components/Message.tsx'
 import { Modal } from '../../components/Modal.tsx'
 import { ItemsSection, ShipmentsSection } from './OrderLines.tsx'
 import { destinationLabel, ORDER_STATUS_OPTIONS } from './labels.ts'
 
-type Values = { clientReference: string; requestedDay: string; estimatedDay: string; notes: string; status: OrderStatus; reason: string }
+type Values = { clientReference: string; requestedAt: string; estimatedAt: string; notes: string; status: OrderStatus; reason: string }
 
 const valuesOf = (order: OrderDetails): Values => ({
   clientReference: order.clientReference ?? '',
-  requestedDay: calendarDay(order.requestedDeliveryAt),
-  estimatedDay: order.estimatedDeliveryAt ? calendarDay(order.estimatedDeliveryAt) : '',
+  requestedAt: toInputValue(order.requestedDeliveryAt),
+  estimatedAt: order.estimatedDeliveryAt ? toInputValue(order.estimatedDeliveryAt) : '',
   notes: order.notes ?? '',
   status: order.status,
   reason: '',
@@ -29,8 +29,8 @@ const isReopening = (values: Values, initial: Values) =>
 function changesTo(values: Values, initial: Values): OrderChanges {
   const changes: OrderChanges = {}
   if (values.clientReference.trim() !== initial.clientReference.trim()) changes.clientReference = values.clientReference.trim() || null
-  if (values.requestedDay !== initial.requestedDay) changes.requestedDeliveryAt = noonUtc(values.requestedDay)
-  if (values.estimatedDay !== initial.estimatedDay) changes.estimatedDeliveryAt = values.estimatedDay ? noonUtc(values.estimatedDay) : null
+  if (values.requestedAt !== initial.requestedAt) changes.requestedDeliveryAt = fromInputValue(values.requestedAt)
+  if (values.estimatedAt !== initial.estimatedAt) changes.estimatedDeliveryAt = values.estimatedAt ? fromInputValue(values.estimatedAt) : null
   if (values.notes.trim() !== initial.notes.trim()) changes.notes = values.notes.trim() || null
   if (values.status !== initial.status) changes.status = values.status
   if (isReopening(values, initial)) changes.reason = values.reason.trim()
@@ -118,14 +118,14 @@ function OrderForm({
         <TextField label="Client" value={details.client} onChange={() => {}} disabled />
         <TextField label="Ship to" value={destinationLabel(details.destination)} onChange={() => {}} disabled />
         <TextField label="Client reference" value={values.clientReference} onChange={set('clientReference')} />
-        {details.fulfilledAt && <TextField label="Fulfilled" value={dateLabel(details.fulfilledAt)} onChange={() => {}} disabled />}
+        {details.fulfilledAt && <TextField label="Fulfilled" value={dateTimeLabel(details.fulfilledAt)} onChange={() => {}} disabled />}
         <div className="row">
-          <TextField label="Requested delivery" type="date" value={values.requestedDay} onChange={set('requestedDay')} />
+          <TextField label="Requested delivery" type="datetime-local" value={values.requestedAt} onChange={set('requestedAt')} />
           <TextField
             label="Estimated delivery"
-            type="date"
-            value={values.estimatedDay}
-            onChange={set('estimatedDay')}
+            type="datetime-local"
+            value={values.estimatedAt}
+            onChange={set('estimatedAt')}
             disabled={readOnly || !canEstimate}
             hint="Until set, the requested delivery is shown."
           />

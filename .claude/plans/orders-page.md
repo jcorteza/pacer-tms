@@ -28,7 +28,7 @@ Same approach as Documents: what the page shows is cached 24 hours and cleared b
 ## The audit log, destination and dates
 - A delete's reason is for the audit log only: it's saved on the log's delete entry (`reason`) and nowhere on the order or document. It's required, up to 100 characters, as everywhere the log has a reason.
 - The order stores a reference to its shipping address (`delivery_address_id`), which must be one of the client's. The API sends the address itself (id, nickname, address, city, state, ZIP); the page words it, as "Store 14 · 1180 Alder St, Portland, OR".
-- Delivery dates are calendar days. They're stored at noon UTC and shown by their UTC day, so the same day shows for everyone. Tests include a time that is the next day in Tokyo.
+- Delivery times are real moments (`timestamptz`) with a date and a time, shown in the viewer's own time zone. See "After the fourth check".
 - An item line's weight is its quantity times the item's weight, in pounds, worked out and not stored.
 
 ## After the first check
@@ -95,3 +95,19 @@ A shipment's route is stored as an ordered list of stops, each with its coordina
 - **UI:** `pages/OrdersPage.tsx`, `pages/orders/`; reuses the shared dialog, filters, pagination and the Clients dialog.
 - **Nav:** Orders after Shipments. Order numbers link here from Documents and Financials.
 - **Seed:** delivery addresses, order items, notes on flagged orders.
+
+## After the fourth check: dates and times in the viewer's time zone
+Branch `viewer-time-zone`, off `orders-page`. The point: whoever works an order or shipment must read every time on their own clock, to know what has to happen when and whether they are behind. So every date and time Pacer shows is a real moment (`timestamptz`) shown in the **viewer's** zone (the browser's), never the destination's, the warehouse's or UTC.
+
+**Audit of where dates show**
+- Already the viewer's zone, date only (kept: a created or sent date needs no time): Clients "Latest order", Carriers "Last shipment", Documents "Created".
+- Orders requested and estimated delivery: were calendar days at noon UTC, shown by UTC day. **Changed** to a date and time in the viewer's zone. The order's Fulfilled moment also gains its time.
+- Schedule and Team: shifts and time off are read on each warehouse's clock by design (a shift is "8 to 4 at that warehouse"), and time off is calendar days. **Not changed here**; flagged for a decision.
+
+**Build**
+- Delivery fields hold the exact moment sent: the API accepts an ISO timestamp with an offset and refuses a bare date or a time with no offset.
+- `dateTimeLabel` ("19 Nov 2026, 2:00 PM PST") and helpers to move between a moment and a date-time input in the viewer's zone; `noonUtc`, `calendarDay` and `calendarDayLabel` are removed.
+- Add order and the dialog use date-and-time inputs. Seed times are working hours, not noon UTC.
+- No schema migration: the columns are already `timestamptz`.
+
+**Tests:** API stores the exact moment, refuses a date with no time or no offset, orders same-day deliveries by time; helpers are checked in Tokyo and New York; UI shows the same moment differently per viewer zone and sends the exact moment.

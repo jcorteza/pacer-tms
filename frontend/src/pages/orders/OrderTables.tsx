@@ -1,5 +1,5 @@
 import type { OrderRow } from '../../api/types.ts'
-import { calendarDayLabel } from '../../components/format.ts'
+import { dateTimeLabel } from '../../components/format.ts'
 import { Icon } from '../../components/Icon.tsx'
 import { destinationLabel, ORDER_STATUSES } from './labels.ts'
 
@@ -15,10 +15,10 @@ export function StatusPill({ status }: { status: OrderRow['status'] }) {
 
 /** The estimate, or until there is one the date the client asked for, saying so. */
 function Estimate({ order }: { order: OrderRow }) {
-  if (order.estimatedDeliveryAt) return <>{calendarDayLabel(order.estimatedDeliveryAt)}</>
+  if (order.estimatedDeliveryAt) return <>{dateTimeLabel(order.estimatedDeliveryAt)}</>
   return (
     <>
-      <div>{calendarDayLabel(order.requestedDeliveryAt)}</div>
+      <div>{dateTimeLabel(order.requestedDeliveryAt)}</div>
       <div className="caption">Requested</div>
     </>
   )

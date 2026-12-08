@@ -99,29 +99,28 @@ describe('orders page', () => {
       expect(client).toHaveTextContent('Maple & Birch Retail')
       expect(destination).toHaveTextContent('Store 14 · 1180 Alder St, Portland, OR')
       expect(cells(/ORD-14/)[2]).toHaveTextContent(/^18 Harbor St, Cleveland, OH$/)
-      expect(estimate).toHaveTextContent('18 Nov 2026')
+      expect(estimate).toHaveTextContent('19 Nov 2026, 2:00 AM GMT+9')
       expect(estimate).not.toHaveTextContent('Requested')
       expect(status).toHaveTextContent('In progress')
       expect(shipments).toHaveTextContent('2 of 3 shipped')
     })
 
-    it("shows a delivery as the calendar day it was set for, whatever the viewer's time zone", async () => {
-      // 23:00 UTC is already the next day in Tokyo, where these tests run.
-      const late = { requestedDeliveryAt: '2026-11-19T23:00:00.000Z', estimatedDeliveryAt: '2026-11-20T23:00:00.000Z' }
-      const { user } = await open({ rows: orderRows.map((row) => (row.id === 12 ? { ...row, ...late } : row)) })
+    it("shows a delivery on the viewer's own clock, even when that is another day than where it goes", async () => {
+      // The moments are on 18 and 19 Nov in UTC and Portland; Tokyo, where these tests run, is already a day on.
+      const { user } = await open()
 
-      expect(cells(/ORD-12/)[3]).toHaveTextContent('20 Nov 2026')
-      expect(cells(/ORD-14/)[3]).toHaveTextContent('19 Nov 2026')
+      expect(cells(/ORD-12/)[3]).toHaveTextContent('19 Nov 2026, 2:00 AM GMT+9')
+      expect(cells(/ORD-14/)[3]).toHaveTextContent('20 Nov 2026, 7:30 AM GMT+9')
       await openOrder(user)
-      expect(field('Requested delivery')).toHaveValue('2026-11-19')
-      expect(field('Estimated delivery')).toHaveValue('2026-11-20')
+      expect(field('Requested delivery')).toHaveValue('2026-11-20T07:30')
+      expect(field('Estimated delivery')).toHaveValue('2026-11-19T02:00')
     })
 
     it('given no estimate, shows the requested delivery in its place, saying so', async () => {
       await open()
 
       const [, , , estimate, , shipments] = cells(/ORD-14/)
-      expect(estimate).toHaveTextContent('19 Nov 2026')
+      expect(estimate).toHaveTextContent('20 Nov 2026, 7:30 AM GMT+9')
       expect(estimate).toHaveTextContent('Requested')
       expect(shipments).toHaveTextContent('Not planned')
     })
@@ -156,8 +155,8 @@ describe('orders page', () => {
       await open()
 
       const row = within(attention().getByRole('row', { name: /ORD-13/ }))
-      for (const text of ['Maple & Birch Retail', 'Flagged', 'Damaged pallet at the port.', '19 Nov 2026']) {
-        expect(row.getByText(new RegExp(text))).toBeInTheDocument()
+      for (const text of ['Maple & Birch Retail', 'Flagged', 'Damaged pallet at the port.', '20 Nov 2026, 7:30 AM GMT+9']) {
+        expect(row.getByText(text, { exact: false })).toBeInTheDocument()
       }
       expect(attention().queryByRole('row', { name: /ORD-12/ })).not.toBeInTheDocument()
     })
@@ -256,8 +255,8 @@ describe('orders page', () => {
       expect(field('Client')).toHaveValue('Maple & Birch Retail')
       expect(field('Client reference')).toHaveValue('MHG-PO-77120')
       expect(field('Ship to')).toHaveValue('Store 14 · 1180 Alder St, Portland, OR')
-      expect(field('Requested delivery')).toHaveValue('2026-11-19')
-      expect(field('Estimated delivery')).toHaveValue('2026-11-18')
+      expect(field('Requested delivery')).toHaveValue('2026-11-20T07:30')
+      expect(field('Estimated delivery')).toHaveValue('2026-11-19T02:00')
     })
 
     it('shows when a fulfilled order was fulfilled, and nothing of the kind for the others', async () => {
@@ -265,7 +264,7 @@ describe('orders page', () => {
       const { user } = await open({ rows: [fulfilled, orderRows[2]] })
 
       await openOrder(user)
-      expect(field('Fulfilled')).toHaveValue('16 Nov 2026')
+      expect(field('Fulfilled')).toHaveValue('16 Nov 2026, 12:00 PM GMT+9')
       await press(user, 'Close')
 
       await openOrder(user, 'ORD-14')
@@ -374,11 +373,11 @@ describe('orders page', () => {
       const { api, user } = await open({}, as)
       await openOrder(user, 'ORD-14')
 
-      await user.type(field('Estimated delivery'), '2026-11-21')
+      await user.type(field('Estimated delivery'), '2026-11-21T09:15')
       await press(user, 'Save changes')
 
       await noDialog()
-      expect(api.saves[0].body).toEqual({ estimatedDeliveryAt: '2026-11-21T12:00:00.000Z' })
+      expect(api.saves[0].body).toEqual({ estimatedDeliveryAt: '2026-11-21T00:15:00.000Z' })
     })
 
     it('gives Customer Service the estimated delivery to read, not to change', async () => {
@@ -390,16 +389,16 @@ describe('orders page', () => {
       expect(field('Note')).toBeEnabled()
     })
 
-    it('given a changed requested delivery, sends it as a day', async () => {
+    it('given a changed requested delivery, sends the exact moment on the viewer’s clock', async () => {
       const { api, user } = await open()
       await openOrder(user)
 
       await user.clear(field('Requested delivery'))
-      await user.type(field('Requested delivery'), '2026-11-25')
+      await user.type(field('Requested delivery'), '2026-11-25T18:45')
       await press(user, 'Save changes')
 
       await noDialog()
-      expect(api.saves[0].body).toEqual({ requestedDeliveryAt: '2026-11-25T12:00:00.000Z' })
+      expect(api.saves[0].body).toEqual({ requestedDeliveryAt: '2026-11-25T09:45:00.000Z' })
     })
 
     it('has no way to change the client, destination or items', async () => {
@@ -447,7 +446,7 @@ describe('orders page', () => {
       await user.selectOptions(field('Client'), MAPLE)
       await waitFor(() => expect(within(field('Ship to')).getAllByRole('option').length).toBeGreaterThan(1))
       await user.selectOptions(field('Ship to'), 'a-14')
-      await user.type(field('Requested delivery'), '2026-11-19')
+      await user.type(field('Requested delivery'), '2026-11-19T14:30')
       await press(user, 'Add item')
       await waitFor(() => expect(within(field('Item 1')).getAllByRole('option').length).toBeGreaterThan(1))
       await user.selectOptions(field('Item 1'), '7')
@@ -470,7 +469,7 @@ describe('orders page', () => {
           body: {
             clientId: MAPLE,
             deliveryAddressId: 'a-14',
-            requestedDeliveryAt: '2026-11-19T12:00:00.000Z',
+            requestedDeliveryAt: '2026-11-19T05:30:00.000Z',
             clientReference: 'MHG-PO-1',
             items: [{ itemId: 7, quantity: 24 }],
           },

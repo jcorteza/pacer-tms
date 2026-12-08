@@ -101,7 +101,7 @@ export type OrderRow = {
   clientReference: string | null
   deliveryAddressId: string
   destination: Omit<ShippingAddress, 'clientId'>
-  /** Calendar days, kept at noon UTC. */
+  /** Moments, shown in the viewer's time zone. */
   requestedDeliveryAt: string
   estimatedDeliveryAt: string | null
   status: OrderStatus

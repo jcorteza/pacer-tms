@@ -233,7 +233,8 @@ const orderRow = (id: number, status: string, over: Record<string, unknown> = {}
   clientId: 'c-maple',
   client: 'Maple & Birch Retail',
   destination: { id: 'a-14', nickname: 'Store 14' as string | null, address: '1180 Alder St', city: 'Portland', state: 'OR', zip: '97205' },
-  requestedDeliveryAt: '2026-11-19T12:00:00.000Z',
+  // 14:30 in Portland: the next morning, 7:30, for the viewer in Tokyo where these tests run.
+  requestedDeliveryAt: '2026-11-19T22:30:00.000Z',
   estimatedDeliveryAt: null as string | null,
   status,
   shipmentsShipped: 0,
@@ -246,7 +247,7 @@ const orderRow = (id: number, status: string, over: Record<string, unknown> = {}
 
 /** Orders as `GET /orders` returns them: one in progress with an estimate, one flagged with a note, one with nothing planned. */
 export const orderRows = [
-  orderRow(12, 'in progress', { estimatedDeliveryAt: '2026-11-18T12:00:00.000Z', shipmentsShipped: 2, shipmentsTotal: 3 }),
+  orderRow(12, 'in progress', { estimatedDeliveryAt: '2026-11-18T17:00:00.000Z', shipmentsShipped: 2, shipmentsTotal: 3 }),
   orderRow(13, 'flagged', { notes: 'Damaged pallet at the port.' }),
   orderRow(14, 'open', {
     client: 'Harbor Street Grocers',

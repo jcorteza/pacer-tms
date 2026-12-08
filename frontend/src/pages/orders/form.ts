@@ -1,16 +1,16 @@
 /** The Add order form's values, and what it asks for before sending them. */
 import type { Item, NewOrder, ShippingAddress } from '../../api/types.ts'
-import { noonUtc } from '../../components/format.ts'
+import { fromInputValue } from '../../components/format.ts'
 
 export type Line = { itemId: string; quantity: string }
 
-export type Values = { clientId: string; clientReference: string; addressId: string; requestedDay: string; lines: Line[] }
-export const EMPTY: Values = { clientId: '', clientReference: '', addressId: '', requestedDay: '', lines: [] }
+export type Values = { clientId: string; clientReference: string; addressId: string; requestedAt: string; lines: Line[] }
+export const EMPTY: Values = { clientId: '', clientReference: '', addressId: '', requestedAt: '', lines: [] }
 
 export type Errors = {
   clientId?: string
   addressId?: string
-  requestedDay?: string
+  requestedAt?: string
   /** Set when there are no lines at all. */
   lines?: string
   /** By line: its item and its quantity. */
@@ -23,7 +23,7 @@ export function validate(values: Values): Errors {
   const errors: Errors = {}
   if (!values.clientId) errors.clientId = 'Client is required.'
   if (!values.addressId) errors.addressId = 'Ship to is required.'
-  if (!values.requestedDay) errors.requestedDay = 'Requested delivery is required.'
+  if (!values.requestedAt) errors.requestedAt = 'Requested delivery is required.'
   if (values.lines.length === 0) errors.lines = 'Add at least one item.'
 
   const line: NonNullable<Errors['line']> = {}
@@ -43,7 +43,7 @@ export function toNewOrder(values: Values): NewOrder {
   return {
     clientId: values.clientId,
     deliveryAddressId: values.addressId,
-    requestedDeliveryAt: noonUtc(values.requestedDay),
+    requestedDeliveryAt: fromInputValue(values.requestedAt),
     ...(reference && { clientReference: reference }),
     items: values.lines.map((line) => ({ itemId: Number(line.itemId), quantity: Number(line.quantity) })),
   }

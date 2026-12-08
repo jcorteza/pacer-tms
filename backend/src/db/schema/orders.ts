@@ -26,9 +26,9 @@ export const orders = pgTable(
     /** Where the order is going: one of the client's saved addresses. Pickup and routes belong to shipments. */
     deliveryAddressId: uuid('delivery_address_id').notNull(),
     status: text('status').$type<OrderStatus>().notNull(),
-    /** A calendar day, kept at noon UTC. What the client asked for. */
+    /** The moment the client asked for delivery. */
     requestedDeliveryAt: timestamptz('requested_delivery_at').notNull(),
-    /** A calendar day, kept at noon UTC. Empty until a dispatcher sets it. */
+    /** The moment the delivery is now expected. Empty until a dispatcher sets it. */
     estimatedDeliveryAt: timestamptz('estimated_delivery_at'),
     notes: text('notes'),
   },
