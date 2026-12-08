@@ -281,6 +281,20 @@ describe('saving a document', () => {
 });
 
 describe('caching', () => {
+  it('shows a renamed client or carrier at once, though lists are cached', async () => {
+    const { carrierId, clientId } = await parties();
+    await createDocument({ carrierId });
+    await createDocument({ type: 'shipping label', clientId });
+    const manager = (await signedIn({ roles: ['Operations Management'] })).header;
+    const companies = async () => (await list()).data.map((d: { company: string }) => d.company).sort();
+    expect(await companies()).toEqual(['Maple & Birch', 'Northline Haulage']);
+
+    await api().patch(`/clients/${clientId}`).set(manager).send({ name: 'Maple Retail' }).expect(200);
+    await api().patch(`/carriers/${carrierId}`).set(manager).send({ name: 'Northline Freight' }).expect(200);
+
+    expect(await companies()).toEqual(['Maple Retail', 'Northline Freight']);
+  });
+
   it('shows a new document, and an edited one, on the next read of a list already read', async () => {
     const { carrierId } = await parties();
     const first = await createDocument({ carrierId });

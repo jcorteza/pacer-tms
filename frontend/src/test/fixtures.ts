@@ -232,7 +232,7 @@ const orderRow = (id: number, status: string, over: Record<string, unknown> = {}
   code: `ORD-${id}`,
   clientId: 'c-maple',
   client: 'Maple & Birch Retail',
-  destination: 'Store 14 · 1180 Alder St, Portland, OR',
+  destination: { id: 'a-14', nickname: 'Store 14' as string | null, address: '1180 Alder St', city: 'Portland', state: 'OR', zip: '97205' },
   requestedDeliveryAt: '2026-11-19T12:00:00.000Z',
   estimatedDeliveryAt: null as string | null,
   status,
@@ -247,14 +247,18 @@ const orderRow = (id: number, status: string, over: Record<string, unknown> = {}
 export const orderRows = [
   orderRow(12, 'in progress', { estimatedDeliveryAt: '2026-11-18T12:00:00.000Z', shipmentsShipped: 2, shipmentsTotal: 3 }),
   orderRow(13, 'flagged', { notes: 'Damaged pallet at the port.' }),
-  orderRow(14, 'open', { client: 'Harbor Street Grocers', clientId: 'c-harbor', destination: '18 Harbor St, Cleveland, OH' }),
+  orderRow(14, 'open', {
+    client: 'Harbor Street Grocers',
+    clientId: 'c-harbor',
+    destination: { id: 'a-h', nickname: null, address: '18 Harbor St', city: 'Cleveland', state: 'OH', zip: '44113' },
+  }),
 ]
 
 /** An order in full, as `GET /orders/:id` returns it. */
 export const orderDetails = (row: (typeof orderRows)[number], over: Record<string, unknown> = {}) => ({
   ...row,
   clientReference: 'MHG-PO-77120',
-  deliveryAddressId: 'a-14',
+  deliveryAddressId: row.destination.id,
   items: [
     { itemId: 7, sku: 'MHG-2210', name: 'Oak side table', quantity: 24, weightLbs: '312.00' },
     { itemId: 8, sku: 'MHG-0042', name: 'Ceramic planter', quantity: 36, weightLbs: '432.00' },

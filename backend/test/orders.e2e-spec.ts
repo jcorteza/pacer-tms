@@ -73,7 +73,8 @@ describe('listed orders', () => {
       id: order.id,
       code: `ORD-${order.id}`,
       client: 'Maple & Birch Retail',
-      destination: 'Store 14 · 1180 Alder St, Portland, OR',
+      deliveryAddressId: address.id,
+      destination: { id: address.id, nickname: 'Store 14', address: '1180 Alder St', city: 'Portland', state: 'OR', zip: '97205' },
       requestedDeliveryAt: day(19).toISOString(),
       estimatedDeliveryAt: day(18).toISOString(),
       status: 'in progress',
@@ -83,12 +84,12 @@ describe('listed orders', () => {
     });
   });
 
-  it('gives a destination with no nickname as the address alone, and no estimate as null', async () => {
+  it('gives a destination with no nickname as null there, and no estimate as null', async () => {
     const client = await createClient();
     const address = await createShippingAddress(client.id, { nickname: null, address: '9 Dock Rd', city: 'Reno', state: 'NV' });
     await createOrder(client.id, { deliveryAddressId: address.id });
 
-    expect((await list()).data[0]).toMatchObject({ destination: '9 Dock Rd, Reno, NV', estimatedDeliveryAt: null });
+    expect((await list()).data[0]).toMatchObject({ destination: { id: address.id, nickname: null, address: '9 Dock Rd', city: 'Reno' }, estimatedDeliveryAt: null });
   });
 
   it('comes newest first, ten to a page, with the total', async () => {
@@ -330,6 +331,53 @@ describe('changing an order', () => {
     await createShipmentFor(order, item.id, { sentAt: day(16) });
 
     expect((await list()).data[0]).toMatchObject({ shipmentsShipped: 1, shipmentsTotal: 1 });
+  });
+});
+
+describe('what the lists show of other records', () => {
+  it('shows a renamed client, a changed address and a renamed item at once, though orders are cached', async () => {
+    const { client, address, item } = await maple();
+    const order = await createOrder(client.id, { deliveryAddressId: address.id });
+    await createOrderItem(order.id, item.id, 2);
+    const manager = (await signedIn({ roles: ['Operations Management'] })).header;
+    const details = async () => (await api().get(`/orders/${order.id}`).set(manager).expect(200)).body;
+    expect((await list()).data[0].client).toBe('Maple & Birch Retail');
+    expect((await details()).items[0].name).toBe('Oak side table');
+
+    await api().patch(`/clients/${client.id}`).set(manager).send({ name: 'Maple Retail' }).expect(200);
+    await api().patch(`/shipping-addresses/${address.id}`).set(manager).send({ nickname: 'Store 15' }).expect(200);
+    await api().patch(`/items/${item.id}`).set(manager).send({ name: 'Walnut side table' }).expect(200);
+
+    expect((await list()).data[0]).toMatchObject({ client: 'Maple Retail', destination: { nickname: 'Store 15' } });
+    expect((await details()).items[0].name).toBe('Walnut side table');
+  });
+
+  it('shows the order details cached for 24 hours, but its status and shipments as they are now', async () => {
+    const { client, item } = await maple();
+    const order = await createOrder(client.id, { notes: 'Before' });
+    const header = await as();
+    const details = async () => (await api().get(`/orders/${order.id}`).set(header).expect(200)).body;
+    await details();
+
+    await db.update(orders).set({ status: 'flagged', notes: 'After' }).where(eq(orders.id, order.id));
+    await createShipmentFor(order, item.id);
+    const now = await details();
+
+    expect(now).toMatchObject({ status: 'flagged', notes: 'Before' });
+    expect(now.shipments).toHaveLength(1);
+  });
+
+  it('does not cache searches, filters or the needs attention list', async () => {
+    const { client } = await maple();
+    const order = await createOrder(client.id, { status: 'open' });
+    const header = await as();
+    expect(await codes({ filter: 'flagged' })).toEqual([]);
+    expect((await api().get('/orders/attention').set(header).expect(200)).body).toEqual([]);
+
+    await db.update(orders).set({ status: 'flagged' }).where(eq(orders.id, order.id));
+
+    expect(await codes({ filter: 'flagged' })).toEqual([`ORD-${order.id}`]);
+    expect((await api().get('/orders/attention').set(header).expect(200)).body).toHaveLength(1);
   });
 });
 

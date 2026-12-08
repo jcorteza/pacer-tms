@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import type { Session } from '../auth/session.ts'
 import { serveOrders } from '../test/api.ts'
-import { sessionWithRoles, warehouseManagerSession } from '../test/fixtures.ts'
+import { orderRows, sessionWithRoles, warehouseManagerSession } from '../test/fixtures.ts'
 import { renderApp } from '../test/render.tsx'
 import { server } from '../test/server.ts'
 
@@ -75,10 +75,23 @@ describe('orders page', () => {
       expect(order).toHaveTextContent('ORD-12')
       expect(client).toHaveTextContent('Maple & Birch Retail')
       expect(destination).toHaveTextContent('Store 14 · 1180 Alder St, Portland, OR')
+      expect(cells(/ORD-14/)[2]).toHaveTextContent(/^18 Harbor St, Cleveland, OH$/)
       expect(estimate).toHaveTextContent('18 Nov 2026')
       expect(estimate).not.toHaveTextContent('Requested')
       expect(status).toHaveTextContent('In progress')
       expect(shipments).toHaveTextContent('2 of 3 shipped')
+    })
+
+    it("shows a delivery as the calendar day it was set for, whatever the viewer's time zone", async () => {
+      // 23:00 UTC is already the next day in Tokyo, where these tests run.
+      const late = { requestedDeliveryAt: '2026-11-19T23:00:00.000Z', estimatedDeliveryAt: '2026-11-20T23:00:00.000Z' }
+      const { user } = await open({ rows: orderRows.map((row) => (row.id === 12 ? { ...row, ...late } : row)) })
+
+      expect(cells(/ORD-12/)[3]).toHaveTextContent('20 Nov 2026')
+      expect(cells(/ORD-14/)[3]).toHaveTextContent('19 Nov 2026')
+      await openOrder(user)
+      expect(field('Requested delivery')).toHaveValue('2026-11-19')
+      expect(field('Estimated delivery')).toHaveValue('2026-11-20')
     })
 
     it('given no estimate, shows the requested delivery in its place, saying so', async () => {

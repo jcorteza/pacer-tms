@@ -14,6 +14,23 @@ Branch `orders-page`, off `documents-page`; Financials follows it. Mockups: the 
 - The order's items live in a table of their own, `order_items` (order, item, quantity), not a column: the database then checks that each item exists, that an item appears once per order and that a quantity is above zero, and can answer which orders include an item. (JSON columns suit the clients' contacts, which point at nothing else.)
 - Estimated delivery is optional. Lists show the requested delivery in its place until someone sets it; only Operations Management and Dispatcher can.
 
+## Caching
+Same approach as Documents: what the page shows is cached 24 hours and cleared by any write through Pacer, except what changes outside it.
+| What | Cached? |
+|---|---|
+| An unfiltered page of orders: number, client, destination, dates, note | 24h; cleared by any order write |
+| An order's details: items, client, address | 24h, same clearing |
+| Status | Never: read each time |
+| Shipments shipped of total, and an order's shipments | Never: read each time |
+| Searches, filters, the needs attention list | Never: they depend on status and shipments |
+| Client, address and item names shown on orders **and** on documents | The order and document caches are also cleared when a client, carrier, shipping address or item is changed, so a rename shows at once |
+
+## The audit log, destination and dates
+- A delete's reason is for the audit log only: it's saved on the log's delete entry (`reason`) and nowhere on the order or document. It's required, up to 100 characters, as everywhere the log has a reason.
+- The order stores a reference to its shipping address (`delivery_address_id`), which must be one of the client's. The API sends the address itself (id, nickname, address, city, state, ZIP); the page words it, as "Store 14 · 1180 Alder St, Portland, OR".
+- Delivery dates are calendar days. They're stored at noon UTC and shown by their UTC day, so the same day shows for everyone. Tests include a time that is the next day in Tokyo.
+- An item line's weight is its quantity times the item's weight, in pounds, worked out and not stored.
+
 ## Later, with the Shipments page
 A shipment's route is stored as an ordered list of stops, each with its coordinates (and a label, so a stop can be shown as a place or address). Coordinates are better than addresses for this: a reroute swaps the list, and the map draws from it. Pickup location also lives on the shipment. None of this is built on the Orders page.
 
