@@ -31,6 +31,11 @@ Same approach as Documents: what the page shows is cached 24 hours and cleared b
 - Delivery dates are calendar days. They're stored at noon UTC and shown by their UTC day, so the same day shows for everyone. Tests include a time that is the next day in Tokyo.
 - An item line's weight is its quantity times the item's weight, in pounds, worked out and not stored.
 
+## After the first check
+- **Closed orders** are left out of everything on the page: the list, the search, the filters and Needs attention. They stay in the database for the Analytics page, and an order's own details can still be read.
+- **Order of the list:** from the earliest requested delivery to the latest, orders wanted the same day in the order they were added. Needs attention uses the same order.
+- An order closed outside Pacer drops off the page as soon as it's read, though its page is cached.
+
 ## Later, with the Shipments page
 A shipment's route is stored as an ordered list of stops, each with its coordinates (and a label, so a stop can be shown as a place or address). Coordinates are better than addresses for this: a reroute swaps the list, and the map draws from it. Pickup location also lives on the shipment. None of this is built on the Orders page.
 

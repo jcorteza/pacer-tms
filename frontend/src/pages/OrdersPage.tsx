@@ -115,7 +115,7 @@ function Orders({ canAddClients }: { canAddClients: boolean }) {
         <section className="card table-card" aria-label="Needs attention">
           <div className="card-head">
             <h2>Needs attention</h2>
-            <span className="caption">Flagged orders, oldest first.</span>
+            <span className="caption">Flagged orders, earliest requested delivery first.</span>
           </div>
           {attention.length === 0 ? (
             <div className="empty">Nothing needs attention.</div>

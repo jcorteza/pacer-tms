@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, asc, count, desc, eq, ilike, inArray, isNull, notInArray, or, type SQL, sql } from 'drizzle-orm';
+import { and, asc, count, eq, ilike, inArray, isNull, ne, notInArray, or, type SQL, sql } from 'drizzle-orm';
 import { TTL } from '../common/cache/policy.js';
 import { cache } from '../common/cache/ttl-cache.js';
 import { buildPage, pageWindow } from '../common/pagination.js';
@@ -34,20 +34,22 @@ export class OrdersService {
   ) {}
 
   /**
-   * A page of orders, newest first. Unfiltered pages are cached; the status and the shipments shipped of total
-   * never are, as they change outside Pacer.
+   * A page of orders, from the earliest requested delivery to the latest, without the closed ones (those are for
+   * analytics). Unfiltered pages are cached; the status and the shipments shipped of total never are, as they
+   * change outside Pacer, so an order closed there is dropped from the page as it is read.
    */
   async listOrders(query: OrderListQuery) {
     const filtered = query.filter !== undefined || query.search !== undefined;
     const page = filtered
       ? await this.queryPage(query)
       : await cache.getOrLoad(CACHE_GROUP, `list:${query.page}`, TTL.reference, () => this.queryPage(query));
-    return { ...page, data: await this.addLiveFigures(page.data) };
+    const data = await this.addLiveFigures(page.data);
+    return { ...page, data: data.filter((order) => order.status !== 'closed') };
   }
 
-  /** The flagged orders, oldest first. Never cached: it follows status. */
+  /** The flagged orders, the earliest requested delivery first. Never cached: it follows status. */
   async listNeedingAttention() {
-    return this.addLiveFigures(await this.selectOrders(eq(orders.status, 'flagged'), 'oldest'));
+    return this.addLiveFigures(await this.selectOrders(eq(orders.status, 'flagged')));
   }
 
   /** One order in full: its details, items and shipments. The items are cached with it; the shipments are not. */
@@ -92,7 +94,7 @@ export class OrdersService {
     if (theirs.length !== itemIds.length) throw new BadRequestException("Every item must be one of the client's");
   }
 
-  private selectOrders(where: SQL | undefined, sort: 'newest' | 'oldest' = 'newest') {
+  private selectOrders(where: SQL | undefined) {
     return this.db
       .select({
         id: orders.id,
@@ -111,13 +113,14 @@ export class OrdersService {
       .innerJoin(clients, eq(orders.clientId, clients.id))
       .innerJoin(shippingAddresses, eq(orders.deliveryAddressId, shippingAddresses.id))
       .where(and(isNull(orders.deletedAt), where))
-      .orderBy(...(sort === 'newest' ? [desc(orders.createdAt), desc(orders.id)] : [asc(orders.createdAt), asc(orders.id)]));
+      .orderBy(asc(orders.requestedDeliveryAt), asc(orders.createdAt), asc(orders.id));
   }
 
   /** What the filter and the search ask for; empty when neither is given. */
   private whereFilters({ filter, search }: Partial<OrderListQuery>) {
     const words = search && containing(search);
     return and(
+      ne(orders.status, 'closed'),
       filter === 'open' ? notInArray(orders.status, FINISHED) : undefined,
       filter === 'flagged' ? eq(orders.status, 'flagged') : undefined,
       filter === 'no plan' ? hasNoShipments : undefined,

@@ -92,16 +92,53 @@ describe('listed orders', () => {
     expect((await list()).data[0]).toMatchObject({ destination: { id: address.id, nickname: null, address: '9 Dock Rd', city: 'Reno' }, estimatedDeliveryAt: null });
   });
 
-  it('comes newest first, ten to a page, with the total', async () => {
+  it('comes from the earliest requested delivery to the latest, ten to a page, with the total', async () => {
     const client = await createClient();
-    const ids = [];
-    for (let n = 1; n <= 11; n++) ids.push((await createOrder(client.id, { createdAt: day(n) })).id);
+    const ids: number[] = [];
+    // Added latest first, so neither the order they were added in nor their numbers give the order.
+    for (let n = 11; n >= 1; n--) ids.push((await createOrder(client.id, { requestedDeliveryAt: day(n) })).id);
 
     const first = await list();
 
     expect(first).toMatchObject({ page: 1, pageSize: 10, total: 11, totalPages: 2 });
     expect(first.data[0].code).toBe(`ORD-${ids[10]}`);
-    expect((await codes({ page: 2 }))).toEqual([`ORD-${ids[0]}`]);
+    expect(first.data[9].code).toBe(`ORD-${ids[1]}`);
+    expect(await codes({ page: 2 })).toEqual([`ORD-${ids[0]}`]);
+  });
+
+  it('puts orders wanted the same day in the order they were added', async () => {
+    const client = await createClient();
+    const first = await createOrder(client.id, { requestedDeliveryAt: day(10) });
+    const second = await createOrder(client.id, { requestedDeliveryAt: day(10) });
+
+    expect(await codes()).toEqual([`ORD-${first.id}`, `ORD-${second.id}`]);
+  });
+
+  it('leaves out closed orders everywhere in the list, though they are kept', async () => {
+    const { client } = await maple();
+    const open = await createOrder(client.id, { status: 'open' });
+    const fulfilled = await createOrder(client.id, { status: 'fulfilled' });
+    const closed = await createOrder(client.id, { status: 'closed', notes: 'Wrapped up' });
+
+    expect(await codes()).toEqual([`ORD-${open.id}`, `ORD-${fulfilled.id}`]);
+    expect((await list()).total).toBe(2);
+    expect(await codes({ search: 'wrapped' })).toEqual([]);
+    expect(await codes({ search: 'maple' })).toEqual([`ORD-${open.id}`, `ORD-${fulfilled.id}`]);
+    expect(await codes({ filter: 'no plan' })).toEqual([`ORD-${open.id}`, `ORD-${fulfilled.id}`]);
+    const [saved] = await db.select().from(orders).where(eq(orders.id, closed.id));
+    expect(saved.deletedAt).toBeNull();
+    await api().get(`/orders/${closed.id}`).set(await as()).expect(200);
+  });
+
+  it('drops an order closed outside Pacer at once, though its list is cached', async () => {
+    const client = await createClient();
+    const staying = await createOrder(client.id);
+    const closing = await createOrder(client.id);
+    expect(await codes()).toHaveLength(2);
+
+    await db.update(orders).set({ status: 'closed' }).where(eq(orders.id, closing.id));
+
+    expect(await codes()).toEqual([`ORD-${staying.id}`]);
   });
 
   it('filters to open orders, flagged orders, or orders with no shipments', async () => {
@@ -116,7 +153,7 @@ describe('listed orders', () => {
 
     expect((await codes({ filter: 'open' })).sort()).toEqual([`ORD-${open.id}`, `ORD-${progress.id}`, `ORD-${flagged.id}`].sort());
     expect(await codes({ filter: 'flagged' })).toEqual([`ORD-${flagged.id}`]);
-    expect((await list({ filter: 'no plan' })).total).toBe(3); // the open one, and the closed and fulfilled
+    expect((await list({ filter: 'no plan' })).total).toBe(2); // the open one and the fulfilled one; closed ones are never listed
   });
 
   it('searches the order number, the client name and the destination, ignoring capitals', async () => {
@@ -154,17 +191,18 @@ describe('listed orders', () => {
 });
 
 describe('GET /orders/attention', () => {
-  it('lists the flagged orders, oldest first, with their notes', async () => {
+  it('lists the flagged orders, the earliest requested delivery first, with their notes', async () => {
     const client = await createClient();
-    const newer = await createOrder(client.id, { status: 'flagged', createdAt: day(10), notes: 'Reefer alarm.' });
-    const older = await createOrder(client.id, { status: 'flagged', createdAt: day(5), notes: 'Damaged pallet.' });
-    await createOrder(client.id, { status: 'open', createdAt: day(1) });
+    // Added in the opposite order, to show it goes by the delivery wanted.
+    const later = await createOrder(client.id, { status: 'flagged', requestedDeliveryAt: day(20), createdAt: day(1), notes: 'Reefer alarm.' });
+    const sooner = await createOrder(client.id, { status: 'flagged', requestedDeliveryAt: day(12), createdAt: day(5), notes: 'Damaged pallet.' });
+    await createOrder(client.id, { status: 'open', requestedDeliveryAt: day(1) });
 
     const res = await api().get('/orders/attention').set(await as()).expect(200);
 
     expect(res.body.map((o: { code: string; notes: string }) => [o.code, o.notes])).toEqual([
-      [`ORD-${older.id}`, 'Damaged pallet.'],
-      [`ORD-${newer.id}`, 'Reefer alarm.'],
+      [`ORD-${sooner.id}`, 'Damaged pallet.'],
+      [`ORD-${later.id}`, 'Reefer alarm.'],
     ]);
   });
 });
