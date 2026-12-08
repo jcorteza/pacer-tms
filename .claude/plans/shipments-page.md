@@ -1,4 +1,4 @@
-# Shipments page — proposed, not yet agreed
+# Shipments page — mostly agreed (planning split and route entry still open)
 Branch `shipments-page` (to create), off `viewer-time-zone`. Mockups: https://claude.ai/artifact/8DvWzs1gYoKuFFbAtuedEg (`Shipments`, `ShipmentDetail`, `ShipmentDetailFlag`, `ShipmentBidding`); the mockup is a guideline. Financials waits for this page.
 
 ## In this chunk
@@ -56,3 +56,9 @@ Branch `shipments-page` (to create), off `viewer-time-zone`. Mockups: https://cl
 2. Planning: one shipment per item line, splittable by count, and counts must add up. Or something different?
 3. Route stops typed in with coordinates, pickup from the warehouses list.
 4. Who assigns, plans and links (roles above).
+
+## Agreed so far
+- 1: statuses and tiles as proposed (pending, in transit, delayed, flagged, delivered; Delayed and Flagged tiles).
+- 3: the pickup location is chosen from the warehouses.
+- 4: roles as proposed.
+- Still open: 2 (how an order is split into shipments) and how route stops are entered (typed coordinates, or an address looked up with OpenRouteService, which the README lists as a planned integration).
