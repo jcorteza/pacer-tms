@@ -52,12 +52,12 @@ export class OrdersController {
   @Patch(':id')
   async updateOrder(
     @Param('id', ParseIntPipe) id: number,
-    @Body({ schema: orderChanges }) changes: OrderChanges,
+    @Body({ schema: orderChanges }) { reason, ...changes }: OrderChanges,
     @CurrentUser() userId: string,
   ) {
     // Checked first, so a refused edit changes nothing at all.
     if ('estimatedDeliveryAt' in changes) await this.orders.requireMayEstimate(userId);
-    await this.crud.update(ORDERS, userId, id, await this.orders.addStatusDates(id, changes));
+    await this.crud.update(ORDERS, userId, id, await this.orders.applyStatusChange(id, changes, reason), reason);
     return this.orders.getOrder(id);
   }
 

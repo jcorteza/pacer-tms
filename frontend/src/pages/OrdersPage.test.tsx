@@ -249,6 +249,52 @@ describe('orders page', () => {
       expect(dialog().queryByLabelText('Fulfilled')).not.toBeInTheDocument()
     })
 
+    describe('reopening a fulfilled order', () => {
+      const fulfilledRows = () => [{ ...orderRows[0], status: 'fulfilled' as const, fulfilledAt: '2026-11-16T03:00:00.000Z' }, orderRows[2]]
+
+      it.each(['Open', 'In progress'])('asks why, for the audit log, before going back to %s', async (label: string) => {
+        const { api, user } = await open({ rows: fulfilledRows() })
+        await openOrder(user)
+        expect(dialog().queryByLabelText(/^Reason/)).not.toBeInTheDocument()
+
+        await user.selectOptions(field('Status'), label)
+        expect(field('Reason for reopening')).toBeInTheDocument()
+        await press(user, 'Save changes')
+        expect(field('Reason for reopening')).toHaveAccessibleDescription('Reason for reopening is required.')
+        expect(api.saves).toEqual([])
+
+        await user.type(field('Reason for reopening'), 'Delivered to the wrong store')
+        await press(user, 'Save changes')
+
+        await noDialog()
+        expect(api.saves[0].body).toEqual({ status: label.toLowerCase(), reason: 'Delivered to the wrong store' })
+      })
+
+      it('asks nothing to flag it or close it, and nothing if the change is undone', async () => {
+        const { api, user } = await open({ rows: fulfilledRows() })
+        await openOrder(user)
+
+        await user.selectOptions(field('Status'), 'Open')
+        await user.selectOptions(field('Status'), 'Fulfilled')
+        expect(dialog().queryByLabelText(/^Reason/)).not.toBeInTheDocument()
+        await user.selectOptions(field('Status'), 'Flagged')
+        expect(dialog().queryByLabelText(/^Reason/)).not.toBeInTheDocument()
+        await press(user, 'Save changes')
+
+        await noDialog()
+        expect(api.saves[0].body).toEqual({ status: 'flagged' })
+      })
+
+      it('asks nothing of an order that was never fulfilled', async () => {
+        const { user } = await open()
+        await openOrder(user)
+
+        await user.selectOptions(field('Status'), 'Open')
+
+        expect(dialog().queryByLabelText(/^Reason/)).not.toBeInTheDocument()
+      })
+    })
+
     it('lists the items with their weights in pounds', async () => {
       const { user } = await open()
 

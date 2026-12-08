@@ -23,10 +23,10 @@ describe('orders', () => {
     return { clientId: client.id, deliveryAddressId: address.id, status: 'open' as OrderStatus, requestedDeliveryAt: new Date('2027-01-10T12:00:00Z') };
   };
 
-  it('given only what is required, when saved, then the client reference, estimate, fulfilled and closed dates and note are empty', async () => {
+  it('given only what is required, when saved, then the client reference, estimate, fulfilled date and note are empty', async () => {
     const [order] = await db.insert(orders).values(await valid()).returning();
 
-    expect(order).toMatchObject({ clientReference: null, estimatedDeliveryAt: null, fulfilledAt: null, closedAt: null, notes: null });
+    expect(order).toMatchObject({ clientReference: null, estimatedDeliveryAt: null, fulfilledAt: null, notes: null });
   });
 
   it("given another client's address, when saved, then it is rejected", async () => {

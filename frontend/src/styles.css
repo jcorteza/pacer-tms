@@ -458,3 +458,8 @@ textarea.input { padding: 10px 12px; resize: vertical; }
 .address-form { display: flex; flex-direction: column; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-subtle); }
 .error-text { margin: 0; color: var(--ink); font-weight: 600; }
 .modal-section .table { margin: 0; }
+
+/* Any button or link that holds an icon lines it up with its words, whatever its other styling. */
+:where(button, a):has(> svg) { display: inline-flex; align-items: center; gap: 8px; }
+.toolbar-split { justify-content: space-between; }
+.toolbar-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; margin-left: auto; }

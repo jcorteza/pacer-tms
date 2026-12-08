@@ -8,7 +8,7 @@ import { Message } from '../components/Message.tsx'
 import { NoAccess } from '../components/NoAccess.tsx'
 import { ClientDialog } from './clients/ClientDialog.tsx'
 
-/** The companies Larkspur Freight ships for. */
+/** The companies shipped for. */
 export function ClientsPage() {
   const { session } = useAuth()
 
@@ -45,7 +45,7 @@ function Clients({ canWrite }: { canWrite: boolean }) {
       <div className="page-header page-header-split">
         <div>
           <h1 className="page-title">Clients</h1>
-          <div className="page-intro">Companies Larkspur Freight ships for. Select a client to see more information or edit it.</div>
+          <div className="page-intro">Companies we ship for. Select a client to see more information or edit it.</div>
         </div>
         {canWrite && (
           <button className="btn" type="button" onClick={() => setDialog(true)}>

@@ -114,9 +114,8 @@ export async function seedLogistics(
       // Every third order has no client reference. Only an open order can still be waiting for a dispatcher's estimate.
       clientReference: i % 3 === 2 ? null : `PO-2026-${1001 + i}`,
       createdAt,
-      // Delivered orders were fulfilled on delivery; a closed one was closed a little after.
+      // Delivered orders were fulfilled on delivery.
       fulfilledAt: o.status === 'fulfilled' || o.status === 'closed' ? daysAgo(now, o.age - 6) : null,
-      closedAt: o.status === 'closed' ? daysAgo(now, o.age - 8) : null,
       clientId: client.id,
       deliveryAddressId: addresses.find((a) => a.clientId === client.id)!.id,
       status: o.status,

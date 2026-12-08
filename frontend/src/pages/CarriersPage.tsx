@@ -8,7 +8,7 @@ import { NoAccess } from '../components/NoAccess.tsx'
 import { CarrierDialog } from './carriers/CarrierDialog.tsx'
 import { CarrierTable } from './carriers/CarrierTable.tsx'
 
-/** The carriers Larkspur Freight ships with. */
+/** The carriers shipped with. */
 export function CarriersPage() {
   const { session } = useAuth()
 
@@ -45,7 +45,7 @@ function Carriers({ canWrite }: { canWrite: boolean }) {
       <div className="page-header">
         <h1 className="page-title">Carriers</h1>
         <div className="page-intro">
-          Carriers Larkspur Freight has shipped with. Select a carrier to see its details{canWrite && ' or edit them'}.
+          Carriers we have shipped with. Select a carrier to see its details{canWrite && ' or edit them'}.
         </div>
       </div>
       {failed && <Message tone="alert">Could not load the carriers. Refresh the page to try again.</Message>}

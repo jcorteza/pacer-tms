@@ -95,7 +95,7 @@ function Orders({ canAddClients }: { canAddClients: boolean }) {
       <div className="page-header page-header-split">
         <div>
           <h1 className="page-title">Orders</h1>
-          <div className="page-intro">Orders for Larkspur Freight clients, earliest requested delivery first. Closed orders are not shown.</div>
+          <div className="page-intro">Orders from the earliest requested delivery to the latest. Closed orders are not shown.</div>
         </div>
         <div className="header-actions">
           {canAddClients && (
@@ -124,15 +124,17 @@ function Orders({ canAddClients }: { canAddClients: boolean }) {
         </section>
       )}
       <section className="card table-card" aria-label="All orders">
-        <div className="toolbar">
+        <div className="toolbar toolbar-split">
           <h2>All orders</h2>
-          <SearchField label="Search orders" placeholder="Search order, client or destination" value={search} onChange={setSearch} />
-          <ToggleButtonGroup
-            label="Filter orders"
-            options={FILTERS}
-            value={query.filter}
-            onChange={(filter) => setQuery({ ...query, filter, page: 1 })}
-          />
+          <div className="toolbar-controls">
+            <SearchField label="Search orders" placeholder="Search order, client or destination" value={search} onChange={setSearch} />
+            <ToggleButtonGroup
+              label="Filter orders"
+              options={FILTERS}
+              value={query.filter}
+              onChange={(filter) => setQuery({ ...query, filter, page: 1 })}
+            />
+          </div>
         </div>
         {result && result.data.length > 0 && (
           <>

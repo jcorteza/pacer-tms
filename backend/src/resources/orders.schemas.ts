@@ -28,9 +28,11 @@ export const orderChanges = z
     clientReference: text.nullable(),
     requestedDeliveryAt: day,
     estimatedDeliveryAt: day.nullable(),
+    /** Why, for the audit log only. Needed to reopen a fulfilled order. */
+    reason: z.string().trim().min(1).max(100),
   })
   .partial()
-  .refine((changes) => Object.keys(changes).length > 0, 'Provide at least one field to update');
+  .refine((changes) => Object.keys(changes).some((key) => key !== 'reason'), 'Provide at least one field to update');
 export type OrderChanges = z.infer<typeof orderChanges>;
 
 /** `GET /orders`: a page, narrowed by a filter and by words in the number, client or destination. */

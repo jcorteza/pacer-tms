@@ -38,8 +38,15 @@ Same approach as Documents: what the page shows is cached 24 hours and cleared b
 
 ## After the second check
 - Sample data makes sense: only an open order can still lack an estimated delivery. Fulfilled and closed orders have one, and a fulfilled date.
-- Orders have a fulfilled date (and the existing closed date). Pacer sets them when the status changes to fulfilled or closed, keeps the fulfilled date when an order is closed, and clears them if the order goes back to being worked on. Nobody sets them by hand. The dialog shows the fulfilled date.
+- Orders have a fulfilled date. Pacer sets it when the status changes to fulfilled, keeps it when an order is closed, and clears it if the order goes back to being worked on. Nobody sets it by hand. The dialog shows it.
 - Removed copy: the Needs attention caption, "Order number is assigned on save." and "Shipments are planned after the order is saved." The page description says the list runs from the earliest requested delivery.
+
+## After the third check
+- No closed date is used anywhere (the unused `closed_at` column is still in the database).
+- Moving an order from fulfilled back to open or in progress needs a reason (up to 100 characters), kept in the audit log only. The dialog shows a "Reason for reopening" field when that change is chosen.
+- Page descriptions don't name Larkspur Freight; only the header does.
+- Any button or link holding an icon lines it up with its text (one shared style).
+- In All orders the heading is on the left, and the search and filter buttons on the right.
 
 ## Later, with the Shipments page
 A shipment's route is stored as an ordered list of stops, each with its coordinates (and a label, so a stop can be shown as a place or address). Coordinates are better than addresses for this: a reroute swaps the list, and the map draws from it. Pickup location also lives on the shipment. None of this is built on the Orders page.

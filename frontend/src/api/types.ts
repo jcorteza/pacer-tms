@@ -110,7 +110,6 @@ export type OrderRow = {
   notes: string | null
   /** When it became fulfilled; empty until then. */
   fulfilledAt: string | null
-  closedAt: string | null
   createdAt: string
 }
 
@@ -132,6 +131,8 @@ export type OrderChanges = {
   clientReference?: string | null
   requestedDeliveryAt?: string
   estimatedDeliveryAt?: string | null
+  /** Why, for the audit log only. */
+  reason?: string
 }
 
 export type CarrierMode =

@@ -296,16 +296,16 @@ describe('adding an order', () => {
   });
 });
 
-describe('when an order is fulfilled or closed', () => {
-  const setStatus = async (id: number, status: string) =>
-    (await api().patch(`/orders/${id}`).set(await as()).send({ status }).expect(200)).body;
+describe('when an order is fulfilled', () => {
   const NOW = '2026-11-17T20:00:00.000Z';
+  const setStatus = async (id: number, status: string, reason?: string) =>
+    (await api().patch(`/orders/${id}`).set(await as()).send({ status, reason }).expect(200)).body;
 
-  it('has neither date until then', async () => {
+  it('has no fulfilled date until then', async () => {
     const { client } = await maple();
     const order = await createOrder(client.id);
 
-    expect((await api().get(`/orders/${order.id}`).set(await as()).expect(200)).body).toMatchObject({ fulfilledAt: null, closedAt: null });
+    expect((await api().get(`/orders/${order.id}`).set(await as()).expect(200)).body.fulfilledAt).toBeNull();
   });
 
   it('records when it was fulfilled, and keeps that if it is saved as fulfilled again', async () => {
@@ -317,30 +317,78 @@ describe('when an order is fulfilled or closed', () => {
     expect(await setStatus(order.id, 'fulfilled')).toMatchObject({ fulfilledAt: NOW });
   });
 
-  it('clears the fulfilled date if the order goes back to being worked on', async () => {
+  it('keeps the fulfilled date when the order is then closed or flagged', async () => {
     const { client } = await maple();
     const order = await createOrder(client.id);
     await setStatus(order.id, 'fulfilled');
 
-    expect(await setStatus(order.id, 'in progress')).toMatchObject({ status: 'in progress', fulfilledAt: null });
+    expect(await setStatus(order.id, 'closed')).toMatchObject({ fulfilledAt: NOW });
+    expect(await setStatus(order.id, 'flagged')).toMatchObject({ fulfilledAt: NOW });
   });
 
-  it('records when it was closed, keeps when it was fulfilled, and clears the closed date if reopened', async () => {
-    const { client } = await maple();
-    const order = await createOrder(client.id);
-    await setStatus(order.id, 'fulfilled');
-    vi.setSystemTime(new Date('2026-11-19T20:00:00.000Z'));
-
-    expect(await setStatus(order.id, 'closed')).toMatchObject({ closedAt: '2026-11-19T20:00:00.000Z', fulfilledAt: NOW });
-    expect(await setStatus(order.id, 'open')).toMatchObject({ closedAt: null });
-  });
-
-  it('refuses to have either date set directly', async () => {
+  it('refuses to have the date set directly', async () => {
     const { client } = await maple();
     const order = await createOrder(client.id);
 
     await api().patch(`/orders/${order.id}`).set(await as()).send({ fulfilledAt: NOW }).expect(400);
-    await api().patch(`/orders/${order.id}`).set(await as()).send({ closedAt: NOW }).expect(400);
+  });
+});
+
+describe('reopening a fulfilled order', () => {
+  const fulfilled = async () => {
+    const { client } = await maple();
+    return createOrder(client.id, { status: 'fulfilled', fulfilledAt: new Date('2026-11-16T12:00:00Z') });
+  };
+  const patch = async (id: number, change: object, status: number) =>
+    api().patch(`/orders/${id}`).set(await as()).send(change).expect(status);
+  const entries = () => db.select().from(statusChangeLog).where(eq(statusChangeLog.entityType, 'order'));
+
+  it.each(['open', 'in progress'])('needs a reason, for the audit log, to go back to %s', async (status) => {
+    const order = await fulfilled();
+
+    await patch(order.id, { status }, 400);
+    await patch(order.id, { status, reason: '   ' }, 400);
+    await patch(order.id, { status, reason: 'x'.repeat(101) }, 400);
+    const [unchanged] = await db.select().from(orders).where(eq(orders.id, order.id));
+    expect(unchanged.status).toBe('fulfilled');
+    expect(await entries()).toEqual([]);
+
+    const res = await patch(order.id, { status, reason: 'Delivered to the wrong store' }, 200);
+
+    expect(res.body).toMatchObject({ status, fulfilledAt: null });
+    expect(await entries()).toMatchObject([{ action: 'update', entityId: String(order.id), reason: 'Delivered to the wrong store' }]);
+  });
+
+  it('keeps the reason in the log and nowhere on the order', async () => {
+    const order = await fulfilled();
+
+    const res = await patch(order.id, { status: 'open', reason: 'Counted wrong' }, 200);
+
+    expect(JSON.stringify(res.body)).not.toContain('Counted wrong');
+  });
+
+  it('needs none to flag it or close it, or to move any other order between statuses', async () => {
+    const order = await fulfilled();
+    await patch(order.id, { status: 'flagged' }, 200);
+    const other = await createOrder((await createClient()).id, { status: 'in progress' });
+
+    await patch(other.id, { status: 'open' }, 200);
+    await patch(other.id, { status: 'in progress' }, 200);
+  });
+
+  it('logs a reason given for any other change too', async () => {
+    const { client } = await maple();
+    const order = await createOrder(client.id);
+
+    await patch(order.id, { status: 'flagged', reason: 'Port called' }, 200);
+
+    expect(await entries()).toMatchObject([{ reason: 'Port called' }]);
+  });
+
+  it('is not an edit by itself', async () => {
+    const order = await fulfilled();
+
+    await patch(order.id, { reason: 'Because' }, 400);
   });
 });
 

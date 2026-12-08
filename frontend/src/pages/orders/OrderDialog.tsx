@@ -10,7 +10,7 @@ import { Modal } from '../../components/Modal.tsx'
 import { ItemsSection, ShipmentsSection } from './OrderLines.tsx'
 import { destinationLabel, ORDER_STATUS_OPTIONS } from './labels.ts'
 
-type Values = { clientReference: string; requestedDay: string; estimatedDay: string; notes: string; status: OrderStatus }
+type Values = { clientReference: string; requestedDay: string; estimatedDay: string; notes: string; status: OrderStatus; reason: string }
 
 const valuesOf = (order: OrderDetails): Values => ({
   clientReference: order.clientReference ?? '',
@@ -18,7 +18,12 @@ const valuesOf = (order: OrderDetails): Values => ({
   estimatedDay: order.estimatedDeliveryAt ? calendarDay(order.estimatedDeliveryAt) : '',
   notes: order.notes ?? '',
   status: order.status,
+  reason: '',
 })
+
+/** Going back to being worked on from fulfilled needs a reason, which only the audit log keeps. */
+const isReopening = (values: Values, initial: Values) =>
+  initial.status === 'fulfilled' && (values.status === 'open' || values.status === 'in progress')
 
 /** Only what differs, for a PATCH. */
 function changesTo(values: Values, initial: Values): OrderChanges {
@@ -28,6 +33,7 @@ function changesTo(values: Values, initial: Values): OrderChanges {
   if (values.estimatedDay !== initial.estimatedDay) changes.estimatedDeliveryAt = values.estimatedDay ? noonUtc(values.estimatedDay) : null
   if (values.notes.trim() !== initial.notes.trim()) changes.notes = values.notes.trim() || null
   if (values.status !== initial.status) changes.status = values.status
+  if (isReopening(values, initial)) changes.reason = values.reason.trim()
   return changes
 }
 
@@ -66,10 +72,13 @@ function OrderForm({ details, onClose, onSaved }: { details: OrderDetails; onClo
   const [values, setValues] = useState(initial)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
+  const [reasonError, setReasonError] = useState<string | undefined>()
+  const reopening = isReopening(values, initial)
   const canEstimate = hasAnyRole(session!.user, ORDER_ESTIMATORS)
   const set = <K extends keyof Values>(key: K) => (value: Values[K]) => setValues((current) => ({ ...current, [key]: value }))
 
   const submit = async () => {
+    if (reopening && !values.reason.trim()) return setReasonError('Reason for reopening is required.')
     setBusy(true)
     setFailure(null)
     try {
@@ -116,6 +125,18 @@ function OrderForm({ details, onClose, onSaved }: { details: OrderDetails; onClo
       <section className="modal-section">
         <h3>Status and note</h3>
         <SelectField label="Status" options={ORDER_STATUS_OPTIONS} value={values.status} onChange={(status) => set('status')(status as OrderStatus)} />
+        {reopening && (
+          <TextField
+            label="Reason for reopening"
+            required
+            value={values.reason}
+            error={reasonError}
+            onChange={(reason) => {
+              set('reason')(reason)
+              setReasonError(undefined)
+            }}
+          />
+        )}
         <TextAreaField label="Note" value={values.notes} onChange={set('notes')} />
       </section>
     </Modal>

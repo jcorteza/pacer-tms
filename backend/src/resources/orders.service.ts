@@ -24,6 +24,8 @@ const destination = sql<{ id: string; nickname: string | null; address: string; 
 const containing = (term: string) => `%${term.replace(/[\\%_]/g, '\\$&')}%`;
 
 const FINISHED: OrderStatus[] = ['closed', 'fulfilled'];
+/** Statuses that mean an order is being worked on again. */
+const REOPENED: OrderStatus[] = ['open', 'in progress'];
 const hasNoShipments = sql`not exists (select 1 from ${shipments} where ${shipments.orderId} = ${orders.id} and ${shipments.deletedAt} is null)`;
 
 @Injectable()
@@ -79,21 +81,20 @@ export class OrdersService {
   }
 
   /**
-   * The changes, plus the dates a change of status brings: when it was fulfilled, and when it was closed.
-   * Saving the status it already has changes neither.
+   * What to save for a change of status: the changes, plus when it was fulfilled. Going back to being worked
+   * on from fulfilled takes a reason, which only the audit log keeps. Saving the status it already has changes nothing.
    */
-  async addStatusDates(id: number, changes: OrderChanges): Promise<Record<string, unknown>> {
+  async applyStatusChange(id: number, changes: Omit<OrderChanges, 'reason'>, reason?: string): Promise<Record<string, unknown>> {
     if (!changes.status) return changes;
     const [current] = await this.db.select({ status: orders.status }).from(orders).where(eq(orders.id, id));
     if (!current || current.status === changes.status) return changes;
 
     const { status } = changes;
-    return {
-      ...changes,
-      // Closing keeps the date it was fulfilled; anything else that isn't fulfilled clears it.
-      ...(status !== 'closed' && { fulfilledAt: status === 'fulfilled' ? new Date() : null }),
-      closedAt: status === 'closed' ? new Date() : null,
-    };
+    if (current.status === 'fulfilled' && REOPENED.includes(status) && !reason) {
+      throw new BadRequestException('A reason is needed to reopen a fulfilled order');
+    }
+    // Closing or flagging keeps the date it was fulfilled; going back to work clears it.
+    return { ...changes, ...(status === 'fulfilled' ? { fulfilledAt: new Date() } : REOPENED.includes(status) && { fulfilledAt: null }) };
   }
 
   /** Throws unless the user's roles may set an order's estimated delivery. */
@@ -125,7 +126,6 @@ export class OrdersService {
         requestedDeliveryAt: orders.requestedDeliveryAt,
         estimatedDeliveryAt: orders.estimatedDeliveryAt,
         fulfilledAt: orders.fulfilledAt,
-        closedAt: orders.closedAt,
         notes: orders.notes,
         createdAt: orders.createdAt,
       })

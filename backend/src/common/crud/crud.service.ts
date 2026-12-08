@@ -54,11 +54,11 @@ export class CrudService {
     });
   }
 
-  update(config: CrudConfig, userId: string, id: Id, body: Body) {
+  update(config: CrudConfig, userId: string, id: Id, body: Body, reason?: string) {
     return this.writeAndClearCache(config, async (tx) => {
       const [row] = await tx.update(config.table).set(body).where(this.live(config, id)).returning();
       if (!row) throw new NotFoundException();
-      await this.record(tx, config, 'update', id, userId);
+      await this.record(tx, config, 'update', id, userId, reason);
       return row;
     });
   }
