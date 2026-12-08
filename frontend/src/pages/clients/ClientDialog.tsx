@@ -15,7 +15,8 @@ type Props = {
   client?: Client
   readOnly: boolean
   onClose: () => void
-  onSaved: () => Promise<void>
+  /** Told which client was added or changed. */
+  onSaved: (client: Client) => Promise<void>
 }
 
 export function ClientDialog({ client, readOnly, onClose, onSaved }: Props) {
@@ -32,13 +33,14 @@ export function ClientDialog({ client, readOnly, onClose, onSaved }: Props) {
     setBusy(true)
     setFailure(null)
     try {
+      let saved = client
       if (client) {
         const changes = changesTo(values, initial)
-        if (Object.keys(changes).length > 0) await updateClient(api, client.id, changes)
+        if (Object.keys(changes).length > 0) saved = await updateClient(api, client.id, changes)
       } else {
-        await createClient(api, toClient(values))
+        saved = await createClient(api, toClient(values))
       }
-      await onSaved()
+      await onSaved(saved!)
     } catch (error) {
       // The only conflict a client can have is its name.
       if (error instanceof ApiError && error.status === 409) setErrors({ name: error.message })

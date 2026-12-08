@@ -449,3 +449,12 @@ textarea.input { padding: 10px 12px; resize: vertical; }
 .pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .pagination-buttons { display: flex; gap: 8px; }
 .card-body h2 { font-size: 16px; line-height: 22px; font-weight: 700; }
+
+/* Orders: the page's actions, and the Add order dialog's item lines and address form. */
+.header-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.dashed { border-style: dashed; display: inline-flex; align-items: center; gap: 8px; }
+.item-line { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto auto; gap: 12px; align-items: end; }
+.item-weight { min-width: 5rem; text-align: right; padding-bottom: 12px; color: var(--ink-muted); }
+.address-form { display: flex; flex-direction: column; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-subtle); }
+.error-text { margin: 0; color: var(--ink); font-weight: 600; }
+.modal-section .table { margin: 0; }

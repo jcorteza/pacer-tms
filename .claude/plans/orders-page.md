@@ -1,4 +1,4 @@
-# Orders page — agreed; tests in progress
+# Orders page — built, awaiting UI check
 Branch `orders-page`, off `documents-page`; Financials follows it. Mockups: the Orders artboards in https://claude.ai/artifact/MPtTE2jufMA22zyFebiD6B (`Main.dc.html`, `OrdersAddOrder.dc.html` and tablet versions), Decision Log #38.
 
 ## Decided

@@ -79,6 +79,58 @@ export type DocumentChanges = {
   file?: DocumentFile
 }
 
+export type OrderStatus = 'open' | 'in progress' | 'closed' | 'fulfilled' | 'flagged'
+
+/** One of a client's saved addresses. */
+export type ShippingAddress = {
+  id: string
+  clientId: string
+  nickname: string | null
+  address: string
+  city: string
+  state: string
+  zip: string
+}
+
+export type OrderRow = {
+  id: number
+  /** Its readable number, e.g. "ORD-12". */
+  code: string
+  clientId: string
+  client: string
+  clientReference: string | null
+  deliveryAddressId: string
+  destination: Omit<ShippingAddress, 'clientId'>
+  /** Calendar days, kept at noon UTC. */
+  requestedDeliveryAt: string
+  estimatedDeliveryAt: string | null
+  status: OrderStatus
+  shipmentsShipped: number
+  shipmentsTotal: number
+  notes: string | null
+  createdAt: string
+}
+
+export type OrderLine = { itemId: number; sku: string; name: string; quantity: number; weightLbs: string }
+export type OrderShipment = { id: number; number: string; name: string; quantity: number; status: string }
+export type OrderDetails = OrderRow & { items: OrderLine[]; shipments: OrderShipment[] }
+
+export type NewOrder = {
+  clientId: string
+  deliveryAddressId: string
+  requestedDeliveryAt: string
+  clientReference?: string
+  items: { itemId: number; quantity: number }[]
+}
+
+export type OrderChanges = {
+  status?: OrderStatus
+  notes?: string | null
+  clientReference?: string | null
+  requestedDeliveryAt?: string
+  estimatedDeliveryAt?: string | null
+}
+
 export type CarrierMode =
   | 'Road FTL'
   | 'Road LTL'
