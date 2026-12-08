@@ -296,6 +296,54 @@ describe('adding an order', () => {
   });
 });
 
+describe('when an order is fulfilled or closed', () => {
+  const setStatus = async (id: number, status: string) =>
+    (await api().patch(`/orders/${id}`).set(await as()).send({ status }).expect(200)).body;
+  const NOW = '2026-11-17T20:00:00.000Z';
+
+  it('has neither date until then', async () => {
+    const { client } = await maple();
+    const order = await createOrder(client.id);
+
+    expect((await api().get(`/orders/${order.id}`).set(await as()).expect(200)).body).toMatchObject({ fulfilledAt: null, closedAt: null });
+  });
+
+  it('records when it was fulfilled, and keeps that if it is saved as fulfilled again', async () => {
+    const { client } = await maple();
+    const order = await createOrder(client.id);
+
+    expect(await setStatus(order.id, 'fulfilled')).toMatchObject({ status: 'fulfilled', fulfilledAt: NOW });
+    vi.setSystemTime(new Date('2026-11-18T20:00:00.000Z'));
+    expect(await setStatus(order.id, 'fulfilled')).toMatchObject({ fulfilledAt: NOW });
+  });
+
+  it('clears the fulfilled date if the order goes back to being worked on', async () => {
+    const { client } = await maple();
+    const order = await createOrder(client.id);
+    await setStatus(order.id, 'fulfilled');
+
+    expect(await setStatus(order.id, 'in progress')).toMatchObject({ status: 'in progress', fulfilledAt: null });
+  });
+
+  it('records when it was closed, keeps when it was fulfilled, and clears the closed date if reopened', async () => {
+    const { client } = await maple();
+    const order = await createOrder(client.id);
+    await setStatus(order.id, 'fulfilled');
+    vi.setSystemTime(new Date('2026-11-19T20:00:00.000Z'));
+
+    expect(await setStatus(order.id, 'closed')).toMatchObject({ closedAt: '2026-11-19T20:00:00.000Z', fulfilledAt: NOW });
+    expect(await setStatus(order.id, 'open')).toMatchObject({ closedAt: null });
+  });
+
+  it('refuses to have either date set directly', async () => {
+    const { client } = await maple();
+    const order = await createOrder(client.id);
+
+    await api().patch(`/orders/${order.id}`).set(await as()).send({ fulfilledAt: NOW }).expect(400);
+    await api().patch(`/orders/${order.id}`).set(await as()).send({ closedAt: NOW }).expect(400);
+  });
+});
+
 describe('changing an order', () => {
   const patch = async (id: number, change: object, status: number, role: Role = 'Customer Service') =>
     api().patch(`/orders/${id}`).set(await as(role)).send(change).expect(status);

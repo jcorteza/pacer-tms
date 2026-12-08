@@ -138,7 +138,7 @@ h1, h2 { margin: 0; }
 .btn:hover { background: var(--brand-pressed); }
 .btn:disabled { background: var(--disabled-bg); color: var(--disabled-ink); cursor: not-allowed; }
 .btn-block { width: 100%; min-height: var(--control-lg); justify-content: center; font-size: 15px; }
-.btn-secondary { min-height: var(--control); padding: 0 18px; border: 1px solid var(--control-border); border-radius: var(--radius-md); background: var(--surface-card); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+.btn-secondary { min-height: var(--control); padding: 0 18px; border: 1px solid var(--control-border); border-radius: var(--radius-md); background: var(--surface-card); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .btn-secondary:hover { background: var(--surface-page); }
 .link-btn { min-height: 2.5rem; padding: 0 8px; border: 0; background: transparent; color: var(--brand); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
 .icon-btn { min-width: var(--control); min-height: var(--control); padding: 0; border: 0; background: transparent; border-radius: var(--radius-md); display: grid; place-items: center; color: var(--ink); cursor: pointer; flex: none; }

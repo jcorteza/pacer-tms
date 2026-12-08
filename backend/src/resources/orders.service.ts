@@ -9,7 +9,7 @@ import type { OrderStatus } from '../db/schema/orders.js';
 import { clients, items, orderItems, orders, shipments, shippingAddresses, users } from '../db/schema.js';
 import { StatusChangeLogService } from '../status-change-log/status-change-log.service.js';
 import { ORDER_ESTIMATORS } from '../users/roles.js';
-import type { NewOrder, OrderListQuery } from './orders.schemas.js';
+import type { NewOrder, OrderChanges, OrderListQuery } from './orders.schemas.js';
 
 export const PAGE_SIZE = 10;
 /** The group `CrudService` clears whenever an order is written, and clients, addresses and items too. */
@@ -78,6 +78,24 @@ export class OrdersService {
     return this.getOrder(id);
   }
 
+  /**
+   * The changes, plus the dates a change of status brings: when it was fulfilled, and when it was closed.
+   * Saving the status it already has changes neither.
+   */
+  async addStatusDates(id: number, changes: OrderChanges): Promise<Record<string, unknown>> {
+    if (!changes.status) return changes;
+    const [current] = await this.db.select({ status: orders.status }).from(orders).where(eq(orders.id, id));
+    if (!current || current.status === changes.status) return changes;
+
+    const { status } = changes;
+    return {
+      ...changes,
+      // Closing keeps the date it was fulfilled; anything else that isn't fulfilled clears it.
+      ...(status !== 'closed' && { fulfilledAt: status === 'fulfilled' ? new Date() : null }),
+      closedAt: status === 'closed' ? new Date() : null,
+    };
+  }
+
   /** Throws unless the user's roles may set an order's estimated delivery. */
   async requireMayEstimate(userId: string) {
     const [user] = await this.db.select({ roles: users.roles }).from(users).where(eq(users.id, userId));
@@ -106,6 +124,8 @@ export class OrdersService {
         destination,
         requestedDeliveryAt: orders.requestedDeliveryAt,
         estimatedDeliveryAt: orders.estimatedDeliveryAt,
+        fulfilledAt: orders.fulfilledAt,
+        closedAt: orders.closedAt,
         notes: orders.notes,
         createdAt: orders.createdAt,
       })

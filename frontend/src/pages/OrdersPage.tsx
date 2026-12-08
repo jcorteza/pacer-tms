@@ -95,7 +95,7 @@ function Orders({ canAddClients }: { canAddClients: boolean }) {
       <div className="page-header page-header-split">
         <div>
           <h1 className="page-title">Orders</h1>
-          <div className="page-intro">Every order for Larkspur Freight clients, with estimated delivery, status and shipments.</div>
+          <div className="page-intro">Orders for Larkspur Freight clients, earliest requested delivery first. Closed orders are not shown.</div>
         </div>
         <div className="header-actions">
           {canAddClients && (
@@ -115,7 +115,6 @@ function Orders({ canAddClients }: { canAddClients: boolean }) {
         <section className="card table-card" aria-label="Needs attention">
           <div className="card-head">
             <h2>Needs attention</h2>
-            <span className="caption">Flagged orders, earliest requested delivery first.</span>
           </div>
           {attention.length === 0 ? (
             <div className="empty">Nothing needs attention.</div>

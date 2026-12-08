@@ -108,6 +108,9 @@ export type OrderRow = {
   shipmentsShipped: number
   shipmentsTotal: number
   notes: string | null
+  /** When it became fulfilled; empty until then. */
+  fulfilledAt: string | null
+  closedAt: string | null
   createdAt: string
 }
 

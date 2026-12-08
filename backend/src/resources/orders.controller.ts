@@ -57,7 +57,7 @@ export class OrdersController {
   ) {
     // Checked first, so a refused edit changes nothing at all.
     if ('estimatedDeliveryAt' in changes) await this.orders.requireMayEstimate(userId);
-    await this.crud.update(ORDERS, userId, id, changes);
+    await this.crud.update(ORDERS, userId, id, await this.orders.addStatusDates(id, changes));
     return this.orders.getOrder(id);
   }
 

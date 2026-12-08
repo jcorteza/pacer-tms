@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "d307df6f-c1c5-4c14-9d1a-92649e4a2644",
+  "prevIds": [
+    "05d13e1c-c8a2-44b6-abc4-5c92087af651"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "fulfilled_at"
+      ],
+      "writes": [
+        "s|col|public.orders.fulfilled_at",
+        "n|col|public.orders.fulfilled_at",
+        "e|col|public.orders.fulfilled_at"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "fulfilled_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

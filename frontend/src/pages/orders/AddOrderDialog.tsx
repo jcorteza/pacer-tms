@@ -4,7 +4,6 @@ import type { Client, Item, ShippingAddress } from '../../api/types.ts'
 import { useAuth } from '../../auth/useAuth.ts'
 import { SelectField, TextField } from '../../components/fields.tsx'
 import { Icon } from '../../components/Icon.tsx'
-import { Message } from '../../components/Message.tsx'
 import { Modal } from '../../components/Modal.tsx'
 import { ClientDialog } from '../clients/ClientDialog.tsx'
 import { AddressForm } from './AddressForm.tsx'
@@ -69,7 +68,6 @@ export function AddOrderDialog({ lookups, canAddClients, onLookupsChange, onClos
         title="Add order"
         caption="For a client that already exists in Pacer TMS."
         submitLabel="Create order"
-        footnote="Order number is assigned on save."
         busy={busy}
         error={failure}
         onSubmit={() => void submit()}
@@ -190,7 +188,6 @@ export function AddOrderDialog({ lookups, canAddClients, onLookupsChange, onClos
             </button>
           </div>
         </section>
-        <Message>Shipments are planned after the order is saved.</Message>
       </Modal>
       {addingClient && (
         <ClientDialog

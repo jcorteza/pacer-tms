@@ -239,6 +239,8 @@ const orderRow = (id: number, status: string, over: Record<string, unknown> = {}
   shipmentsShipped: 0,
   shipmentsTotal: 0,
   notes: null as string | null,
+  fulfilledAt: null as string | null,
+  closedAt: null as string | null,
   createdAt: '2026-11-10T12:00:00.000Z',
   ...over,
 })

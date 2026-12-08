@@ -4,7 +4,7 @@ import type { OrderChanges, OrderDetails, OrderRow, OrderStatus } from '../../ap
 import { ORDER_ESTIMATORS, hasAnyRole } from '../../auth/roles.ts'
 import { useAuth } from '../../auth/useAuth.ts'
 import { SelectField, TextAreaField, TextField } from '../../components/fields.tsx'
-import { calendarDay, noonUtc } from '../../components/format.ts'
+import { calendarDay, dateLabel, noonUtc } from '../../components/format.ts'
 import { Message } from '../../components/Message.tsx'
 import { Modal } from '../../components/Modal.tsx'
 import { ItemsSection, ShipmentsSection } from './OrderLines.tsx'
@@ -98,6 +98,7 @@ function OrderForm({ details, onClose, onSaved }: { details: OrderDetails; onClo
         <TextField label="Client" value={details.client} onChange={() => {}} disabled />
         <TextField label="Ship to" value={destinationLabel(details.destination)} onChange={() => {}} disabled />
         <TextField label="Client reference" value={values.clientReference} onChange={set('clientReference')} />
+        {details.fulfilledAt && <TextField label="Fulfilled" value={dateLabel(details.fulfilledAt)} onChange={() => {}} disabled />}
         <div className="row">
           <TextField label="Requested delivery" type="date" value={values.requestedDay} onChange={set('requestedDay')} />
           <TextField

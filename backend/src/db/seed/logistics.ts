@@ -111,16 +111,18 @@ export async function seedLogistics(
     const createdAt = daysAgo(now, o.age);
     const client = clients[i % clients.length];
     return {
-      // Every third order has no client reference, and every fourth awaits a dispatcher's estimate.
+      // Every third order has no client reference. Only an open order can still be waiting for a dispatcher's estimate.
       clientReference: i % 3 === 2 ? null : `PO-2026-${1001 + i}`,
       createdAt,
+      // Delivered orders were fulfilled on delivery; a closed one was closed a little after.
+      fulfilledAt: o.status === 'fulfilled' || o.status === 'closed' ? daysAgo(now, o.age - 6) : null,
       closedAt: o.status === 'closed' ? daysAgo(now, o.age - 8) : null,
       clientId: client.id,
       deliveryAddressId: addresses.find((a) => a.clientId === client.id)!.id,
       status: o.status,
       // Days, kept at noon UTC.
       requestedDeliveryAt: noonUtc(addDays(createdAt, 14)),
-      estimatedDeliveryAt: i % 4 === 3 ? null : noonUtc(addDays(createdAt, 10)),
+      estimatedDeliveryAt: o.status === 'open' && i % 2 === 1 ? null : noonUtc(addDays(createdAt, 10)),
       notes: o.status === 'flagged' ? FLAGGED_NOTES[i % FLAGGED_NOTES.length] : null,
     };
   });

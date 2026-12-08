@@ -237,6 +237,18 @@ describe('orders page', () => {
       expect(field('Estimated delivery')).toHaveValue('2026-11-18')
     })
 
+    it('shows when a fulfilled order was fulfilled, and nothing of the kind for the others', async () => {
+      const fulfilled = { ...orderRows[0], status: 'fulfilled' as const, fulfilledAt: '2026-11-16T03:00:00.000Z' }
+      const { user } = await open({ rows: [fulfilled, orderRows[2]] })
+
+      await openOrder(user)
+      expect(field('Fulfilled')).toHaveValue('16 Nov 2026')
+      await press(user, 'Close')
+
+      await openOrder(user, 'ORD-14')
+      expect(dialog().queryByLabelText('Fulfilled')).not.toBeInTheDocument()
+    })
+
     it('lists the items with their weights in pounds', async () => {
       const { user } = await open()
 
@@ -493,14 +505,6 @@ describe('orders page', () => {
       await openAdd(user)
 
       expect(dialog().getByRole('button', { name: 'Add shipping address' })).toBeDisabled()
-    })
-
-    it('says shipments are planned after, and that the number is assigned on save', async () => {
-      const { user } = await open()
-      await openAdd(user)
-
-      expect(dialog().getByText(/shipments are planned after the order is saved/i)).toBeInTheDocument()
-      expect(dialog().getByText('Order number is assigned on save.')).toBeInTheDocument()
     })
 
     it('offers "Create new client instead", and the client made can be chosen', async () => {

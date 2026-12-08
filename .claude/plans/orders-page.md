@@ -36,6 +36,11 @@ Same approach as Documents: what the page shows is cached 24 hours and cleared b
 - **Order of the list:** from the earliest requested delivery to the latest, orders wanted the same day in the order they were added. Needs attention uses the same order.
 - An order closed outside Pacer drops off the page as soon as it's read, though its page is cached.
 
+## After the second check
+- Sample data makes sense: only an open order can still lack an estimated delivery. Fulfilled and closed orders have one, and a fulfilled date.
+- Orders have a fulfilled date (and the existing closed date). Pacer sets them when the status changes to fulfilled or closed, keeps the fulfilled date when an order is closed, and clears them if the order goes back to being worked on. Nobody sets them by hand. The dialog shows the fulfilled date.
+- Removed copy: the Needs attention caption, "Order number is assigned on save." and "Shipments are planned after the order is saved." The page description says the list runs from the earliest requested delivery.
+
 ## Later, with the Shipments page
 A shipment's route is stored as an ordered list of stops, each with its coordinates (and a label, so a stop can be shown as a place or address). Coordinates are better than addresses for this: a reroute swaps the list, and the map draws from it. Pickup location also lives on the shipment. None of this is built on the Orders page.
 
