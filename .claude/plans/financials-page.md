@@ -45,3 +45,16 @@ Branch `financials-page`, off `documents-page`. Overall plan: `ui-pages.md`. Moc
 6. **Accounting contact:** outgoing uses the client's accounting contact (or contact person); incoming the carrier's new one (or its contact). Carriers' view and edit screens get the fields.
 7. **No Reporting button** until its page exists.
 8. **Status names:** incoming unprocessed, flagged, validated, processed; outgoing created, sent, blocked, flagged, payment received, partial payment received, disputed.
+
+## Answers so far
+1. Tiles are filters, styled like Documents (the same tiles, no outer "Invoice status" container).
+4. Deleting: API only, with a reason.
+5. **Operations Management can also see Financials**, with the two Accounting roles.
+6. Accounting contact as proposed.
+7. No Reporting button.
+8. Outgoing statuses gain two: an **estimate** (before it's final) and one for **waiting on the carrier's invoice** to verify the total due. Names to confirm.
+- Times on Schedule and Team stay on the warehouse's clock. Everything else is shown in the browser's time zone.
+
+## Still open
+2. Linking an incoming invoice to shipments (see the question to you).
+3. Outgoing amount is **calculated** from pricing Larkspur sets, which an Accounting Manager configures. How it's calculated is not yet decided.
