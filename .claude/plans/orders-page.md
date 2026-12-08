@@ -42,7 +42,8 @@ Same approach as Documents: what the page shows is cached 24 hours and cleared b
 - Removed copy: the Needs attention caption, "Order number is assigned on save." and "Shipments are planned after the order is saved." The page description says the list runs from the earliest requested delivery.
 
 ## After the third check
-- No closed date is used anywhere (the unused `closed_at` column is still in the database).
+- No closed date is used anywhere, and the unused `closed_at` column is dropped (migration `drop_order_closed_at`).
+- Accounting Operations and Accounting Management may read orders (Orders is in their nav, order numbers can link to it). They can't add or change them: no Add order or New client buttons, and the dialog is read-only with no Save.
 - Moving an order from fulfilled back to open or in progress needs a reason (up to 100 characters), kept in the audit log only. The dialog shows a "Reason for reopening" field when that change is chosen.
 - Page descriptions don't name Larkspur Freight; only the header does.
 - Any button or link holding an icon lines it up with its text (one shared style).

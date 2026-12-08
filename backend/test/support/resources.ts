@@ -123,7 +123,7 @@ export const resources: Resource[] = [
     },
     patch: { status: 'flagged' },
     writeRoles: ORDER_ROLES,
-    readRoles: ORDER_ROLES,
+    readRoles: [...ORDER_ROLES, 'Accounting Operations', 'Accounting Management'],
     removeBody: { reason: 'Entered by mistake' },
   },
   {

@@ -22,6 +22,8 @@ export const DOCUMENT_WRITERS = ['Operations Management', 'Warehouse Management'
 
 /** The roles that see and add orders, and the ones that may set an order's estimated delivery. */
 export const ORDER_ROLES = ['Operations Management', 'Dispatcher', 'Customer Service'] as const
+/** Accounting may read orders, so it sees the page but can't add or change them. */
+export const ORDER_READERS = [...ORDER_ROLES, 'Accounting Operations', 'Accounting Management'] as const
 export const ORDER_ESTIMATORS = ['Operations Management', 'Dispatcher'] as const
 
 /** The roles that see the Carriers page, and of those, the ones that may change carriers. */

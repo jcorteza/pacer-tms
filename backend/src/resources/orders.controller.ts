@@ -7,7 +7,7 @@ import type { CrudConfig, SoftDeletable } from '../common/crud/crud.config.js';
 import { CrudService } from '../common/crud/crud.service.js';
 import { type RemoveReason, removeReason } from '../common/crud/remove-reason.js';
 import { orders } from '../db/schema.js';
-import { ORDER_ROLES } from '../users/roles.js';
+import { ORDER_READERS, ORDER_ROLES } from '../users/roles.js';
 import { type NewOrder, type OrderChanges, type OrderListQuery, newOrder, orderChanges, orderListQuery } from './orders.schemas.js';
 import { OrdersService, PAGE_SIZE } from './orders.service.js';
 
@@ -16,11 +16,11 @@ const ORDERS: CrudConfig = { entityType: 'order', table: orders as SoftDeletable
 
 /**
  * Every route needs a signed-in session, and each user's requests to a route are rate limited. Only the roles
- * that handle orders may read or add them, and a delete says why.
+ * that handle orders may add or change them, Accounting may also read them, and a delete says why.
  */
 @Controller('orders')
 // Decorators apply from the bottom up: the session check has to come before the role check.
-@RequireAnyRole(...ORDER_ROLES)
+@RequireAnyRole(...ORDER_READERS)
 @UseGuards(SessionGuard, ThrottlerGuard)
 export class OrdersController {
   constructor(
@@ -45,11 +45,13 @@ export class OrdersController {
   }
 
   @Post()
+  @RequireAnyRole(...ORDER_ROLES)
   createOrder(@Body({ schema: newOrder }) order: NewOrder, @CurrentUser() userId: string) {
     return this.orders.createOrder(userId, order);
   }
 
   @Patch(':id')
+  @RequireAnyRole(...ORDER_ROLES)
   async updateOrder(
     @Param('id', ParseIntPipe) id: number,
     @Body({ schema: orderChanges }) { reason, ...changes }: OrderChanges,
@@ -62,6 +64,7 @@ export class OrdersController {
   }
 
   @Delete(':id')
+  @RequireAnyRole(...ORDER_ROLES)
   @HttpCode(204)
   deleteOrder(
     @Param('id', ParseIntPipe) id: number,

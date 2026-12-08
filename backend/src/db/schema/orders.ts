@@ -20,8 +20,6 @@ export const orders = pgTable(
     createdAt: createdAt(),
     /** Set when the status becomes fulfilled, and cleared if the order goes back to being worked on. */
     fulfilledAt: timestamptz('fulfilled_at'),
-    /** Set when the status becomes closed, and cleared if it is reopened. */
-    closedAt: timestamptz('closed_at'),
     clientId: uuid('client_id')
       .notNull()
       .references(() => clients.id),

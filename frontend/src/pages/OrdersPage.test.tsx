@@ -47,7 +47,7 @@ describe('orders page', () => {
 
     it.each([
       ['Warehouse Management', warehouseManagerSession],
-      ['Accounting Management', sessionWithRoles('Accounting Management')],
+      ['Warehouse', sessionWithRoles('Warehouse')],
     ])('given only %s, shows the placeholder and requests nothing', async (_role: string, as: Session) => {
       const api = serveOrders()
       renderApp('/orders', { session: as })
@@ -56,6 +56,29 @@ describe('orders page', () => {
       expect(screen.queryByRole('link', { name: 'Orders' })).not.toBeInTheDocument()
       await new Promise((resolve) => setTimeout(resolve, 50)) // long enough for a stray request to show up
       expect(api.queries).toHaveLength(0)
+    })
+  })
+
+  describe('accounting', () => {
+    it.each(['Accounting Operations', 'Accounting Management'])('given %s, lists the orders without ways to add one', async (role: string) => {
+      await open({}, sessionWithRoles(role))
+
+      expect(screen.getByRole('link', { name: 'Orders' })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Add order' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'New client' })).not.toBeInTheDocument()
+    })
+
+    it('opens an order to read, with every field locked and nothing to save', async () => {
+      const { user } = await open({}, sessionWithRoles('Accounting Management'))
+
+      await openOrder(user)
+
+      expect(field('Client reference')).toBeDisabled()
+      expect(field('Requested delivery')).toBeDisabled()
+      expect(field('Estimated delivery')).toBeDisabled()
+      expect(field('Status')).toBeDisabled()
+      expect(field('Note')).toBeDisabled()
+      expect(dialog().queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument()
     })
   })
 

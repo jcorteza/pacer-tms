@@ -37,10 +37,10 @@ function changesTo(values: Values, initial: Values): OrderChanges {
   return changes
 }
 
-type Props = { order: OrderRow; onClose: () => void; onSaved: () => Promise<void> }
+type Props = { order: OrderRow; readOnly: boolean; onClose: () => void; onSaved: () => Promise<void> }
 
 /** An order in full. Its note, status, client reference and dates can change; its client, address and items can't. */
-export function OrderDialog({ order, onClose, onSaved }: Props) {
+export function OrderDialog({ order, readOnly, onClose, onSaved }: Props) {
   const { api } = useAuth()
   const [details, setDetails] = useState<OrderDetails | null>(null)
   const [failed, setFailed] = useState(false)
@@ -63,10 +63,20 @@ export function OrderDialog({ order, onClose, onSaved }: Props) {
       </Modal>
     )
   }
-  return <OrderForm details={details} onClose={onClose} onSaved={onSaved} />
+  return <OrderForm details={details} readOnly={readOnly} onClose={onClose} onSaved={onSaved} />
 }
 
-function OrderForm({ details, onClose, onSaved }: { details: OrderDetails; onClose: () => void; onSaved: () => Promise<void> }) {
+function OrderForm({
+  details,
+  readOnly,
+  onClose,
+  onSaved,
+}: {
+  details: OrderDetails
+  readOnly: boolean
+  onClose: () => void
+  onSaved: () => Promise<void>
+}) {
   const { api, session } = useAuth()
   const initial = valuesOf(details)
   const [values, setValues] = useState(initial)
@@ -95,13 +105,14 @@ function OrderForm({ details, onClose, onSaved }: { details: OrderDetails; onClo
     <Modal
       wide
       title={details.code}
-      submitLabel="Save changes"
-      footnote="Changes apply when you save."
+      submitLabel={readOnly ? undefined : 'Save changes'}
+      footnote={readOnly ? undefined : 'Changes apply when you save.'}
       busy={busy}
       error={failure}
       onSubmit={() => void submit()}
       onClose={onClose}
     >
+      <fieldset className="modal-fields" disabled={readOnly}>
       <section className="modal-section">
         <h3>Order</h3>
         <TextField label="Client" value={details.client} onChange={() => {}} disabled />
@@ -115,7 +126,7 @@ function OrderForm({ details, onClose, onSaved }: { details: OrderDetails; onClo
             type="date"
             value={values.estimatedDay}
             onChange={set('estimatedDay')}
-            disabled={!canEstimate}
+            disabled={readOnly || !canEstimate}
             hint="Until set, the requested delivery is shown."
           />
         </div>
@@ -139,6 +150,7 @@ function OrderForm({ details, onClose, onSaved }: { details: OrderDetails; onClo
         )}
         <TextAreaField label="Note" value={values.notes} onChange={set('notes')} />
       </section>
+      </fieldset>
     </Modal>
   )
 }

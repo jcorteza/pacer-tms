@@ -36,7 +36,9 @@ afterEach(() => vi.useRealTimers());
 
 /** The rule under test, written out here so the spec states it independently. */
 const ORDER_ROLES: Role[] = ['Operations Management', 'Dispatcher', 'Customer Service'];
+const ACCOUNTING: Role[] = ['Accounting Operations', 'Accounting Management'];
 const OTHERS = ROLES.filter((role) => !ORDER_ROLES.includes(role));
+const NO_ACCESS = OTHERS.filter((role) => !ACCOUNTING.includes(role));
 const ESTIMATORS: Role[] = ['Operations Management', 'Dispatcher'];
 
 const as = async (role: Role = 'Customer Service') => (await signedIn({ roles: [role] })).header;
@@ -52,6 +54,25 @@ async function maple() {
 }
 
 const day = (n: number) => new Date(Date.UTC(2026, 10, n, 12));
+
+describe('accounting', () => {
+  it.each(ACCOUNTING)('lets %s read orders but not change them', async (role) => {
+    const { client } = await maple();
+    const order = await createOrder(client.id, { status: 'flagged' });
+    const header = await as(role);
+
+    expect((await api().get('/orders').set(header).expect(200)).body.total).toBe(1);
+    expect((await api().get('/orders/attention').set(header).expect(200)).body).toHaveLength(1);
+    expect((await api().get(`/orders/${order.id}`).set(header).expect(200)).body.id).toBe(order.id);
+
+    await api().patch(`/orders/${order.id}`).set(header).send({ notes: 'Mine' }).expect(403);
+    await api().delete(`/orders/${order.id}`).set(header).send({ reason: 'Mistake' }).expect(403);
+  });
+
+  it.each(NO_ACCESS)('refuses %s reading orders with 403', async (role) => {
+    await api().get('/orders').set(await as(role)).expect(403);
+  });
+});
 
 describe('listed orders', () => {
   it('gives each order its number, client, destination, dates, status and shipments shipped of total', async () => {

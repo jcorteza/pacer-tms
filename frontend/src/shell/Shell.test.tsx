@@ -43,7 +43,7 @@ describe('app shell', () => {
   it.each([
     ['Operations Management', operationsManagerSession, ['Shipments', 'Orders', 'Documents', 'Schedule', 'Team', 'Clients', 'Carriers', 'Configuration', 'Account settings']],
     ['Warehouse Management', warehouseManagerSession, ['Shipments', 'Documents', 'Schedule', 'Team', 'Configuration', 'Account settings']],
-    ['Accounting Management', accountingManagerSession, ['Shipments', 'Documents', 'Clients', 'Carriers', 'Configuration', 'Account settings']],
+    ['Accounting Management', accountingManagerSession, ['Shipments', 'Orders', 'Documents', 'Clients', 'Carriers', 'Configuration', 'Account settings']],
     ['Warehouse', sessionWithRoles('Warehouse'), ['Shipments', 'Documents', 'Account settings']],
     ['Customer Service', sessionWithRoles('Customer Service'), ['Shipments', 'Orders', 'Documents', 'Clients', 'Account settings']],
   ])('given %s, lists the sections that role may open', (_role: string, roleSession: Session, links: string[]) => {

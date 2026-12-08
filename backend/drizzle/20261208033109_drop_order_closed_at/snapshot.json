@@ -1,0 +1,35 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "ea761371-fe4b-47c6-bd1d-08803dc03dfc",
+  "prevIds": [
+    "d307df6f-c1c5-4c14-9d1a-92649e4a2644"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "closed_at"
+      ],
+      "writes": [
+        "s|col|public.orders.closed_at",
+        "n|col|public.orders.closed_at",
+        "e|col|public.orders.closed_at"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"orders\",\"closed_at\"]"
+    }
+  ]
+}

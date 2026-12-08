@@ -5,7 +5,7 @@ import { listOrders, listOrdersNeedingAttention } from '../api/orders.ts'
 import { listShippingAddresses } from '../api/shipping-addresses.ts'
 import type { Page } from '../api/client.ts'
 import type { OrderRow } from '../api/types.ts'
-import { CLIENT_WRITERS, hasAnyRole, ORDER_ROLES } from '../auth/roles.ts'
+import { CLIENT_WRITERS, hasAnyRole, ORDER_READERS, ORDER_ROLES } from '../auth/roles.ts'
 import { useAuth } from '../auth/useAuth.ts'
 import { Icon } from '../components/Icon.tsx'
 import { Message } from '../components/Message.tsx'
@@ -28,14 +28,14 @@ type Query = { page: number; filter: string; search: string }
 export function OrdersPage() {
   const { session } = useAuth()
 
-  if (!hasAnyRole(session!.user, ORDER_ROLES)) return <NoAccess title="Orders" />
-  return <Orders canAddClients={hasAnyRole(session!.user, CLIENT_WRITERS)} />
+  if (!hasAnyRole(session!.user, ORDER_READERS)) return <NoAccess title="Orders" />
+  return <Orders canAdd={hasAnyRole(session!.user, ORDER_ROLES)} canAddClients={hasAnyRole(session!.user, CLIENT_WRITERS)} />
 }
 
 type Dialog = { kind: 'order'; order: OrderRow } | { kind: 'add'; lookups: Lookups } | { kind: 'client' } | null
 
 /** Its own component so orders are only requested for users who can see them. */
-function Orders({ canAddClients }: { canAddClients: boolean }) {
+function Orders({ canAdd, canAddClients }: { canAdd: boolean; canAddClients: boolean }) {
   const { api } = useAuth()
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState<Query>({ page: 1, filter: '', search: '' })
@@ -98,16 +98,18 @@ function Orders({ canAddClients }: { canAddClients: boolean }) {
           <div className="page-intro">Orders from the earliest requested delivery to the latest. Closed orders are not shown.</div>
         </div>
         <div className="header-actions">
-          {canAddClients && (
+          {canAdd && canAddClients && (
             <button className="btn-secondary" type="button" onClick={() => setDialog({ kind: 'client' })}>
               <Icon name="plus" size={18} />
               New client
             </button>
           )}
-          <button className="btn" type="button" onClick={() => void openAdd()}>
-            <Icon name="plus" size={18} />
-            Add order
-          </button>
+          {canAdd && (
+            <button className="btn" type="button" onClick={() => void openAdd()}>
+              <Icon name="plus" size={18} />
+              Add order
+            </button>
+          )}
         </div>
       </div>
       {failed && <Message tone="alert">Could not load the orders. Refresh the page to try again.</Message>}
@@ -151,7 +153,7 @@ function Orders({ canAddClients }: { canAddClients: boolean }) {
         )}
         {result?.data.length === 0 && <div className="empty">{isFiltered ? 'No orders match.' : 'No orders yet.'}</div>}
       </section>
-      {dialog?.kind === 'order' && <OrderDialog order={dialog.order} onClose={() => setDialog(null)} onSaved={closeAndReload} />}
+      {dialog?.kind === 'order' && <OrderDialog order={dialog.order} readOnly={!canAdd} onClose={() => setDialog(null)} onSaved={closeAndReload} />}
       {dialog?.kind === 'add' && (
         <AddOrderDialog
           lookups={dialog.lookups}
