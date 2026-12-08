@@ -404,7 +404,7 @@ export function serveShipments({
       const { body, refused } = await take(request)
       if (refused) return refused
       waiting.splice(0, waiting.length)
-      return HttpResponse.json(body.shipments, { status: 201 })
+      return HttpResponse.json(body.shipments as object[], { status: 201 })
     }),
     http.get('*/api/shipments', ({ request }) => {
       const query = Object.fromEntries(new URL(request.url).searchParams)
