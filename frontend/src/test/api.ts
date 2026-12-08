@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw'
-import { buildings, carrierRows, clientRows, documentRows, clients, itemLocations, mapleActivity, items, managers, sites } from './fixtures.ts'
+import { buildings, carrierRows, clientRows, documentRows, orderAddresses, orderCatalogue, orderDetails, orderRows, clients, itemLocations, mapleActivity, items, managers, sites } from './fixtures.ts'
 import { renoWarehouse, renoWeek } from './schedule-fixtures.ts'
 import { server } from './server.ts'
 
@@ -289,4 +289,78 @@ export function serveDocuments({ rows = documentRows, total }: { rows?: typeof d
   const lastCountQuery = () => countQueries.at(-1)
 
   return { queries, lastQuery, lastCountQuery, saves, failNextSave }
+}
+
+/** A stand-in for the order routes and what the dialog offers: clients, their addresses and items. */
+/** `total` fakes a longer list than the rows given. */
+export function serveOrders({
+  rows = orderRows,
+  attention,
+  total,
+}: { rows?: typeof orderRows; attention?: typeof orderRows; total?: number } = {}) {
+  const table: Record<string, unknown>[] = structuredClone(rows)
+  const queries: Record<string, string>[] = []
+  const saves: { method: string; path: string; body: unknown }[] = []
+  const addresses = structuredClone(orderAddresses)
+  const clients = structuredClone(clientRows) as Record<string, unknown>[]
+  let failure: number | null = null
+  const failNextSave = (status: number) => {
+    failure = status
+  }
+  const take = async (request: Request) => {
+    const body = (await request.json()) as Record<string, unknown>
+    saves.push({ method: request.method, path: new URL(request.url).pathname.replace(/^\/api/, ''), body })
+    const status = failure
+    failure = null
+    return { body, refused: status ? new HttpResponse(null, { status }) : null }
+  }
+
+  server.use(
+    http.get('*/api/orders/attention', () => HttpResponse.json(attention ?? table.filter((r) => r.status === 'flagged'))),
+    http.get('*/api/orders', ({ request }) => {
+      const query = Object.fromEntries(new URL(request.url).searchParams)
+      queries.push(query)
+      return HttpResponse.json(pageOf(table, Number(query.page ?? 1), 10, total ?? table.length))
+    }),
+    http.get('*/api/orders/:id', ({ params }) => {
+      const row = table.find((r) => String(r.id) === params.id) as (typeof orderRows)[number]
+      return HttpResponse.json(orderDetails(row))
+    }),
+    http.post('*/api/orders', async ({ request }) => {
+      const { body, refused } = await take(request)
+      if (refused) return refused
+      const row = { ...orderRows[2], id: 99, code: 'ORD-99', status: 'open', ...body }
+      table.unshift(row)
+      return HttpResponse.json(orderDetails(row as (typeof orderRows)[number]), { status: 201 })
+    }),
+    http.patch('*/api/orders/:id', async ({ request, params }) => {
+      const { body, refused } = await take(request)
+      if (refused) return refused
+      const row = table.find((r) => String(r.id) === params.id)!
+      Object.assign(row, body)
+      return HttpResponse.json(orderDetails(row as (typeof orderRows)[number]))
+    }),
+    http.get('*/api/shipping-addresses', () => HttpResponse.json(pageOf(addresses))),
+    http.post('*/api/shipping-addresses', async ({ request }) => {
+      const { body, refused } = await take(request)
+      if (refused) return refused
+      const row = { id: 'a-new', nickname: null, ...body } as (typeof addresses)[number]
+      addresses.push(row)
+      return HttpResponse.json(row, { status: 201 })
+    }),
+    http.get('*/api/items', () => HttpResponse.json(pageOf(orderCatalogue))),
+    http.get('*/api/clients', () => HttpResponse.json(pageOf(clients))),
+    http.post('*/api/clients', async ({ request }) => {
+      const { body, refused } = await take(request)
+      if (refused) return refused
+      const row = { id: 'c-new', notes: null, ...body }
+      clients.push(row)
+      return HttpResponse.json(row, { status: 201 })
+    }),
+  )
+
+  /** The latest list request's parameters. */
+  const lastQuery = () => queries.at(-1)
+
+  return { queries, lastQuery, saves, failNextSave }
 }

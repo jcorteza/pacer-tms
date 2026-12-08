@@ -226,3 +226,54 @@ export const documentRows = [
   documentRow(13, 'bill of lading', 'on file', 'Skybridge Air Cargo', { url: 'https://files.test/bol-13.pdf', orderId: 12, shipmentId: 34 }),
   documentRow(14, 'shipping label', 'requested', 'Maple & Birch Retail'),
 ]
+
+const orderRow = (id: number, status: string, over: Record<string, unknown> = {}) => ({
+  id,
+  code: `ORD-${id}`,
+  clientId: 'c-maple',
+  client: 'Maple & Birch Retail',
+  destination: 'Store 14 · 1180 Alder St, Portland, OR',
+  requestedDeliveryAt: '2026-11-19T12:00:00.000Z',
+  estimatedDeliveryAt: null as string | null,
+  status,
+  shipmentsShipped: 0,
+  shipmentsTotal: 0,
+  notes: null as string | null,
+  createdAt: '2026-11-10T12:00:00.000Z',
+  ...over,
+})
+
+/** Orders as `GET /orders` returns them: one in progress with an estimate, one flagged with a note, one with nothing planned. */
+export const orderRows = [
+  orderRow(12, 'in progress', { estimatedDeliveryAt: '2026-11-18T12:00:00.000Z', shipmentsShipped: 2, shipmentsTotal: 3 }),
+  orderRow(13, 'flagged', { notes: 'Damaged pallet at the port.' }),
+  orderRow(14, 'open', { client: 'Harbor Street Grocers', clientId: 'c-harbor', destination: '18 Harbor St, Cleveland, OH' }),
+]
+
+/** An order in full, as `GET /orders/:id` returns it. */
+export const orderDetails = (row: (typeof orderRows)[number], over: Record<string, unknown> = {}) => ({
+  ...row,
+  clientReference: 'MHG-PO-77120',
+  deliveryAddressId: 'a-14',
+  items: [
+    { itemId: 7, sku: 'MHG-2210', name: 'Oak side table', quantity: 24, weightLbs: '312.00' },
+    { itemId: 8, sku: 'MHG-0042', name: 'Ceramic planter', quantity: 36, weightLbs: '432.00' },
+  ],
+  shipments:
+    row.shipmentsTotal > 0
+      ? [{ id: 34, number: `ORD-${row.id}-34`, name: 'Oak side table', quantity: 24, status: 'in transit' }]
+      : [],
+  ...over,
+})
+
+export const orderAddresses = [
+  { id: 'a-14', clientId: 'c-maple', nickname: 'Store 14', address: '1180 Alder St', city: 'Portland', state: 'OR', zip: '97205' },
+  { id: 'a-22', clientId: 'c-maple', nickname: null, address: '55 Pine Ave', city: 'Salem', state: 'OR', zip: '97301' },
+  { id: 'a-h', clientId: 'c-harbor', nickname: 'Dock', address: '18 Harbor St', city: 'Cleveland', state: 'OH', zip: '44113' },
+]
+
+export const orderCatalogue = [
+  { id: 7, clientId: 'c-maple', sku: 'MHG-2210', name: 'Oak side table', weightLbs: '13.00' },
+  { id: 8, clientId: 'c-maple', sku: 'MHG-0042', name: 'Ceramic planter', weightLbs: '12.00' },
+  { id: 9, clientId: 'c-harbor', sku: 'HSG-1', name: 'Salsa case', weightLbs: '22.00' },
+]

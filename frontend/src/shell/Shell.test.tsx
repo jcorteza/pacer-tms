@@ -37,15 +37,15 @@ describe('app shell', () => {
   it('lists the sections in order', () => {
     renderApp('/', { session: operationsManagerSession })
 
-    expectLinks(['Shipments', 'Documents', 'Schedule', 'Team', 'Clients', 'Carriers', 'Configuration', 'Account settings'])
+    expectLinks(['Shipments', 'Orders', 'Documents', 'Schedule', 'Team', 'Clients', 'Carriers', 'Configuration', 'Account settings'])
   })
 
   it.each([
-    ['Operations Management', operationsManagerSession, ['Shipments', 'Documents', 'Schedule', 'Team', 'Clients', 'Carriers', 'Configuration', 'Account settings']],
+    ['Operations Management', operationsManagerSession, ['Shipments', 'Orders', 'Documents', 'Schedule', 'Team', 'Clients', 'Carriers', 'Configuration', 'Account settings']],
     ['Warehouse Management', warehouseManagerSession, ['Shipments', 'Documents', 'Schedule', 'Team', 'Configuration', 'Account settings']],
     ['Accounting Management', accountingManagerSession, ['Shipments', 'Documents', 'Clients', 'Carriers', 'Configuration', 'Account settings']],
     ['Warehouse', sessionWithRoles('Warehouse'), ['Shipments', 'Documents', 'Account settings']],
-    ['Customer Service', sessionWithRoles('Customer Service'), ['Shipments', 'Documents', 'Clients', 'Account settings']],
+    ['Customer Service', sessionWithRoles('Customer Service'), ['Shipments', 'Orders', 'Documents', 'Clients', 'Account settings']],
   ])('given %s, lists the sections that role may open', (_role: string, roleSession: Session, links: string[]) => {
     renderApp('/', { session: roleSession })
 
@@ -65,7 +65,7 @@ describe('app shell', () => {
   it('given no management role, leaves Configuration out of the nav', () => {
     renderApp('/')
 
-    expectLinks(['Shipments', 'Documents', 'Clients', 'Carriers', 'Account settings'])
+    expectLinks(['Shipments', 'Orders', 'Documents', 'Clients', 'Carriers', 'Account settings'])
   })
 
   it('opens the first section in the nav at the root address, and marks it current', () => {
@@ -94,7 +94,7 @@ describe('app shell', () => {
 
       expect(navToggle()).toHaveAccessibleName('Expand navigation')
       expect(navToggle()).toHaveAttribute('aria-expanded', 'false')
-      expectLinks(['Shipments', 'Documents', 'Clients', 'Carriers', 'Account settings'])
+      expectLinks(['Shipments', 'Orders', 'Documents', 'Clients', 'Carriers', 'Account settings'])
       expect(screen.getByRole('link', { name: 'Shipments' })).toHaveAttribute('title', 'Shipments')
       expect(within(primaryNav()).queryByText('Shipments')).not.toBeInTheDocument()
     })

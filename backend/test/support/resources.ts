@@ -32,8 +32,12 @@ export type Resource = {
   noRemove?: true;
   /** The status-change log doesn't log itself. */
   logsWrites?: false;
-  /** Roles allowed to create, update and delete. Left out, any signed-in user may. Reads are open either way. */
+  /** Roles allowed to create, update and delete. Left out, any signed-in user may. */
   writeRoles?: readonly Role[];
+  /** Roles allowed to read, when not every signed-in user may. */
+  readRoles?: readonly Role[];
+  /** What a delete must say for itself, such as its reason. */
+  removeBody?: Record<string, unknown>;
 };
 
 /** The configuration resources are edited from the Configuration page's sections. */
@@ -56,6 +60,9 @@ const DOCUMENT_ROLES: readonly Role[] = [
   'Dispatcher',
   'Customer Service',
 ];
+
+/** Who sees and adds orders. */
+const ORDER_ROLES: readonly Role[] = ['Operations Management', 'Dispatcher', 'Customer Service'];
 
 const code = (prefix: string, n: number) => `${prefix}${String(n).padStart(2, '0')}`;
 const at = '2027-01-10T00:00:00.000Z';
@@ -102,12 +109,22 @@ export const resources: Resource[] = [
     path: 'orders',
     entityType: 'order',
     table: schema.orders as SoftDeletable,
-    pageSize: 50,
+    pageSize: 10,
     setup: async () => {
       const client = await createClient();
-      return (n) => ({ po: `PO-${n}`, clientId: client.id, status: 'open', requestedDeliveryAt: at });
+      const address = await createShippingAddress(client.id);
+      const item = await createItem(client.id);
+      return () => ({
+        clientId: client.id,
+        deliveryAddressId: address.id,
+        requestedDeliveryAt: at,
+        items: [{ itemId: item.id, quantity: 5 }],
+      });
     },
-    patch: { status: 'closed' },
+    patch: { status: 'flagged' },
+    writeRoles: ORDER_ROLES,
+    readRoles: ORDER_ROLES,
+    removeBody: { reason: 'Entered by mistake' },
   },
   {
     path: 'shipments',
@@ -174,7 +191,7 @@ export const resources: Resource[] = [
     },
     patch: { status: 'flagged' },
     writeRoles: DOCUMENT_ROLES,
-    noRemove: true,
+    removeBody: { reason: 'Entered by mistake' },
   },
   {
     path: 'items',

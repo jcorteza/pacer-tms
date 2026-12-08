@@ -1,0 +1,353 @@
+/** What orders add to the generic resource routes (see resources.e2e-spec.ts for those and who may use them). */
+import type { INestApplication } from '@nestjs/common';
+import { eq } from 'drizzle-orm';
+import { orders, statusChangeLog } from '../src/db/schema.js';
+import {
+  closeDatabase,
+  createClient,
+  createItem,
+  createOrder,
+  createOrderItem,
+  createShipmentFor,
+  createShippingAddress,
+  db,
+  resetDatabase,
+} from '../src/db/test/helpers.js';
+import { ROLES, type Role } from '../src/users/roles.js';
+import { apiClient, createTestApp, signedIn } from './support/app.js';
+
+let app: INestApplication;
+const api = () => apiClient(app);
+
+beforeAll(async () => {
+  app = await createTestApp();
+});
+afterAll(async () => {
+  await app.close();
+  await closeDatabase();
+});
+beforeEach(async () => {
+  // Only the clock is faked, so cached entries can be aged. Sessions are checked against the database's clock.
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-17T20:00:00.000Z'));
+  await resetDatabase();
+});
+afterEach(() => vi.useRealTimers());
+
+/** The rule under test, written out here so the spec states it independently. */
+const ORDER_ROLES: Role[] = ['Operations Management', 'Dispatcher', 'Customer Service'];
+const OTHERS = ROLES.filter((role) => !ORDER_ROLES.includes(role));
+const ESTIMATORS: Role[] = ['Operations Management', 'Dispatcher'];
+
+const as = async (role: Role = 'Customer Service') => (await signedIn({ roles: [role] })).header;
+type Query = Record<string, string | number>;
+const list = async (query: Query = {}) => (await api().get('/orders').query(query).set(await as()).expect(200)).body;
+const codes = async (query: Query = {}): Promise<string[]> => (await list(query)).data.map((o: { code: string }) => o.code);
+
+async function maple() {
+  const client = await createClient({ name: 'Maple & Birch Retail' });
+  const address = await createShippingAddress(client.id, { nickname: 'Store 14', address: '1180 Alder St', city: 'Portland', state: 'OR', zip: '97205' });
+  const item = await createItem(client.id, { sku: 'MHG-2210', name: 'Oak side table', weightLbs: '13.00' });
+  return { client, address, item };
+}
+
+const day = (n: number) => new Date(Date.UTC(2026, 10, n, 12));
+
+describe('listed orders', () => {
+  it('gives each order its number, client, destination, dates, status and shipments shipped of total', async () => {
+    const { client, address, item } = await maple();
+    const order = await createOrder(client.id, {
+      deliveryAddressId: address.id,
+      requestedDeliveryAt: day(19),
+      estimatedDeliveryAt: day(18),
+      status: 'in progress',
+      notes: 'Rebooked for Monday.',
+    });
+    await createShipmentFor(order, item.id, { sentAt: day(16) });
+    await createShipmentFor(order, item.id, { sentAt: day(16) });
+    await createShipmentFor(order, item.id);
+
+    const [row] = (await list()).data;
+
+    expect(row).toMatchObject({
+      id: order.id,
+      code: `ORD-${order.id}`,
+      client: 'Maple & Birch Retail',
+      destination: 'Store 14 · 1180 Alder St, Portland, OR',
+      requestedDeliveryAt: day(19).toISOString(),
+      estimatedDeliveryAt: day(18).toISOString(),
+      status: 'in progress',
+      shipmentsShipped: 2,
+      shipmentsTotal: 3,
+      notes: 'Rebooked for Monday.',
+    });
+  });
+
+  it('gives a destination with no nickname as the address alone, and no estimate as null', async () => {
+    const client = await createClient();
+    const address = await createShippingAddress(client.id, { nickname: null, address: '9 Dock Rd', city: 'Reno', state: 'NV' });
+    await createOrder(client.id, { deliveryAddressId: address.id });
+
+    expect((await list()).data[0]).toMatchObject({ destination: '9 Dock Rd, Reno, NV', estimatedDeliveryAt: null });
+  });
+
+  it('comes newest first, ten to a page, with the total', async () => {
+    const client = await createClient();
+    const ids = [];
+    for (let n = 1; n <= 11; n++) ids.push((await createOrder(client.id, { createdAt: day(n) })).id);
+
+    const first = await list();
+
+    expect(first).toMatchObject({ page: 1, pageSize: 10, total: 11, totalPages: 2 });
+    expect(first.data[0].code).toBe(`ORD-${ids[10]}`);
+    expect((await codes({ page: 2 }))).toEqual([`ORD-${ids[0]}`]);
+  });
+
+  it('filters to open orders, flagged orders, or orders with no shipments', async () => {
+    const { client, item } = await maple();
+    const open = await createOrder(client.id, { status: 'open' });
+    const progress = await createOrder(client.id, { status: 'in progress' });
+    const flagged = await createOrder(client.id, { status: 'flagged' });
+    await createOrder(client.id, { status: 'closed' });
+    await createOrder(client.id, { status: 'fulfilled' });
+    await createShipmentFor(progress, item.id);
+    await createShipmentFor(flagged, item.id);
+
+    expect((await codes({ filter: 'open' })).sort()).toEqual([`ORD-${open.id}`, `ORD-${progress.id}`, `ORD-${flagged.id}`].sort());
+    expect(await codes({ filter: 'flagged' })).toEqual([`ORD-${flagged.id}`]);
+    expect((await list({ filter: 'no plan' })).total).toBe(3); // the open one, and the closed and fulfilled
+  });
+
+  it('searches the order number, the client name and the destination, ignoring capitals', async () => {
+    const { client, address } = await maple();
+    const other = await createClient({ name: 'Harbor Street Grocers' });
+    const mine = await createOrder(client.id, { deliveryAddressId: address.id });
+    await createOrder(other.id);
+
+    for (const search of [`ORD-${mine.id}`, 'birch retail', 'MAPLE', 'alder', 'portland', 'store 14']) {
+      expect(await codes({ search }), search).toEqual([`ORD-${mine.id}`]);
+    }
+  });
+
+  it('combines the search with a filter', async () => {
+    const { client } = await maple();
+    const flagged = await createOrder(client.id, { status: 'flagged' });
+    await createOrder(client.id, { status: 'open' });
+
+    expect(await codes({ search: 'maple', filter: 'flagged' })).toEqual([`ORD-${flagged.id}`]);
+  });
+
+  it('leaves out deleted orders', async () => {
+    const client = await createClient();
+    await createOrder(client.id, { deletedAt: new Date() });
+
+    expect(await list()).toMatchObject({ data: [], total: 0 });
+  });
+
+  it.each([
+    ['an unknown filter', { filter: 'delayed' }],
+    ['a page of zero', { page: 0 }],
+  ])('given %s, responds 400', async (_case, query) => {
+    await api().get('/orders').query(query).set(await as()).expect(400);
+  });
+});
+
+describe('GET /orders/attention', () => {
+  it('lists the flagged orders, oldest first, with their notes', async () => {
+    const client = await createClient();
+    const newer = await createOrder(client.id, { status: 'flagged', createdAt: day(10), notes: 'Reefer alarm.' });
+    const older = await createOrder(client.id, { status: 'flagged', createdAt: day(5), notes: 'Damaged pallet.' });
+    await createOrder(client.id, { status: 'open', createdAt: day(1) });
+
+    const res = await api().get('/orders/attention').set(await as()).expect(200);
+
+    expect(res.body.map((o: { code: string; notes: string }) => [o.code, o.notes])).toEqual([
+      [`ORD-${older.id}`, 'Damaged pallet.'],
+      [`ORD-${newer.id}`, 'Reefer alarm.'],
+    ]);
+  });
+});
+
+describe('an order in full', () => {
+  it('has its items, with weights, and its shipments, with their numbers', async () => {
+    const { client, address, item } = await maple();
+    const planter = await createItem(client.id, { sku: 'MHG-0042', name: 'Ceramic planter', weightLbs: '12.00' });
+    const order = await createOrder(client.id, { deliveryAddressId: address.id });
+    await createOrderItem(order.id, item.id, 24);
+    await createOrderItem(order.id, planter.id, 36);
+    const shipment = await createShipmentFor(order, item.id, { itemCount: 24, status: 'in transit' });
+
+    const res = await api().get(`/orders/${order.id}`).set(await as()).expect(200);
+
+    expect(res.body.items).toEqual([
+      { itemId: item.id, sku: 'MHG-2210', name: 'Oak side table', quantity: 24, weightLbs: '312.00' },
+      { itemId: planter.id, sku: 'MHG-0042', name: 'Ceramic planter', quantity: 36, weightLbs: '432.00' },
+    ]);
+    expect(res.body.shipments).toEqual([
+      { id: shipment.id, number: `ORD-${order.id}-${shipment.id}`, name: 'Oak side table', quantity: 24, status: 'in transit' },
+    ]);
+  });
+
+  it('has no shipments, as an empty list, before they are planned', async () => {
+    const { client } = await maple();
+    const order = await createOrder(client.id);
+
+    expect((await api().get(`/orders/${order.id}`).set(await as()).expect(200)).body.shipments).toEqual([]);
+  });
+});
+
+describe('adding an order', () => {
+  const body = async () => {
+    const { client, address, item } = await maple();
+    return { clientId: client.id, deliveryAddressId: address.id, requestedDeliveryAt: day(19).toISOString(), items: [{ itemId: item.id, quantity: 24 }] };
+  };
+  const post = async (payload: object, role: Role = 'Customer Service') =>
+    api().post('/orders').set(await as(role)).send(payload);
+
+  it.each(ORDER_ROLES)('lets %s add one, open, with its items and no estimate', async (role) => {
+    const res = await post({ ...(await body()), clientReference: 'MHG-PO-77120' }, role).expect(201);
+
+    expect(res.body).toMatchObject({
+      code: `ORD-${res.body.id}`,
+      status: 'open',
+      clientReference: 'MHG-PO-77120',
+      estimatedDeliveryAt: null,
+      items: [{ quantity: 24 }],
+      shipments: [],
+    });
+  });
+
+  it("refuses an address that isn't the client's, an item that isn't theirs, and a repeated item", async () => {
+    const mine = await body();
+    const other = await createClient();
+    const theirAddress = await createShippingAddress(other.id);
+    const theirItem = await createItem(other.id);
+
+    await post({ ...mine, deliveryAddressId: theirAddress.id }).expect(400);
+    await post({ ...mine, items: [{ itemId: theirItem.id, quantity: 1 }] }).expect(400);
+    await post({ ...mine, items: [...mine.items, ...mine.items] }).expect(400);
+  });
+
+  it.each([
+    ['no items', { items: [] }],
+    ['a quantity of zero', { items: [{ itemId: 1, quantity: 0 }] }],
+    ['a quantity that is not whole', { items: [{ itemId: 1, quantity: 1.5 }] }],
+    ['no client', { clientId: undefined }],
+    ['no address', { deliveryAddressId: undefined }],
+    ['no requested delivery', { requestedDeliveryAt: undefined }],
+    ['a status of its own', { status: 'closed' }],
+    ['an estimate of its own', { estimatedDeliveryAt: day(20).toISOString() }],
+    ['a blank client reference', { clientReference: '   ' }],
+  ])('given %s, responds 400 and saves nothing', async (_case, change) => {
+    await post({ ...(await body()), ...change }).expect(400);
+
+    expect((await list()).total).toBe(0);
+  });
+
+  it.each(OTHERS)('refuses %s with 403', async (role) => {
+    await post(await body(), role).expect(403);
+  });
+
+  it('shows the new order on the next read of a list already read', async () => {
+    expect(await codes()).toEqual([]);
+
+    const res = await post(await body()).expect(201);
+
+    expect(await codes()).toEqual([`ORD-${res.body.id}`]);
+  });
+});
+
+describe('changing an order', () => {
+  const patch = async (id: number, change: object, role: Role = 'Customer Service') =>
+    api().patch(`/orders/${id}`).set(await as(role)).send(change);
+
+  it('changes the status, note, requested delivery and client reference', async () => {
+    const { client } = await maple();
+    const order = await createOrder(client.id);
+
+    const res = await patch(order.id, {
+      status: 'flagged',
+      notes: 'Held at the port.',
+      requestedDeliveryAt: day(25).toISOString(),
+      clientReference: 'NEW-REF',
+    }).expect(200);
+
+    expect(res.body).toMatchObject({ status: 'flagged', notes: 'Held at the port.', requestedDeliveryAt: day(25).toISOString(), clientReference: 'NEW-REF' });
+  });
+
+  it.each([
+    ['the client', { clientId: 'x' }],
+    ['the address', { deliveryAddressId: 'x' }],
+    ['the items', { items: [] }],
+    ['an unknown status', { status: 'delayed' }],
+  ])('refuses %s', async (_case, change) => {
+    const { client } = await maple();
+    const order = await createOrder(client.id);
+
+    await patch(order.id, change).expect(400);
+  });
+
+  it.each(ESTIMATORS)('lets %s set and clear the estimated delivery', async (role) => {
+    const { client } = await maple();
+    const order = await createOrder(client.id);
+
+    const set = await patch(order.id, { estimatedDeliveryAt: day(21).toISOString() }, role).expect(200);
+    expect(set.body.estimatedDeliveryAt).toBe(day(21).toISOString());
+    const cleared = await patch(order.id, { estimatedDeliveryAt: null }, role).expect(200);
+    expect(cleared.body.estimatedDeliveryAt).toBeNull();
+  });
+
+  it('refuses Customer Service the estimated delivery, though not the rest of the same edit', async () => {
+    const { client } = await maple();
+    const order = await createOrder(client.id);
+
+    await patch(order.id, { estimatedDeliveryAt: day(21).toISOString() }).expect(403);
+    await patch(order.id, { notes: 'Called the client.' }).expect(200);
+    await patch(order.id, { notes: 'Again', estimatedDeliveryAt: day(21).toISOString() }).expect(403);
+
+    const [saved] = await db.select().from(orders).where(eq(orders.id, order.id));
+    expect(saved).toMatchObject({ notes: 'Called the client.', estimatedDeliveryAt: null });
+  });
+
+  it('shows a status changed outside Pacer at once, and other details after 24 hours', async () => {
+    const { client } = await maple();
+    const order = await createOrder(client.id, { notes: 'Before' });
+    await list();
+
+    await db.update(orders).set({ status: 'flagged', notes: 'After' }).where(eq(orders.id, order.id));
+    vi.setSystemTime(Date.now() + 24 * 3_600_000 - 60_000);
+    expect((await list()).data[0]).toMatchObject({ status: 'flagged', notes: 'Before' });
+
+    vi.setSystemTime(Date.now() + 60_000);
+    expect((await list()).data[0]).toMatchObject({ notes: 'After' });
+  });
+
+  it('shows a shipment added outside Pacer at once', async () => {
+    const { client, item } = await maple();
+    const order = await createOrder(client.id);
+    expect((await list()).data[0]).toMatchObject({ shipmentsShipped: 0, shipmentsTotal: 0 });
+
+    await createShipmentFor(order, item.id, { sentAt: day(16) });
+
+    expect((await list()).data[0]).toMatchObject({ shipmentsShipped: 1, shipmentsTotal: 1 });
+  });
+});
+
+describe('deleting an order', () => {
+  it('needs a reason, and saves it in the log', async () => {
+    const { client } = await maple();
+    const order = await createOrder(client.id);
+    const header = await as();
+
+    await api().delete(`/orders/${order.id}`).set(header).expect(400);
+    await api().delete(`/orders/${order.id}`).set(header).send({ reason: '   ' }).expect(400);
+    await api().delete(`/orders/${order.id}`).set(header).send({ reason: 'x'.repeat(101) }).expect(400);
+    expect((await list()).total).toBe(1);
+
+    await api().delete(`/orders/${order.id}`).set(header).send({ reason: 'Entered for the wrong client' }).expect(204);
+
+    expect((await list()).total).toBe(0);
+    const [entry] = await db.select().from(statusChangeLog).where(eq(statusChangeLog.action, 'delete'));
+    expect(entry).toMatchObject({ entityType: 'order', entityId: String(order.id), reason: 'Entered for the wrong client' });
+  });
+});

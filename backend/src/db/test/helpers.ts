@@ -70,15 +70,15 @@ export async function createClient(over: Partial<typeof schema.clients.$inferIns
   return row;
 }
 
-export async function createShippingAddress(clientId: string) {
+export async function createShippingAddress(clientId: string, over: Partial<typeof schema.shippingAddresses.$inferInsert> = {}) {
   const [row] = await db
     .insert(schema.shippingAddresses)
-    .values({ clientId, address: '9 Dock Rd', city: 'Reno', state: 'NV', zip: '89501' })
+    .values({ clientId, address: '9 Dock Rd', city: 'Reno', state: 'NV', zip: '89501', ...over })
     .returning();
   return row;
 }
 
-export async function createItem(clientId: string) {
+export async function createItem(clientId: string, over: Partial<typeof schema.items.$inferInsert> = {}) {
   const [row] = await db
     .insert(schema.items)
     .values({
@@ -92,6 +92,7 @@ export async function createItem(clientId: string) {
       widthIn: '4.00',
       heightIn: '4.00',
       cost: '40.00',
+      ...over,
     })
     .returning();
   return row;
@@ -115,14 +116,45 @@ export async function createCarrier(over: Partial<typeof schema.carriers.$inferI
   return row;
 }
 
-export async function createOrder(clientId: string) {
+/** An open order for the client, to one of their addresses (a new one unless `deliveryAddressId` says which). */
+export async function createOrder(clientId: string, over: Partial<typeof schema.orders.$inferInsert> = {}) {
+  const deliveryAddressId = over.deliveryAddressId ?? (await createShippingAddress(clientId)).id;
   const [row] = await db
     .insert(schema.orders)
     .values({
-      po: `PO-${next()}`,
       clientId,
+      deliveryAddressId,
       status: 'open',
-      requestedDeliveryAt: new Date('2027-01-10T00:00:00Z'),
+      requestedDeliveryAt: new Date('2027-01-10T12:00:00Z'),
+      ...over,
+    })
+    .returning();
+  return row;
+}
+
+export async function createOrderItem(orderId: number, itemId: number, quantity = 1) {
+  const [row] = await db.insert(schema.orderItems).values({ orderId, itemId, quantity }).returning();
+  return row;
+}
+
+/** A pending shipment of the item for the order, to the order's own address. */
+export async function createShipmentFor(
+  order: { id: number; clientId: string; deliveryAddressId: string },
+  itemId: number,
+  over: Partial<typeof schema.shipments.$inferInsert> = {},
+) {
+  const [row] = await db
+    .insert(schema.shipments)
+    .values({
+      orderId: order.id,
+      clientId: order.clientId,
+      itemId,
+      itemCount: 10,
+      deliveryAddressId: order.deliveryAddressId,
+      container: 'pallet',
+      weight: '100.00',
+      status: 'pending',
+      ...over,
     })
     .returning();
   return row;

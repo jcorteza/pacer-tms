@@ -1,7 +1,7 @@
 /** What documents add to the generic resource routes (see resources.e2e-spec.ts for those and who may change them). */
 import type { INestApplication } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
-import { documents } from '../src/db/schema.js';
+import { documents, statusChangeLog } from '../src/db/schema.js';
 import { closeDatabase, createCarrier, createClient, createDocument, db, resetDatabase } from '../src/db/test/helpers.js';
 import type { Role } from '../src/users/roles.js';
 import { apiClient, createTestApp, signedIn } from './support/app.js';
@@ -206,6 +206,35 @@ describe('who may see and save documents', () => {
     await api().get(`/documents/${doc.id}`).set(header).expect(200);
     await api().post('/documents').set(header).send({ type: 'bill of lading', status: 'requested', carrierId }).expect(403);
     await api().patch(`/documents/${doc.id}`).set(header).send({ status: 'flagged' }).expect(403);
+  });
+});
+
+describe('deleting a document', () => {
+  it('needs a reason, and saves it in the log', async () => {
+    const { carrierId } = await parties();
+    const doc = await createDocument({ carrierId });
+    const header = await reader();
+
+    await api().delete(`/documents/${doc.id}`).set(header).expect(400);
+    await api().delete(`/documents/${doc.id}`).set(header).send({ reason: '  ' }).expect(400);
+    expect((await list()).total).toBe(1);
+
+    await api().delete(`/documents/${doc.id}`).set(header).send({ reason: 'Uploaded twice' }).expect(204);
+
+    expect((await list()).total).toBe(0);
+    const [entry] = await db.select().from(statusChangeLog).where(eq(statusChangeLog.action, 'delete'));
+    expect(entry).toMatchObject({ entityType: 'document', entityId: String(doc.id), reason: 'Uploaded twice' });
+  });
+
+  it.each(ACCOUNTING)('refuses %s', async (role) => {
+    const { carrierId } = await parties();
+    const doc = await createDocument({ carrierId });
+
+    await api()
+      .delete(`/documents/${doc.id}`)
+      .set((await signedIn({ roles: [role] })).header)
+      .send({ reason: 'Uploaded twice' })
+      .expect(403);
   });
 });
 
