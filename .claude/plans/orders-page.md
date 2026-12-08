@@ -5,7 +5,7 @@ Branch `orders-page`, off `documents-page`; Financials follows it. Mockups: the 
 - Keep the current order statuses: open, in progress, closed, fulfilled, flagged.
 - An order stores only its **destination** (a saved shipping address of the client). Where goods are picked up, and the route, are shipment details, which can differ by item.
 - No Route column, no pick up site, no ETD anywhere. "What happened" becomes the order's Note.
-- The table has an **estimated delivery** column. The date the client asked for ("Deliver by") is in the dialog.
+- The table has an **estimated delivery** column. The date the client asked for ("Requested delivery") is in the dialog.
 - No Review button: every row is clickable and opens the order in the shared dialog.
 - Orders show as ORD-<id>. Seen by Operations Management, Dispatcher and Customer Service, who may also add them.
 - Deleting an order, shipment or document needs a reason, and is API only. Documents get that delete route too.
@@ -17,15 +17,15 @@ A shipment's route is stored as an ordered list of stops, each with its coordina
 ## The dialog (add, and the same one to view or edit)
 - Client (existing only), with "Create new client instead"; client reference (optional, in the dialog only).
 - Ship to: the client's saved addresses, with "Add shipping address".
-- Deliver by.
-- **Items:** what the order asks for, listed as SKU, description, quantity and weight in pounds, with "Add item". Items are the inventory items that already exist; what's new is the link between an order and them, with a quantity, as no table holds that today (a shipment holds one item and a count).
+- Requested delivery.
+- **Items:** what the client ordered, as lines of SKU, description, quantity and weight in pounds (the item's weight times the quantity, not stored), with "Add item". The inventory items already exist. The new `order_items` table stores one row per line: the order, the item and the quantity (for example order 12, item MHG-2210, 24). Nothing stores that today, and shipments don't exist yet when the order is added. Later, planning splits these lines into shipments, each taking one item.
 - **Shipments:** a read-only table (shipment number, item, quantity, status) filled in once shipments are planned. Until then a placeholder says shipments haven't been planned and are planned on the Shipments page.
 - Note and status, editable once the order exists.
 - "Order number is assigned on save."
 
 ## Testing plan
 **Database**
-- An order needs a client, a delivery address of that client, a deliver-by date and a known status; the client reference is optional.
+- An order needs a client, a delivery address of that client, a requested delivery date and a known status; the client reference is optional.
 - Order items need a real item and a quantity above zero, and an item appears once per order.
 
 **API (end-to-end)**
@@ -33,8 +33,8 @@ A shipment's route is stored as an ordered list of stops, each with its coordina
 - One list, newest first, 10 a page: each row's ORD number, client, destination, estimated delivery, status, shipments shipped of total, note.
 - Filters: Open, Flagged, No plan; search by order number, client name or destination; any combination. Needs attention lists flagged orders oldest first. Counts follow the filters.
 - An order's details include its items and its shipments.
-- Adding: needs a client, an address of that client, a deliver-by date and at least one of that client's items; refuses the rest; assigns the number.
-- Editing: status, note, deliver-by and client reference change; the rest don't.
+- Adding: needs a client, an address of that client, a requested delivery date and at least one of that client's items; refuses the rest; assigns the number.
+- Editing: status, note, requested delivery and client reference change; the rest don't.
 - Delete requires a reason, which is logged; documents get the same.
 - Status always current; other details cached 24h; writes show on the next read.
 
