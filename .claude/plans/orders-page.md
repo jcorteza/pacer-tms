@@ -1,53 +1,66 @@
-# Orders page — proposed, not yet agreed
-Branch `orders-page`, off `documents-page`; Financials then follows it. Mockups: the Orders artboards in https://claude.ai/artifact/MPtTE2jufMA22zyFebiD6B (`Main.dc.html`, `OrdersTablet.dc.html`), Decision Log #38.
+# Orders page — updated, not yet agreed
+Branch `orders-page`, off `documents-page`; Financials follows it. Mockups: the Orders artboards in https://claude.ai/artifact/MPtTE2jufMA22zyFebiD6B (`Main.dc.html`, `OrdersAddOrder.dc.html` and tablet versions), Decision Log #38.
 
-## What the mockup shows
-- **Needs attention:** delayed or exception orders, oldest first: order, client and route, status, what happened, ETD, a Review button.
-- **All orders:** search (order, client or site), filter All / Open / Delayed / No plan, table of order, client, route, ETD, ETA, status, sub-shipments ("2 of 3 shipped", or "Not planned"), paging.
-- **Buttons:** New client (the Clients add dialog) and Add order (a dialog, whose design isn't in the mockup; per #38 it has an add-shipping-address button).
+## Decided
+- Keep the current order statuses: open, in progress, closed, fulfilled, flagged.
+- No stored route: routes may stop at several warehouses. The order holds where it is picked up and where it goes.
+- No ETD anywhere. "What happened" becomes the order's Note.
+- No Review button: every row is clickable and opens the order in the shared dialog.
+- Orders show as ORD-<id>. Seen by Operations Management, Dispatcher and Customer Service, who may also add them.
+- Deleting an order, shipment or document needs a reason, and is API only (no delete button). Documents get that delete route too.
 
-## Gaps between the mockup and the data
-| Mockup | Database today |
-|---|---|
-| Route, "Central DC → Store 14" | Orders have no origin or destination; shipments carry the delivery address |
-| ETD | Orders have a requested and an estimated delivery, no departure |
-| Status: pending pickup, in transit, delayed, exception, delivered | Orders: open, in progress, closed, fulfilled, flagged |
-| "What happened" | No field |
-| Sub-shipments "2 of 3 shipped" | Counted from the order's shipments |
+## What the mockups show
+- **Needs attention:** orders that need a look, oldest first.
+- **All orders:** search, a filter row, table, "Showing N of M", paging.
+- **Add order dialog:** client (existing only) with "Create new client instead"; client reference (optional); pick up from; ship to (the client's saved addresses) with "Add shipping address"; deliver by; an items table (SKU, description, quantity, weight) with "Add item"; "Shipments are planned after the order is saved"; "Order number is assigned on save."
+
+## Gaps with the data, and my proposals
+| Mockup | Today | Proposal |
+|---|---|---|
+| Pick up from, ship to | No origin or address on orders | Add both to the order |
+| Items on the order | None (a shipment holds one item) | New order items table: item and quantity |
+| Client reference, optional | `po`, required | Rename to client reference, optional |
+| Deliver by | Requested delivery date | Same |
+| ETA | Estimated delivery date | Same, "Not set" until shipments are planned |
+| Status pills (delayed, exception…) | Open, in progress, closed, fulfilled, flagged | Open: dashed clock. In progress: arrow. Fulfilled: check. Closed: grey. Flagged: dark with alert |
+| Needs attention (delayed or exception) | — | Flagged orders, oldest first, with their Note |
+| Filters All / Open / Delayed / No plan | — | All / Open / Flagged / No plan |
+| Route column | — | Pick up from and Ship to as separate columns |
+| Weight in kg | Items are in lbs | Show lbs |
 
 ## Testing plan
 **Database**
-- Orders need an origin site, a delivery address of the client's, a departure and delivery estimate, and a known status; PO numbers can repeat across clients but not within one client.
+- An order needs a client, pick up site, a delivery address of that client, a deliver-by date and a known status; the client reference is optional.
+- Order items need a real item and a quantity above zero.
 
 **API (end-to-end)**
-- Roles: who sees and who adds orders.
-- One list, newest first, 10 a page, each row with its ORD number, client, route, ETD, ETA, status and shipments shipped of total.
-- Filters: Open, Delayed, No plan; search by order number, client name or site; any combination.
-- Needs attention: delayed and exception orders, oldest ETD first.
-- Counts follow the filters. Status always current; other details cached 24h.
-- Adding: needs a client, PO, site, address of that client, dates in order; refuses the rest.
-- Delete requires a reason, logged.
+- Roles: the three roles may read and add; others get 403.
+- One list, newest first, 10 a page: each row's ORD number, client, pick up site, ship to, ETA, deliver by, status, shipments shipped of total, note.
+- Filters: Open, Flagged, No plan; search by order number, client, site or city; any combination. Needs attention lists flagged orders oldest first. Counts follow the filters.
+- Adding: needs client, site, an address of that client, a deliver-by date and at least one item, all items the client's; refuses the rest; assigns the number.
+- Editing: status, note, deliver-by and client reference change; the rest don't.
+- Delete requires a reason, which is logged; documents get the same.
+- Status always current; other details cached 24h; writes show on the next read.
 
-**UI**
+**UI (given/when/then)**
 - Nav entry and route by role.
 - Needs attention, table, search, filters, paging, empty and failed states.
-- Add order: errors; address choices follow the client; adding a shipping address on the spot; the order appears.
-- New client opens the Clients dialog and the new client can be chosen.
-- Review opens the order's dialog.
+- Every row opens the order dialog: details, items, shipments with their numbers and statuses; editing the note and status.
+- Add order: errors; addresses follow the client; Add shipping address on the spot; Add item; the order appears. "Create new client instead" opens the Clients dialog and the new client can be chosen (hidden for roles that may not add clients).
+
+**Existing tests that change:** `test/support/resources.ts`, database, cache and nav tests; the Documents page's API tests (delete with a reason).
 
 ## Build
-- **Data:** add origin site, delivery address, departure estimate and a short "what happened" note; named order statuses.
-- **API:** a combined list and counts, needs-attention list, guarded create and edit, delete with reason.
-- **UI:** `pages/OrdersPage.tsx`, `pages/orders/`; reuses tiles/filters/pagination from Documents and the Clients dialog.
-- **Nav:** Orders after Shipments; order numbers become links from Documents and Financials.
-- **Seed:** new fields, spread-out statuses.
+- **Data:** orders gain pick up site and delivery address, client reference replaces PO, named statuses; new `order_items`.
+- **API:** combined list, needs attention and counts; guarded create and edit; delete with reason.
+- **UI:** `pages/OrdersPage.tsx`, `pages/orders/`; reuses the shared dialog, tiles, filters, pagination, the Clients dialog and the document filter pattern.
+- **Nav:** Orders after Shipments. Order numbers link here from Documents and Financials.
+- **Seed:** pick up sites, addresses, items and notes on flagged orders.
 
-## Open questions (recommended defaults)
-1. **Statuses:** the five in the mockup, replacing the current set. "Open" means not delivered; Delayed and Exception also feed Needs attention.
-2. **Route:** the order stores an origin site and a delivery address, chosen when adding it. Shipments use the address by default.
-3. **Departure:** a new `ETD` field on the order, alongside the existing delivery estimate (ETA).
-4. **What happened:** a short note on the order, shown for delayed or exception orders.
-5. **Who sees Orders:** Operations Management, Dispatcher and Customer Service; Warehouse roles and Accounting don't. Who adds: the same three.
-6. **Review:** opens a read dialog (details, shipments with their numbers and statuses) with the note and status editable; real shipment handling belongs to the Shipments page.
-7. **Order numbers:** ORD-<id>. Documents and Financials show them as links to this page.
-8. **Deleting:** API only, with a required reason.
+## To confirm (recommended)
+1. **Pick up and ship to:** shown as two columns instead of "Route".
+2. **Items:** a new order items table, since the dialog lists them.
+3. **"Requested ETD"** in the Add order dialog: remove it, leaving only Deliver by.
+4. **Filters:** All, Open (not closed or fulfilled), Flagged, No plan.
+5. **Editing after creation:** only status, note, deliver-by and client reference, since items and sites feed shipments.
+6. **Client reference:** optional, as in the dialog; the existing PO column becomes it.

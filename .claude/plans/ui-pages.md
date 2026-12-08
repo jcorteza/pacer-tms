@@ -82,7 +82,7 @@ Added after this plan. The `orders` table and `/orders` routes already exist. Mo
 - **Later:** Reporting with CSV export; automatic status updates.
 
 ## Deleting needs a reason
-- Deleting an invoice (client or carrier) requires a reason, recorded in the audit log. Planned with Financials.
+- Deleting an invoice (client or carrier), order, shipment or document requires a reason, recorded in the audit log; API only, no delete button. Invoices are planned with Financials, orders with Orders, documents as a follow-up.
 - Deleting an order or a shipment requires a reason too. Planned with those pages.
 - Rows have a hover wherever they're clickable.
 
