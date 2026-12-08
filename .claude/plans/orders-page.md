@@ -1,4 +1,4 @@
-# Orders page — updated, not yet agreed
+# Orders page — agreed; tests in progress
 Branch `orders-page`, off `documents-page`; Financials follows it. Mockups: the Orders artboards in https://claude.ai/artifact/MPtTE2jufMA22zyFebiD6B (`Main.dc.html`, `OrdersAddOrder.dc.html` and tablet versions), Decision Log #38.
 
 ## Decided
@@ -10,6 +10,9 @@ Branch `orders-page`, off `documents-page`; Financials follows it. Mockups: the 
 - Orders show as ORD-<id>. Seen by Operations Management, Dispatcher and Customer Service, who may also add them.
 - Deleting an order, shipment or document needs a reason, and is API only. Documents get that delete route too.
 - Weights show in pounds.
+
+- The order's items live in a table of their own, `order_items` (order, item, quantity), not a column: the database then checks that each item exists, that an item appears once per order and that a quantity is above zero, and can answer which orders include an item. (JSON columns suit the clients' contacts, which point at nothing else.)
+- Estimated delivery is optional. Lists show the requested delivery in its place until someone sets it; only Operations Management and Dispatcher can.
 
 ## Later, with the Shipments page
 A shipment's route is stored as an ordered list of stops, each with its coordinates (and a label, so a stop can be shown as a place or address). Coordinates are better than addresses for this: a reroute swaps the list, and the map draws from it. Pickup location also lives on the shipment. None of this is built on the Orders page.
