@@ -101,7 +101,7 @@ export async function seedStatusLog(
   });
 
   const rows = [
-    ...allOrders.map((o) => entry('order', o.id, 'create', `Created order ${o.po}`, actors.dispatcher, o.createdAt)),
+    ...allOrders.map((o) => entry('order', o.id, 'create', `Created order ORD-${o.id}`, actors.dispatcher, o.createdAt)),
     ...all.flatMap((s) => [
       entry('shipment', s.id, 'create', `Created shipment ${s.trackingCode}`, actors.dispatcher, s.createdAt),
       ...(s.sentAt ? [entry('shipment', s.id, 'update', 'Status changed to in transit', actors.warehouse, s.sentAt)] : []),

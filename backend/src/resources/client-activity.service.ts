@@ -2,10 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, count, desc, eq, isNull, ne, notInArray, sql } from 'drizzle-orm';
 import type { Db } from '../db/db.js';
+import type { OrderStatus } from '../db/schema/orders.js';
 import { invoices, orders } from '../db/schema.js';
 
 /** Order statuses that mean nothing more is to be done. */
-const FINISHED_ORDERS = ['closed', 'fulfilled'];
+const FINISHED_ORDERS: OrderStatus[] = ['closed', 'fulfilled'];
 /** Any other invoice status leaves it open. */
 const PAID_INVOICE = 'payment received';
 

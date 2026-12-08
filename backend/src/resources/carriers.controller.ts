@@ -29,6 +29,8 @@ const CARRIERS: CrudConfig = {
   pageSize: 20,
   cached: true,
   ttlMs: TTL.carriers,
+  // Documents show the carrier's name.
+  alsoClears: ['document'],
 };
 const { insert: createBody, update: updateBody } = crudSchemas(CARRIERS.table, { fields: carrierFields });
 

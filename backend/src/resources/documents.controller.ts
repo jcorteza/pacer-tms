@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Inject, NotFoundException, Param, ParseIntPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Inject, NotFoundException, Param, ParseIntPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { RequireAnyRole } from '../auth/roles.guard.js';
@@ -6,6 +6,7 @@ import { SessionGuard } from '../auth/session.guard.js';
 import type { CrudConfig, SoftDeletable } from '../common/crud/crud.config.js';
 import { crudSchemas } from '../common/crud/crud.schemas.js';
 import { CrudService } from '../common/crud/crud.service.js';
+import { type RemoveReason, removeReason } from '../common/crud/remove-reason.js';
 import { documents } from '../db/schema.js';
 import { DOCUMENT_WRITERS } from '../users/roles.js';
 import { type DocumentFile, storeDocumentFile } from './document-storage.js';
@@ -21,7 +22,7 @@ type Body = Record<string, unknown> & { file?: DocumentFile };
 
 /**
  * Every route needs a signed-in session, and each user's requests to a route are rate limited. Anyone may
- * read documents; the operations roles add and change them. Documents are never deleted.
+ * read documents; the operations roles add, change and delete them, and a delete says why.
  */
 @Controller('documents')
 @UseGuards(SessionGuard, ThrottlerGuard)
@@ -68,5 +69,16 @@ export class DocumentsController {
     if (Object.keys(changes).length > 0) await this.crud.update(DOCUMENTS, userId, id, changes);
     else await this.crud.get(DOCUMENTS, id);
     return this.documents.getDocument(id);
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  @RequireAnyRole(...DOCUMENT_WRITERS)
+  deleteDocument(
+    @Param('id', ParseIntPipe) id: number,
+    @Body({ schema: removeReason }) { reason }: RemoveReason,
+    @CurrentUser() userId: string,
+  ) {
+    return this.crud.remove(DOCUMENTS, userId, id, reason);
   }
 }

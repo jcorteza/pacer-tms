@@ -64,7 +64,7 @@ export class CrudService {
   }
 
   /** Soft delete: the row stays, hidden from every read. */
-  async remove(config: CrudConfig, userId: string, id: Id) {
+  async remove(config: CrudConfig, userId: string, id: Id, reason?: string) {
     await this.writeAndClearCache(config, async (tx) => {
       const [row] = await tx
         .update(config.table)
@@ -72,7 +72,7 @@ export class CrudService {
         .where(this.live(config, id))
         .returning({ id: config.table.id });
       if (!row) throw new NotFoundException();
-      await this.record(tx, config, 'delete', id, userId);
+      await this.record(tx, config, 'delete', id, userId, reason);
     });
   }
 
@@ -101,9 +101,9 @@ export class CrudService {
     return and(eq(table.id, id), isNull(table.deletedAt));
   }
 
-  private async record(tx: Tx, config: CrudConfig, action: AuditAction, id: Id, userId: string) {
+  private async record(tx: Tx, config: CrudConfig, action: AuditAction, id: Id, userId: string, reason?: string) {
     if (config.logsWrites === false) return;
     await this.log.record(tx, { // The log itself has `logsWrites: false`, so it never gets here.
-      entityType: config.entityType as AuditEntityType, entityId: String(id), action, userId });
+      entityType: config.entityType as AuditEntityType, entityId: String(id), action, userId, reason });
   }
 }

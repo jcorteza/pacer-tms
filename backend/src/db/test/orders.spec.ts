@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { orderItems, orders } from '../schema.js';
+import type { OrderStatus } from '../schema/orders.js';
 import {
   closeDatabase,
   createClient,
@@ -19,7 +20,7 @@ describe('orders', () => {
   const valid = async () => {
     const client = await createClient();
     const address = await createShippingAddress(client.id);
-    return { clientId: client.id, deliveryAddressId: address.id, status: 'open', requestedDeliveryAt: new Date('2027-01-10T12:00:00Z') };
+    return { clientId: client.id, deliveryAddressId: address.id, status: 'open' as OrderStatus, requestedDeliveryAt: new Date('2027-01-10T12:00:00Z') };
   };
 
   it('given only what is required, when saved, then the client reference, estimate and note are empty', async () => {
@@ -40,10 +41,10 @@ describe('orders', () => {
   });
 
   it('given a status that does not exist, when saved, then it is rejected', async () => {
-    await expectPgError(db.insert(orders).values({ ...(await valid()), status: 'delayed' }), '23514');
+    await expectPgError(db.insert(orders).values({ ...(await valid()), status: 'delayed' as never }), '23514');
   });
 
-  it.each(['open', 'in progress', 'closed', 'fulfilled', 'flagged'])('given the %s status, when saved, then it is accepted', async (status) => {
+  it.each<OrderStatus>(['open', 'in progress', 'closed', 'fulfilled', 'flagged'])('given the %s status, when saved, then it is accepted', async (status) => {
     const [order] = await db.insert(orders).values({ ...(await valid()), status }).returning();
 
     expect(order.status).toBe(status);

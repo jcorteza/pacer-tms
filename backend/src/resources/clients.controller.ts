@@ -27,6 +27,8 @@ const CLIENTS: CrudConfig = {
   table: clients as SoftDeletable,
   pageSize: 20,
   cached: true,
+  // Orders and documents show the client's name.
+  alsoClears: ['order', 'document'],
 };
 const { insert: createBody, update: updateBody } = crudSchemas(CLIENTS.table, { fields: clientFields });
 

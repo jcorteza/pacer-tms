@@ -1,26 +1,59 @@
-import { integer, pgTable, text, uuid } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { check, foreignKey, integer, pgTable, primaryKey, text, uuid } from 'drizzle-orm/pg-core';
 import { carrierInvoices, carriers } from './carriers.js';
 import { clients, shippingAddresses } from './clients.js';
-import { createdAt, deletedAt, exactDecimal, intId, timestamptz } from './columns.js';
+import { createdAt, deletedAt, exactDecimal, intId, isOneOf, timestamptz } from './columns.js';
 import { items } from './items.js';
 import { users } from './users.js';
 import { buildingCodes, warehouseCodes } from './warehouses.js';
 
-export const orders = pgTable('orders', {
-  id: intId(),
-  deletedAt: deletedAt(),
-  po: text('po').notNull(),
-  createdAt: createdAt(),
-  closedAt: timestamptz('closed_at'),
-  clientId: uuid('client_id')
-    .notNull()
-    .references(() => clients.id),
-  status: text('status').notNull(),
-  requestedDeliveryAt: timestamptz('requested_delivery_at').notNull(),
-  /** UTC; converted to local time in the UI. */
-  estimatedDeliveryAt: timestamptz('estimated_delivery_at'),
-  notes: text('notes'),
-});
+export const ORDER_STATUSES = ['open', 'in progress', 'closed', 'fulfilled', 'flagged'] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+export const orders = pgTable(
+  'orders',
+  {
+    id: intId(),
+    deletedAt: deletedAt(),
+    /** The client's own purchase order number, if they gave one. */
+    clientReference: text('client_reference'),
+    createdAt: createdAt(),
+    closedAt: timestamptz('closed_at'),
+    clientId: uuid('client_id')
+      .notNull()
+      .references(() => clients.id),
+    /** Where the order is going: one of the client's saved addresses. Pickup and routes belong to shipments. */
+    deliveryAddressId: uuid('delivery_address_id').notNull(),
+    status: text('status').$type<OrderStatus>().notNull(),
+    /** A calendar day, kept at noon UTC. What the client asked for. */
+    requestedDeliveryAt: timestamptz('requested_delivery_at').notNull(),
+    /** A calendar day, kept at noon UTC. Empty until a dispatcher sets it. */
+    estimatedDeliveryAt: timestamptz('estimated_delivery_at'),
+    notes: text('notes'),
+  },
+  (t) => [
+    check('orders_status', isOneOf('status', ORDER_STATUSES)),
+    foreignKey({
+      name: 'orders_delivery_address_fkey',
+      columns: [t.clientId, t.deliveryAddressId], foreignColumns: [shippingAddresses.clientId, shippingAddresses.id],
+    }),
+  ],
+);
+
+/** What an order is for: each item with how many. Shipments are planned from these later. */
+export const orderItems = pgTable(
+  'order_items',
+  {
+    orderId: integer('order_id')
+      .notNull()
+      .references(() => orders.id),
+    itemId: integer('item_id')
+      .notNull()
+      .references(() => items.id),
+    quantity: integer('quantity').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.orderId, t.itemId] }), check('order_items_quantity', sql`${t.quantity} > 0`)],
+);
 
 /** An order has many shipments; each shipment carries one item (Decision Log #26). */
 export const shipments = pgTable('shipments', {

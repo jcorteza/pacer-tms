@@ -202,11 +202,11 @@ describe('adding an order', () => {
     const { client, address, item } = await maple();
     return { clientId: client.id, deliveryAddressId: address.id, requestedDeliveryAt: day(19).toISOString(), items: [{ itemId: item.id, quantity: 24 }] };
   };
-  const post = async (payload: object, role: Role = 'Customer Service') =>
-    api().post('/orders').set(await as(role)).send(payload);
+  const post = async (payload: object, status: number, role: Role = 'Customer Service') =>
+    api().post('/orders').set(await as(role)).send(payload).expect(status);
 
   it.each(ORDER_ROLES)('lets %s add one, open, with its items and no estimate', async (role) => {
-    const res = await post({ ...(await body()), clientReference: 'MHG-PO-77120' }, role).expect(201);
+    const res = await post({ ...(await body()), clientReference: 'MHG-PO-77120' }, 201, role);
 
     expect(res.body).toMatchObject({
       code: `ORD-${res.body.id}`,
@@ -224,9 +224,9 @@ describe('adding an order', () => {
     const theirAddress = await createShippingAddress(other.id);
     const theirItem = await createItem(other.id);
 
-    await post({ ...mine, deliveryAddressId: theirAddress.id }).expect(400);
-    await post({ ...mine, items: [{ itemId: theirItem.id, quantity: 1 }] }).expect(400);
-    await post({ ...mine, items: [...mine.items, ...mine.items] }).expect(400);
+    await post({ ...mine, deliveryAddressId: theirAddress.id }, 400);
+    await post({ ...mine, items: [{ itemId: theirItem.id, quantity: 1 }] }, 400);
+    await post({ ...mine, items: [...mine.items, ...mine.items] }, 400);
   });
 
   it.each([
@@ -240,27 +240,27 @@ describe('adding an order', () => {
     ['an estimate of its own', { estimatedDeliveryAt: day(20).toISOString() }],
     ['a blank client reference', { clientReference: '   ' }],
   ])('given %s, responds 400 and saves nothing', async (_case, change) => {
-    await post({ ...(await body()), ...change }).expect(400);
+    await post({ ...(await body()), ...change }, 400);
 
     expect((await list()).total).toBe(0);
   });
 
   it.each(OTHERS)('refuses %s with 403', async (role) => {
-    await post(await body(), role).expect(403);
+    await post(await body(), 403, role);
   });
 
   it('shows the new order on the next read of a list already read', async () => {
     expect(await codes()).toEqual([]);
 
-    const res = await post(await body()).expect(201);
+    const res = await post(await body(), 201);
 
     expect(await codes()).toEqual([`ORD-${res.body.id}`]);
   });
 });
 
 describe('changing an order', () => {
-  const patch = async (id: number, change: object, role: Role = 'Customer Service') =>
-    api().patch(`/orders/${id}`).set(await as(role)).send(change);
+  const patch = async (id: number, change: object, status: number, role: Role = 'Customer Service') =>
+    api().patch(`/orders/${id}`).set(await as(role)).send(change).expect(status);
 
   it('changes the status, note, requested delivery and client reference', async () => {
     const { client } = await maple();
@@ -271,7 +271,7 @@ describe('changing an order', () => {
       notes: 'Held at the port.',
       requestedDeliveryAt: day(25).toISOString(),
       clientReference: 'NEW-REF',
-    }).expect(200);
+    }, 200);
 
     expect(res.body).toMatchObject({ status: 'flagged', notes: 'Held at the port.', requestedDeliveryAt: day(25).toISOString(), clientReference: 'NEW-REF' });
   });
@@ -285,16 +285,16 @@ describe('changing an order', () => {
     const { client } = await maple();
     const order = await createOrder(client.id);
 
-    await patch(order.id, change).expect(400);
+    await patch(order.id, change, 400);
   });
 
   it.each(ESTIMATORS)('lets %s set and clear the estimated delivery', async (role) => {
     const { client } = await maple();
     const order = await createOrder(client.id);
 
-    const set = await patch(order.id, { estimatedDeliveryAt: day(21).toISOString() }, role).expect(200);
+    const set = await patch(order.id, { estimatedDeliveryAt: day(21).toISOString() }, 200, role);
     expect(set.body.estimatedDeliveryAt).toBe(day(21).toISOString());
-    const cleared = await patch(order.id, { estimatedDeliveryAt: null }, role).expect(200);
+    const cleared = await patch(order.id, { estimatedDeliveryAt: null }, 200, role);
     expect(cleared.body.estimatedDeliveryAt).toBeNull();
   });
 
@@ -302,9 +302,9 @@ describe('changing an order', () => {
     const { client } = await maple();
     const order = await createOrder(client.id);
 
-    await patch(order.id, { estimatedDeliveryAt: day(21).toISOString() }).expect(403);
-    await patch(order.id, { notes: 'Called the client.' }).expect(200);
-    await patch(order.id, { notes: 'Again', estimatedDeliveryAt: day(21).toISOString() }).expect(403);
+    await patch(order.id, { estimatedDeliveryAt: day(21).toISOString() }, 403);
+    await patch(order.id, { notes: 'Called the client.' }, 200);
+    await patch(order.id, { notes: 'Again', estimatedDeliveryAt: day(21).toISOString() }, 403);
 
     const [saved] = await db.select().from(orders).where(eq(orders.id, order.id));
     expect(saved).toMatchObject({ notes: 'Called the client.', estimatedDeliveryAt: null });

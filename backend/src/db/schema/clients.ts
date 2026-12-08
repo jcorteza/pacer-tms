@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { jsonb, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { jsonb, pgTable, text, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { deletedAt, uuidId } from './columns.js';
 
 export type Contact = { name: string; email: string; phone: string };
@@ -26,15 +26,20 @@ export const clients = pgTable(
   ],
 );
 
-export const shippingAddresses = pgTable('shipping_addresses', {
-  id: uuidId(),
-  deletedAt: deletedAt(),
-  clientId: uuid('client_id')
-    .notNull()
-    .references(() => clients.id),
-  nickname: text('nickname'),
-  address: text('address').notNull(),
-  city: text('city').notNull(),
-  state: text('state').notNull(),
-  zip: text('zip').notNull(),
-});
+export const shippingAddresses = pgTable(
+  'shipping_addresses',
+  {
+    id: uuidId(),
+    deletedAt: deletedAt(),
+    clientId: uuid('client_id')
+      .notNull()
+      .references(() => clients.id),
+    nickname: text('nickname'),
+    address: text('address').notNull(),
+    city: text('city').notNull(),
+    state: text('state').notNull(),
+    zip: text('zip').notNull(),
+  },
+  // So an order can name its client and its address together, and the database checks they belong.
+  (t) => [unique('shipping_addresses_client_id').on(t.clientId, t.id)],
+);

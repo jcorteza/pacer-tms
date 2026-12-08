@@ -36,6 +36,10 @@ export const DOCUMENT_WRITERS: readonly Role[] = [
   'Customer Service',
 ];
 
+/** The roles that see and add orders, and the ones that may set an order's estimated delivery. */
+export const ORDER_ROLES: readonly Role[] = ['Operations Management', 'Dispatcher', 'Customer Service'];
+export const ORDER_ESTIMATORS: readonly Role[] = ['Operations Management', 'Dispatcher'];
+
 /** The roles that see the Carriers page, and of those, the ones that may change carriers. */
 export const CARRIER_ROLES: readonly Role[] = [
   'Operations Management',

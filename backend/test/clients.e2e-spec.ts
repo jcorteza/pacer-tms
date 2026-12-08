@@ -3,6 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { invoices, orders } from '../src/db/schema.js';
+import type { OrderStatus } from '../src/db/schema/orders.js';
 import { closeDatabase, createClient, createOrder, db, resetDatabase } from '../src/db/test/helpers.js';
 import { ROLES, type Role } from '../src/users/roles.js';
 import { apiClient, createTestApp, signedIn } from './support/app.js';
@@ -108,7 +109,7 @@ describe('GET /clients/:id/activity', () => {
     (await api().get(`/clients/${id}/activity`).set((await signedIn({ roles: [role] })).header).expect(200)).body;
 
   /** An order with the given status, created at `at`. */
-  async function order(clientId: string, status: string, at = '2026-11-01T12:00:00.000Z', deletedAt: Date | null = null) {
+  async function order(clientId: string, status: OrderStatus, at = '2026-11-01T12:00:00.000Z', deletedAt: Date | null = null) {
     const { id } = await createOrder(clientId);
     await db.update(orders).set({ status, createdAt: new Date(at), deletedAt }).where(eq(orders.id, id));
     return id;
