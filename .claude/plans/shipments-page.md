@@ -61,4 +61,11 @@ Branch `shipments-page` (to create), off `viewer-time-zone`. Mockups: https://cl
 - 1: statuses and tiles as proposed (pending, in transit, delayed, flagged, delivered; Delayed and Flagged tiles).
 - 3: the pickup location is chosen from the warehouses.
 - 4: roles as proposed.
-- Still open: 2 (how an order is split into shipments) and how route stops are entered (typed coordinates, or an address looked up with OpenRouteService, which the README lists as a planned integration).
+- 2: split by items and counts. Route stops are entered by address and looked up with OpenRouteService (coordinates stored; off in demo mode, with typed coordinates as the fallback).
+- Still open: how items are packed (below).
+
+## Packaging (proposed)
+Review of the seed found the shipments don't reflect how goods ship: a shipment holds 20 to 199 of an item, in one "pallet" or "crate" picked by the shipment's index, not by the item, and its weight is the items alone. 120 ten-foot steel pipes or 150 oak tables don't go in one crate.
+- **An item is the unit as it ships.** Small goods are listed as the case, crate or pallet they travel in, with the description saying what's inside ("Water bottles, 1 pallet of 400"); big goods ship alone. Its weight and dimensions are those of the whole packed unit, packaging included.
+- Items gain `packaging`: box, crate, pallet or alone. A shipment's container is the item's packaging, and its count is the number of those units (3 pallets, 8 cases). Its weight is count times the item's weight.
+- Seed: every item is revised to be a shippable unit with a sensible packaging, weight and size, and shipment counts become small numbers of units.
