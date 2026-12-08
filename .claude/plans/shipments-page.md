@@ -64,8 +64,8 @@ Branch `shipments-page` (to create), off `viewer-time-zone`. Mockups: https://cl
 - 2: split by items and counts. Route stops are entered by address and looked up with OpenRouteService (coordinates stored; off in demo mode, with typed coordinates as the fallback).
 - Still open: how items are packed (below).
 
-## Packaging (proposed)
-Review of the seed found the shipments don't reflect how goods ship: a shipment holds 20 to 199 of an item, in one "pallet" or "crate" picked by the shipment's index, not by the item, and its weight is the items alone. 120 ten-foot steel pipes or 150 oak tables don't go in one crate.
-- **An item is the unit as it ships.** Small goods are listed as the case, crate or pallet they travel in, with the description saying what's inside ("Water bottles, 1 pallet of 400"); big goods ship alone. Its weight and dimensions are those of the whole packed unit, packaging included.
-- Items gain `packaging`: box, crate, pallet or alone. A shipment's container is the item's packaging, and its count is the number of those units (3 pallets, 8 cases). Its weight is count times the item's weight.
-- Seed: every item is revised to be a shippable unit with a sensible packaging, weight and size, and shipment counts become small numbers of units.
+## Packaging (agreed: no new column)
+The seed doesn't reflect how goods ship: a shipment holds 20 to 199 of an item, in one "pallet" or "crate" picked by the shipment's index, not by the item, and its weight is the items alone.
+- **An item is the unit as it ships.** Small goods are listed as the case, crate or pallet they travel in, and the description says what's inside ("Water bottles, 1 pallet of 400"); big goods ship alone. Its weight and dimensions are those of the whole packed unit, packaging included. Nothing is added to the items table.
+- A shipment's count is the number of those units (3 pallets, 8 cases). Its weight is count times the item's weight. Its container (box, crate, pallet or alone) is chosen by the dispatcher when planning, since the item doesn't store it; the planner starts from what the description says.
+- Seed: every item is revised to be a shippable unit with a sensible description, weight and size, and shipment counts become small numbers of units with matching containers.
