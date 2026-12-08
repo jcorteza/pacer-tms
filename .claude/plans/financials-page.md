@@ -1,4 +1,4 @@
-# Financials page — revised, awaiting agreement
+# Financials page — on hold until Shipments is built
 Branch `financials-page` (to create), off `viewer-time-zone`. Overall plan: `ui-pages.md`. Mockups: `Financials.dc.html`, `InvoiceModal.dc.html`. Times show in the viewer's zone, like every page except Schedule and Team.
 
 ## Decided
@@ -42,7 +42,14 @@ Branch `financials-page` (to create), off `viewer-time-zone`. Overall plan: `ui-
 - **Nav:** Financials first.
 - **Seed:** numbers, deadlines (some overdue), carrier invoices linked to shipments so amounts calculate, statuses spread out, a few communications.
 
-## To confirm
+## Answers after the revision
+- One markup for everyone. Operations Management is read-only.
+- No override of the calculated amount. Instead the invoice takes **adjustments**: charges and discounts, each with a description and an amount (the modal mockup's Adjustments section), giving an adjusted total.
+- A **late fee**, pre-configured by the company in Configuration, is applied automatically when an invoice is late.
+- **One outgoing invoice per order.**
+- Mockup `InvoiceModal.dc.html` (updated) reviewed; the points still to settle are listed in the chat.
+
+## Was to confirm
 1. One markup for everyone (not per client)?
 2. May the person finalizing an invoice override the calculated amount (with the audit log keeping why)?
 3. If an order's shipments have several carrier invoices, the carrier cost is all of them; an invoice covering several orders is split by shipment weight. OK, or simpler?
