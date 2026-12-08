@@ -283,3 +283,68 @@ export const orderCatalogue = [
   { id: 8, clientId: 'c-maple', sku: 'MHG-0042', name: 'Ceramic planter', weightLbs: '12.00' },
   { id: 9, clientId: 'c-harbor', sku: 'HSG-1', name: 'Salsa case', weightLbs: '22.00' },
 ]
+
+const shipmentRow = (id: number, status: string, over: Record<string, unknown> = {}) => ({
+  id,
+  code: `ORD-12-${id}`,
+  orderId: 12,
+  orderCode: 'ORD-12',
+  status,
+  mode: 'Road FTL',
+  container: 'alone',
+  itemCount: 24,
+  weight: '312.00',
+  item: { id: 7, sku: 'MHG-2210', name: 'Oak side table' },
+  carrier: null as { id: number; name: string; contactName: string; contactPhone: string } | null,
+  pickup: null as { id: number; code: string; name: string } | null,
+  destination: { id: 'a-14', nickname: 'Store 14' as string | null, address: '1180 Alder St', city: 'Portland', state: 'OR', zip: '97205' },
+  // 09:00 in Portland on the 18th: 02:00 on the 19th, 17:00Z, for the viewer in Tokyo.
+  estimatedDeliveryAt: null as string | null,
+  carrierInvoiceId: null as number | null,
+  ...over,
+})
+
+const redline = { id: 2, name: 'Redline Carriers', contactName: 'Marcus Hale', contactPhone: '503 555 0188' }
+
+/** Shipments as `GET /shipments` returns them: one in transit with a carrier, one delayed by rail, one pending with nothing set. */
+export const shipmentRows = [
+  shipmentRow(34, 'in transit', { carrier: redline, pickup: { id: 1, code: 'A1', name: 'Central DC' }, estimatedDeliveryAt: '2026-11-18T17:00:00.000Z' }),
+  shipmentRow(35, 'delayed', {
+    mode: 'Rail intermodal',
+    container: 'pallet',
+    itemCount: 3,
+    weight: '1455.00',
+    item: { id: 8, sku: 'MHG-3001', name: 'Insulated bottles' },
+    carrier: { id: 1, name: 'Prairie Rail Freight', contactName: 'Marcus Oyelaran', contactPhone: '(555) 014-3320' },
+    estimatedDeliveryAt: '2026-11-19T22:30:00.000Z',
+  }),
+  shipmentRow(36, 'pending', { orderId: 14, orderCode: 'ORD-14', code: 'ORD-14-36', mode: 'Road LTL', container: 'box', itemCount: 10, weight: '130.00' }),
+]
+
+/** A shipment in full, as `GET /shipments/:id` returns it. */
+export const shipmentDetails = (row: (typeof shipmentRows)[number], over: Record<string, unknown> = {}) => ({
+  ...row,
+  client: 'Maple & Birch Retail',
+  stops: [
+    { position: 1, label: 'Portland rail ramp', latitude: 45.5152, longitude: -122.6784 },
+    { position: 2, label: 'Spokane yard', latitude: 47.6588, longitude: -117.426 },
+  ],
+  carrierInvoice: null as { id: number; invoiceNumber: string } | null,
+  invoiceOptions: [{ id: 5, invoiceNumber: 'NL-88213' }],
+  ...over,
+})
+
+/** Orders waiting for a plan, as `GET /shipments/unplanned` returns them. */
+export const unplannedOrders = [
+  {
+    orderId: 15,
+    code: 'ORD-15',
+    client: 'Maple & Birch Retail',
+    destination: { id: 'a-14', nickname: 'Store 14' as string | null, address: '1180 Alder St', city: 'Portland', state: 'OR', zip: '97205' },
+    requestedDeliveryAt: '2026-11-19T22:30:00.000Z',
+    lines: [
+      { itemId: 7, sku: 'MHG-2210', name: 'Oak side table', container: 'alone', ordered: 24, planned: 0, remaining: 24, weight: '312.00' },
+      { itemId: 8, sku: 'MHG-3001', name: 'Insulated bottles', container: 'pallet', ordered: 10, planned: 0, remaining: 10, weight: '4850.00' },
+    ],
+  },
+]

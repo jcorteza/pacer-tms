@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw'
-import { buildings, carrierRows, clientRows, documentRows, orderAddresses, orderCatalogue, orderDetails, orderRows, clients, itemLocations, mapleActivity, items, managers, sites } from './fixtures.ts'
+import { buildings, carrierRows, clientRows, documentRows, orderAddresses, orderCatalogue, orderDetails, orderRows, shipmentDetails, shipmentRows, unplannedOrders, clients, itemLocations, mapleActivity, items, managers, sites } from './fixtures.ts'
 import { renoWarehouse, renoWeek } from './schedule-fixtures.ts'
 import { server } from './server.ts'
 
@@ -363,4 +363,70 @@ export function serveOrders({
   const lastQuery = () => queries.at(-1)
 
   return { queries, lastQuery, saves, failNextSave }
+}
+
+/** A stand-in for the shipment routes, and what its dialogs offer: carriers and warehouses. */
+export function serveShipments({
+  rows = shipmentRows,
+  unplanned = unplannedOrders,
+  counts = { delayed: 1, flagged: 0 },
+  total,
+}: { rows?: typeof shipmentRows; unplanned?: typeof unplannedOrders; counts?: { delayed: number; flagged: number }; total?: number } = {}) {
+  const table: Record<string, unknown>[] = structuredClone(rows)
+  const waiting = structuredClone(unplanned)
+  const queries: Record<string, string>[] = []
+  const countQueries: Record<string, string>[] = []
+  const saves: { method: string; path: string; body: unknown }[] = []
+  let failure: number | null = null
+  const failNextSave = (status: number) => {
+    failure = status
+  }
+  const take = async (request: Request) => {
+    const body = (await request.json()) as Record<string, unknown>
+    saves.push({ method: request.method, path: new URL(request.url).pathname.replace(/^\/api/, ''), body })
+    const status = failure
+    failure = null
+    return { body, refused: status ? new HttpResponse(null, { status }) : null }
+  }
+  const stopsOf: Record<string, unknown[]> = {}
+  const detailsOf = (id: string) => {
+    const row = table.find((r) => String(r.id) === id) as (typeof shipmentRows)[number]
+    return shipmentDetails(row, id in stopsOf ? { stops: stopsOf[id] } : {})
+  }
+
+  server.use(
+    http.get('*/api/shipments/counts', ({ request }) => {
+      countQueries.push(Object.fromEntries(new URL(request.url).searchParams))
+      return HttpResponse.json(counts)
+    }),
+    http.get('*/api/shipments/unplanned', () => HttpResponse.json(waiting)),
+    http.post('*/api/shipments/plan', async ({ request }) => {
+      const { body, refused } = await take(request)
+      if (refused) return refused
+      waiting.splice(0, waiting.length)
+      return HttpResponse.json(body.shipments, { status: 201 })
+    }),
+    http.get('*/api/shipments', ({ request }) => {
+      const query = Object.fromEntries(new URL(request.url).searchParams)
+      queries.push(query)
+      return HttpResponse.json(pageOf(table, Number(query.page ?? 1), 10, total ?? table.length))
+    }),
+    http.get('*/api/shipments/:id', ({ params }) => HttpResponse.json(detailsOf(String(params.id)))),
+    http.patch('*/api/shipments/:id', async ({ request, params }) => {
+      const { body, refused } = await take(request)
+      if (refused) return refused
+      Object.assign(table.find((r) => String(r.id) === params.id)!, body)
+      return HttpResponse.json(detailsOf(String(params.id)))
+    }),
+    http.put('*/api/shipments/:id/stops', async ({ request, params }) => {
+      const { body, refused } = await take(request)
+      if (refused) return refused
+      stopsOf[String(params.id)] = (body.stops as unknown[]).map((stop, n) => ({ position: n + 1, ...(stop as object) }))
+      return HttpResponse.json(detailsOf(String(params.id)))
+    }),
+    http.get('*/api/carriers', () => HttpResponse.json(pageOf(carrierRows))),
+    http.get('*/api/warehouse-codes', () => HttpResponse.json(pageOf(sites))),
+  )
+
+  return { queries, lastQuery: () => queries.at(-1), lastCountQuery: () => countQueries.at(-1), saves, failNextSave }
 }

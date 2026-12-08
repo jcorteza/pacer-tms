@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dateLabel, dateTimeLabel, fromInputValue, toInputValue } from './format.ts'
+import { dateLabel, dateTimeLabel, fromInputValue, toInputValue, unitsLabel } from './format.ts'
 
 const TOKYO = 'Asia/Tokyo'
 const NEW_YORK = 'America/New_York'
@@ -38,5 +38,23 @@ describe('moving between a moment and a date-time input', () => {
 
   it('reads a time the clocks repeat as its first occurrence', () => {
     expect(fromInputValue('2026-11-01T01:30', NEW_YORK)).toBe('2026-11-01T05:30:00.000Z')
+  })
+})
+
+describe('wording a count of packed units', () => {
+  it.each([
+    [1, 'pallet', '1 pallet'],
+    [3, 'pallet', '3 pallets'],
+    [1, 'crate', '1 crate'],
+    [2, 'crate', '2 crates'],
+    [1, 'box', '1 box'],
+    [10, 'box', '10 boxes'],
+  ])('puts %i of the container %s as "%s"', (count, container, expected) => {
+    expect(unitsLabel(count, container)).toBe(expected)
+  })
+
+  it('leaves the container out for goods that ship alone', () => {
+    expect(unitsLabel(10, 'alone')).toBe('10')
+    expect(unitsLabel(1, 'alone')).toBe('1')
   })
 })

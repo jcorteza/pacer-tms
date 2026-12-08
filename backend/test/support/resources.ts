@@ -7,6 +7,7 @@ import {
   createClient,
   createItem,
   createOrder,
+  createOrderItem,
   createShippingAddress,
   createUser,
   createWarehouse,
@@ -130,24 +131,18 @@ export const resources: Resource[] = [
     path: 'shipments',
     entityType: 'shipment',
     table: schema.shipments as SoftDeletable,
-    pageSize: 50,
+    pageSize: 10,
     setup: async () => {
       const client = await createClient();
       const address = await createShippingAddress(client.id);
       const item = await createItem(client.id);
-      const order = await createOrder(client.id);
-      return () => ({
-        orderId: order.id,
-        clientId: client.id,
-        itemId: item.id,
-        itemCount: 2000,
-        deliveryAddressId: address.id,
-        container: 'pallet',
-        weight: '1500.00',
-        status: 'pending',
-      });
+      const order = await createOrder(client.id, { deliveryAddressId: address.id });
+      await createOrderItem(order.id, item.id, 100);
+      return () => ({ orderId: order.id, itemId: item.id, itemCount: 2, mode: 'Road FTL' });
     },
     patch: { status: 'in transit' },
+    writeRoles: ['Operations Management', 'Dispatcher'],
+    removeBody: { reason: 'Planned in error' },
   },
   {
     path: 'carrier-invoices',
@@ -205,6 +200,7 @@ export const resources: Resource[] = [
         sku: `SKU-${n}`,
         stock: 10,
         name: 'Steel pipe',
+        container: 'alone',
         weightLbs: '25.00',
         lengthIn: '120.00',
         widthIn: '4.00',

@@ -1,10 +1,12 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { orders, shipmentHandoffs, shipments } from '../schema.js';
+import { carrierInvoices, items, orders, shipmentHandoffs, shipmentStops, shipments } from '../schema.js';
 import {
   closeDatabase,
   createBuilding,
+  createClient,
   createCarrier,
+  createItem,
   createShipment,
   createUser,
   createWarehouse,
@@ -86,5 +88,126 @@ describe('shipments', () => {
   it('given an order with shipments, when the order is deleted, then it is rejected', async () => {
     const { order } = await createShipment();
     await expectPgError(db.delete(orders).where(eq(orders.id, order.id)), '23503');
+  });
+});
+
+describe('shipments: status, mode, container and count', () => {
+  it.each(['pending', 'incoming', 'in transit', 'arrived', 'delayed', 'flagged', 'delivered'])('accepts the status %s', async (status) => {
+    const { shipment } = await createShipment({ status });
+    expect(shipment.status).toBe(status);
+  });
+
+  it('refuses a status that is not known', async () => {
+    await expectPgError(createShipment({ status: 'lost' }), '23514');
+  });
+
+  it.each(['Road FTL', 'Road LTL', 'Reefer', 'Drayage', 'Rail intermodal', 'Ocean FCL', 'Ocean LCL', 'Air'])('accepts the mode %s', async (mode) => {
+    const { shipment } = await createShipment({ mode });
+    expect(shipment.mode).toBe(mode);
+  });
+
+  it('refuses a mode that is not known, and a missing one', async () => {
+    await expectPgError(createShipment({ mode: 'Teleport' }), '23514');
+    const { shipment } = await createShipment();
+    const { id: _id, trackingCode: _t, ...values } = shipment;
+    await expectPgError(db.insert(shipments).values({ ...values, mode: null } as never), '23502');
+  });
+
+  it.each(['box', 'crate', 'pallet', 'alone'])('accepts the container %s on a shipment', async (container) => {
+    const { shipment } = await createShipment({ container });
+    expect(shipment.container).toBe(container);
+  });
+
+  it('refuses a container that is not known, and a count that is not above zero', async () => {
+    await expectPgError(createShipment({ container: 'barrel' }), '23514');
+    await expectPgError(createShipment({ itemCount: 0 }), '23514');
+  });
+});
+
+describe('items: container', () => {
+  it.each(['box', 'crate', 'pallet', 'alone'])('accepts the container %s', async (container) => {
+    const client = await createClient();
+    expect((await createItem(client.id, { container })).container).toBe(container);
+  });
+
+  it('refuses a container that is not known, and a missing one', async () => {
+    const client = await createClient();
+    await expectPgError(createItem(client.id, { container: 'barrel' }), '23514');
+    const item = await createItem(client.id);
+    const { id: _id, ...values } = item;
+    await expectPgError(db.insert(items).values({ ...values, container: null } as never), '23502');
+  });
+});
+
+describe('shipments: carrier invoice', () => {
+  const invoiceOf = async (carrierId: number) =>
+    (
+      await db
+        .insert(carrierInvoices)
+        .values({ receivedAt: new Date(), deadline: new Date(), carrierId, invoiceNumber: 'N-1', amount: '100.00', status: 'unprocessed', url: 'file' })
+        .returning()
+    )[0];
+
+  it("accepts an invoice from the shipment's own carrier", async () => {
+    const carrier = await createCarrier();
+    const invoice = await invoiceOf(carrier.id);
+    const { shipment } = await createShipment({ carrierId: carrier.id, carrierInvoiceId: invoice.id });
+    expect(shipment.carrierInvoiceId).toBe(invoice.id);
+  });
+
+  it("refuses another carrier's invoice, and an invoice with no carrier on the shipment", async () => {
+    const mine = await createCarrier();
+    const other = await createCarrier({ name: 'Other' });
+    const invoice = await invoiceOf(other.id);
+    await expectPgError(createShipment({ carrierId: mine.id, carrierInvoiceId: invoice.id }), '23503');
+    await expectPgError(createShipment({ carrierInvoiceId: invoice.id }), '23503');
+  });
+});
+
+describe('shipment stops', () => {
+  const stop = (shipmentId: number, position: number, over: Partial<typeof shipmentStops.$inferInsert> = {}) => ({
+    shipmentId,
+    position,
+    label: 'Portland rail ramp',
+    latitude: '45.5152',
+    longitude: '-122.6784',
+    ...over,
+  });
+
+  it('keeps a shipment its stops in order, each with a label and coordinates', async () => {
+    const { shipment } = await createShipment();
+    await db.insert(shipmentStops).values([stop(shipment.id, 1), stop(shipment.id, 2, { label: 'Spokane yard' })]);
+
+    const rows = await db.select().from(shipmentStops).where(eq(shipmentStops.shipmentId, shipment.id));
+
+    expect(rows.map((row) => row.label).sort()).toEqual(['Portland rail ramp', 'Spokane yard']);
+  });
+
+  it('refuses two stops in the same position of one shipment', async () => {
+    const { shipment } = await createShipment();
+    await db.insert(shipmentStops).values(stop(shipment.id, 1));
+    await expectPgError(db.insert(shipmentStops).values(stop(shipment.id, 1, { label: 'Again' })), '23505');
+  });
+
+  it.each([
+    ['a latitude above 90', { latitude: '91' }],
+    ['a longitude below -180', { longitude: '-181' }],
+    ['a position below 1', { position: 0 }],
+  ])('refuses %s', async (_case, over) => {
+    const { shipment } = await createShipment();
+    await expectPgError(db.insert(shipmentStops).values(stop(shipment.id, 1, over)), '23514');
+  });
+
+  it('refuses a stop with no label', async () => {
+    const { shipment } = await createShipment();
+    await expectPgError(db.insert(shipmentStops).values(stop(shipment.id, 1, { label: undefined } as never)), '23502');
+  });
+});
+
+describe('shipments: pickup warehouse', () => {
+  it('may name the warehouse the shipment is picked up from, or none', async () => {
+    const warehouse = await createWarehouse();
+    expect((await createShipment({ pickupWarehouseId: warehouse.id })).shipment.pickupWarehouseId).toBe(warehouse.id);
+    expect((await createShipment()).shipment.pickupWarehouseId).toBeNull();
   });
 });
