@@ -1,60 +1,49 @@
-# Financials page — proposed, not yet agreed
-Branch `financials-page`, off `documents-page`. Overall plan: `ui-pages.md`. Mockups: `Financials.dc.html`, `InvoiceModal.dc.html`.
+# Financials page — revised, awaiting agreement
+Branch `financials-page` (to create), off `viewer-time-zone`. Overall plan: `ui-pages.md`. Mockups: `Financials.dc.html`, `InvoiceModal.dc.html`. Times show in the viewer's zone, like every page except Schedule and Team.
+
+## Decided
+- Tiles filter the list, styled exactly like Documents (no outer "Invoice status" container); counts follow the other filters.
+- Seen by Operations Management, Accounting Operations and Accounting Management. Accounting adds and changes invoices; Operations Management reads. (To confirm below.)
+- **Reference** column replaces Order. For an outgoing invoice it is the client's order (ORD-12). For an incoming invoice it is the carrier's shipments, worded with their order (ORD-12-34), so it points at orders too. Incoming invoices link to shipments through the shipment's existing carrier invoice link, which the Shipments page will set; until then the reference reads "None".
+- Outgoing amount is **calculated**: the carrier cost of the order (the amounts of the carrier invoices on its shipments) plus a **markup percentage** that an Accounting Manager sets in Configuration. It is not typed in.
+- Statuses. Outgoing: drafted, finalized, sent, blocked, flagged, payment received, partial payment received, disputed. ("Blocked" also covers waiting on the carrier's invoice.) Incoming: unprocessed, flagged, validated, processed ("blocked" is outgoing only).
+- Delete: API only, with a reason for the audit log. No Reporting button. Accounting contact: outgoing uses the client's (or its contact person); incoming the carrier's new accounting contact (or its contact).
 
 ## Testing plan
 **Database**
-- Client invoices need a number, a deadline and a known status; incoming invoices a known status and a deadline; the same carrier can't send the same invoice number twice.
-- Communications belong to exactly one invoice, either incoming or outgoing.
-- Carriers can have an accounting contact.
+- Client invoices need a number, a deadline and a known status; incoming invoices a known status and a deadline; a carrier can't send the same invoice number twice.
+- Communications belong to exactly one invoice, incoming or outgoing.
+- Carriers can have an accounting contact. The markup is one value, never negative.
 
 **API (end-to-end)**
-- Everything on Financials: Accounting Operations and Accounting Management only.
-- One list of both kinds, newest first, 10 a page: direction, status and company-name filters in any combination; each row has its direction, number, company, order, status, date, deadline and amount.
-- Counts of Blocked, Flagged and Disputed that follow the direction and company filters, ignoring status.
-- Adding an outgoing invoice: needs a client and one of that client's orders; gets the next number (LF-year-0001); deadline defaults to 30 days after creation. Adding an incoming one: needs a carrier, number, amount and dates.
-- Status changes allowed only from that kind's own list (no "blocked" for incoming).
-- Extending a deadline; logging a communication (channel, date, note, who).
-- Deleting an invoice is refused without a reason and logs the reason.
-- Overdue and "in N days" worked out from the deadline.
-- Status shows at once; other details cached 24h; every write shows on the next read.
+- Financials reads: Operations Management and both Accounting roles; writes: the Accounting roles; others 403.
+- One list of both kinds, newest first, 10 a page: direction, status and company-name filters in any combination; each row has direction, number, company, reference, status, date, deadline, amount.
+- Counts of Blocked, Flagged and Disputed that follow direction and company filters, ignoring status.
+- Markup: only Accounting Management sets it; Accounting Operations and Operations Management read it.
+- Adding an outgoing invoice: needs a client and one of its orders; the amount is the order's carrier cost times (1 + markup), drafted; refused while no carrier invoice covers the order (nothing to calculate from); gets the next number (LF-year-0001); deadline 30 days after creation. Changing the markup doesn't change invoices already made. Adding an incoming invoice needs a carrier, number, amount and dates.
+- Status changes only within that kind's own list. Extending a deadline. Logging a communication (channel, date, note, who).
+- Deleting is refused without a reason, which is logged.
+- Overdue and "in N days" from the deadline. Status shows at once; other details cached 24h; writes show on the next read.
 
 **UI (given/when/then)**
-- Nav entry and route by role.
-- Tiles as filter buttons, table, filters, paging, empty and failed states.
-- Add invoice: choose Incoming or Outgoing first; the form changes; errors; the new invoice appears.
-- Opening an invoice: company, order, accounting contact, deadline, extend by 7, 14, 30 days or a custom date, communication log, status; saving shows changes.
-- Logging a communication adds it to the log.
-- Demo mode: no file upload or link.
+- Nav and route by role (Operations Management reads, with no add or change controls).
+- Tiles as filter buttons, table with the Reference column, filters, paging, empty and failed states; times in the viewer's zone.
+- Add invoice: choose Incoming or Outgoing first; the outgoing form shows the calculated amount and the markup used; errors; the new invoice appears.
+- Opening an invoice: company, reference, accounting contact, deadline, extend by 7, 14, 30 days or a custom date, communication log, status; saving shows changes.
+- Logging a communication adds it to the log. Demo mode: no file upload or link.
 
-**Existing tests that change:** `documents-and-finance.spec.ts`, shared resource and cache tests, carrier dialog tests (accounting contact), nav tests.
+**Existing tests that change:** `documents-and-finance.spec.ts`, shared resource and cache tests, carrier dialog tests (accounting contact), Configuration tests (markup), nav tests.
 
 ## Build
-- **Data:** client invoices gain `number`, `deadline`, `url`; both invoice tables get named statuses and, for incoming, no "blocked"; carriers gain an optional accounting contact; a new `invoice_communications` table (append-only).
-- **API:** a combined list and counts at `/financials` (reads, accounting only); writes through the existing `/invoices` and `/carrier-invoices` routes with guards and validation; delete requires a reason.
+- **Data:** client invoices gain `number`, `deadline`, `url`; named statuses for both tables; carriers gain an optional accounting contact; new `invoice_communications` (append-only); the markup as a setting.
+- **API:** a combined list and counts at `/financials`; writes through `/invoices` and `/carrier-invoices` with guards and validation; the amount calculated on the server; delete requires a reason.
 - **Cache:** details 24h, status never, as for documents.
-- **UI:** `pages/FinancialsPage.tsx`, `pages/financials/`; reuses tiles, pagination, file field, wide dialog and the document filters pattern.
-- **Nav:** Financials first, as you asked.
-- **Seed:** numbers, deadlines (some overdue), no files, statuses spread out, a few communications.
+- **UI:** `pages/FinancialsPage.tsx`, `pages/financials/`; reuses Documents' tiles, filters, pagination, file field and wide dialog. A markup field in Configuration.
+- **Nav:** Financials first.
+- **Seed:** numbers, deadlines (some overdue), carrier invoices linked to shipments so amounts calculate, statuses spread out, a few communications.
 
-## Open questions (recommended defaults)
-1. **Tiles as filters:** yes, like Documents, with counts following the other filters.
-2. **Incoming invoices and shipments:** adding one doesn't link shipments (that belongs on the Shipments page). Its order shows "None" until linked.
-3. **Outgoing order:** chosen from the client's orders; amount typed in.
-4. **Deleting:** API only for now, with a required reason; no delete button in the dialog.
-5. **Who sees Financials:** both Accounting roles only (Operations can't).
-6. **Accounting contact:** outgoing uses the client's accounting contact (or contact person); incoming the carrier's new one (or its contact). Carriers' view and edit screens get the fields.
-7. **No Reporting button** until its page exists.
-8. **Status names:** incoming unprocessed, flagged, validated, processed; outgoing created, sent, blocked, flagged, payment received, partial payment received, disputed.
-
-## Answers so far
-1. Tiles are filters, styled like Documents (the same tiles, no outer "Invoice status" container).
-4. Deleting: API only, with a reason.
-5. **Operations Management can also see Financials**, with the two Accounting roles.
-6. Accounting contact as proposed.
-7. No Reporting button.
-8. Outgoing statuses gain two: an **estimate** (before it's final) and one for **waiting on the carrier's invoice** to verify the total due. Names to confirm.
-- Times on Schedule and Team stay on the warehouse's clock. Everything else is shown in the browser's time zone.
-
-## Still open
-2. Linking an incoming invoice to shipments (see the question to you).
-3. Outgoing amount is **calculated** from pricing Larkspur sets, which an Accounting Manager configures. How it's calculated is not yet decided.
+## To confirm
+1. One markup for everyone (not per client)?
+2. May the person finalizing an invoice override the calculated amount (with the audit log keeping why)?
+3. If an order's shipments have several carrier invoices, the carrier cost is all of them; an invoice covering several orders is split by shipment weight. OK, or simpler?
+4. Operations Management read-only, as above?
