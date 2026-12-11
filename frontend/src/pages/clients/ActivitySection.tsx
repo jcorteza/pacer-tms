@@ -3,8 +3,10 @@ import { getClientActivity } from '../../api/clients.ts'
 import type { ClientActivity } from '../../api/types.ts'
 import { useAuth } from '../../auth/useAuth.ts'
 import { dateLabel, moneyLabel } from '../../components/format.ts'
+import { RecordLink } from '../../components/RecordLink.tsx'
+import { orderPath } from '../../components/paths.ts'
 
-const Stat = ({ label, value, note }: { label: string; value: string | number; note?: string }) => (
+const Stat = ({ label, value, note }: { label: string; value: React.ReactNode; note?: string }) => (
   <div className="stat">
     <span className="caption">{label}</span>
     <span className="stat-value">{value}</span>
@@ -40,7 +42,11 @@ export function ActivitySection({ clientId }: { clientId: string }) {
           <Stat label="Open orders" value={activity.openOrders} />
           <Stat label="Open invoices" value={activity.openInvoices} />
           <Stat label="Outstanding" value={moneyLabel(activity.outstanding)} />
-          <Stat label="Latest order" value={latest ? `ORD-${latest.id}` : 'None'} note={latest ? dateLabel(latest.createdAt) : undefined} />
+          <Stat
+            label="Latest order"
+            value={latest ? <RecordLink to={orderPath(latest.id)}>{`ORD-${latest.id}`}</RecordLink> : 'None'}
+            note={latest ? dateLabel(latest.createdAt) : undefined}
+          />
         </div>
       )}
     </section>

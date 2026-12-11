@@ -1,5 +1,7 @@
 import type { Carrier } from '../../api/types.ts'
 import { dateLabel } from '../../components/format.ts'
+import { RecordLink } from '../../components/RecordLink.tsx'
+import { shipmentPath } from '../../components/paths.ts'
 import { Icon } from '../../components/Icon.tsx'
 import { priceLabel, shipmentLabel } from './describe.ts'
 
@@ -47,11 +49,13 @@ function CarrierRow({ carrier, onOpen }: { carrier: Carrier; onOpen: () => void 
         <Modes modes={carrier.modes} />
       </td>
       <td className="num">{priceLabel(carrier)}</td>
-      <td className="num">{carrier.shipmentsThisYear}</td>
+      <td className="num">{carrier.activeShipments}</td>
       <td>
         {last ? (
           <>
-            <div className="num">{shipmentLabel(last)}</div>
+            <div className="num">
+              <RecordLink to={shipmentPath(last.id)}>{shipmentLabel(last)}</RecordLink>
+            </div>
             <div className="caption">{dateLabel(last.sentAt)}</div>
           </>
         ) : (
@@ -84,7 +88,7 @@ export function CarrierTable({ carriers, onOpen }: { carriers: Carrier[]; onOpen
               <th>Contact</th>
               <th>Modes</th>
               <th>Basic pricing</th>
-              <th>Shipments this year</th>
+              <th>Shipments</th>
               <th>Last shipment</th>
             </tr>
           </thead>

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, count, desc, gte, inArray, isNotNull, isNull } from 'drizzle-orm';
+import { and, count, desc, inArray, isNotNull, isNull, ne } from 'drizzle-orm';
 import type { Db } from '../db/db.js';
 import { shipments } from '../db/schema.js';
 
@@ -9,7 +9,7 @@ import { shipments } from '../db/schema.js';
 export class CarrierShipmentsService {
   constructor(@InjectDrizzle() private readonly db: Db) {}
 
-  /** Each carrier with how many shipments it was sent this year, and the one sent most recently. */
+  /** Each carrier with how many of its shipments are active (not yet delivered), and the one sent most recently. */
   async addShipmentFigures<T extends { id: number }>(carriers: T[]) {
     if (carriers.length === 0) return [];
     const sent = and(
@@ -17,12 +17,11 @@ export class CarrierShipmentsService {
       isNull(shipments.deletedAt),
       isNotNull(shipments.sentAt),
     );
-    const newYear = new Date(Date.UTC(new Date().getUTCFullYear(), 0, 1));
     const [counts, latest] = await Promise.all([
       this.db
         .select({ carrierId: shipments.carrierId, total: count() })
         .from(shipments)
-        .where(and(sent, gte(shipments.sentAt, newYear)))
+        .where(and(inArray(shipments.carrierId, carriers.map((carrier) => carrier.id)), isNull(shipments.deletedAt), ne(shipments.status, 'delivered')))
         .groupBy(shipments.carrierId),
       this.db
         .selectDistinctOn([shipments.carrierId], {
@@ -40,7 +39,7 @@ export class CarrierShipmentsService {
       const last = latest.find((row) => row.carrierId === carrier.id);
       return {
         ...carrier,
-        shipmentsThisYear: counts.find((row) => row.carrierId === carrier.id)?.total ?? 0,
+        activeShipments: counts.find((row) => row.carrierId === carrier.id)?.total ?? 0,
         lastShipment: last ? { id: last.id, orderId: last.orderId, sentAt: last.sentAt } : null,
       };
     });

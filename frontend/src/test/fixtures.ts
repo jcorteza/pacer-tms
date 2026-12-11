@@ -176,7 +176,7 @@ export const carrierRows = [
     rateUnit: null,
     minimumCharge: null,
     notes: null,
-    shipmentsThisYear: 0,
+    activeShipments: 0,
     lastShipment: null,
   },
   {
@@ -196,7 +196,7 @@ export const carrierRows = [
     rateUnit: 'kg',
     minimumCharge: '210.00',
     notes: 'Book 24 hours ahead.',
-    shipmentsThisYear: 12,
+    activeShipments: 3,
     lastShipment: { id: 34, orderId: 12, sentAt: '2026-11-04T12:00:00.000Z' },
   },
 ]
@@ -294,7 +294,7 @@ const shipmentRow = (id: number, status: string, over: Record<string, unknown> =
   container: 'alone',
   itemCount: 24,
   weight: '312.00',
-  item: { id: 7, sku: 'MHG-2210', name: 'Oak side table' },
+  item: { id: 7, sku: 'MHG-2210', name: 'Oak side table', description: 'Solid oak side table with hardware, flat-pack' },
   carrier: null as { id: number; name: string; contactName: string; contactPhone: string } | null,
   pickup: null as { id: number; code: string; name: string } | null,
   destination: { id: 'a-14', nickname: 'Store 14' as string | null, address: '1180 Alder St', city: 'Portland', state: 'OR', zip: '97205' },
@@ -314,7 +314,7 @@ export const shipmentRows = [
     container: 'pallet',
     itemCount: 3,
     weight: '1455.00',
-    item: { id: 8, sku: 'MHG-3001', name: 'Insulated bottles' },
+    item: { id: 8, sku: 'MHG-3001', name: 'Insulated bottles', description: '400 stainless steel 32 oz insulated bottles' },
     carrier: { id: 1, name: 'Prairie Rail Freight', contactName: 'Marcus Oyelaran', contactPhone: '(555) 014-3320' },
     estimatedDeliveryAt: '2026-11-19T22:30:00.000Z',
   }),
@@ -343,8 +343,11 @@ export const unplannedOrders = [
     destination: { id: 'a-14', nickname: 'Store 14' as string | null, address: '1180 Alder St', city: 'Portland', state: 'OR', zip: '97205' },
     requestedDeliveryAt: '2026-11-19T22:30:00.000Z',
     lines: [
-      { itemId: 7, sku: 'MHG-2210', name: 'Oak side table', container: 'alone', ordered: 24, planned: 0, remaining: 24, weight: '312.00' },
-      { itemId: 8, sku: 'MHG-3001', name: 'Insulated bottles', container: 'pallet', ordered: 10, planned: 0, remaining: 10, weight: '4850.00' },
+      {
+        itemId: 7, sku: 'MHG-2210', name: 'Oak side table', description: 'Solid oak side table with hardware, flat-pack', container: 'alone', ordered: 24, planned: 0, remaining: 24, weight: '312.00',
+        location: { code: 'LC01', building: { id: 1, code: 'BA01', name: 'Building A' }, warehouse: { id: 1, code: 'A1', name: 'Central DC' } } as { code: string; building: { id: number; code: string; name: string }; warehouse: { id: number; code: string; name: string } } | null,
+      },
+      { itemId: 8, sku: 'MHG-3001', name: 'Insulated bottles', description: '400 stainless steel 32 oz insulated bottles', container: 'pallet', ordered: 10, planned: 0, remaining: 10, weight: '4850.00', location: null },
     ],
   },
 ]

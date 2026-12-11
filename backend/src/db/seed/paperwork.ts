@@ -46,7 +46,7 @@ export async function seedDocuments(tx: Tx, now: Date, { carriers: allCarriers, 
   const statusOf = (i: number): DocumentStatus => (i % 7 === 3 ? 'flagged' : i % 9 === 4 ? 'blocked' : all[i].sentAt ? 'on file' : 'requested');
   const created = (i: number) => addDays(all[i].createdAt, 1);
 
-  const labels = [0, 2, 4, 6, 8, 13, 16, 20, 24, 28].map((i) => ({
+  const labels = [0, 2, 4, 6, 8, 13, 16, 20, 22, 24].map((i) => ({
     type: 'shipping label' as const,
     metadata: { trackingCode: all[i].trackingCode },
     clientId: all[i].clientId,

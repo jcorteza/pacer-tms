@@ -257,7 +257,7 @@ describe('documents page', () => {
       expect(field('Type')).toHaveValue('bill of lading')
       await waitFor(() => expect(field('Carrier')).toHaveValue('2'))
       expect(field('Status')).toHaveValue('on file')
-      expect(screen.getByRole('dialog')).toHaveTextContent('ORD-12-34')
+      expect(screen.getByRole('link', { name: 'ORD-12-34' })).toHaveAttribute('href', '/shipments/34')
       expect(options('Status')).toEqual(['Requested', 'On file', 'Flagged', 'Blocked'])
     })
 

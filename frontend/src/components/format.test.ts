@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dateLabel, dateTimeLabel, fromInputValue, toInputValue, unitsLabel } from './format.ts'
+import { contentsLabel, dateLabel, dateTimeLabel, fromInputValue, toInputValue, unitsLabel } from './format.ts'
 
 const TOKYO = 'Asia/Tokyo'
 const NEW_YORK = 'America/New_York'
@@ -56,5 +56,16 @@ describe('wording a count of packed units', () => {
   it('leaves the container out for goods that ship alone', () => {
     expect(unitsLabel(10, 'alone')).toBe('10')
     expect(unitsLabel(1, 'alone')).toBe('1')
+  })
+})
+
+describe('wording what a shipment carries', () => {
+  it.each([
+    [3, 'pallet', 'Insulated bottles', '3 pallets of Insulated bottles'],
+    [1, 'crate', 'Stoneware mugs', '1 crate of Stoneware mugs'],
+    [10, 'box', 'Salsa', '10 boxes of Salsa'],
+    [24, 'alone', 'Oak side table', '24 Oak side table'],
+  ])('puts %i of %s with %s as "%s"', (count, container, name, expected) => {
+    expect(contentsLabel(count, container, name)).toBe(expected)
   })
 })

@@ -148,6 +148,14 @@ describe('clients page', () => {
       }
     })
 
+    it('links the latest order to it', async () => {
+      const { user } = await open()
+
+      await openClient(user)
+
+      expect(await activity().findByRole('link', { name: 'ORD-12' })).toHaveAttribute('href', '/orders/12')
+    })
+
     it('given no orders, says there is no latest order', async () => {
       const { user } = await open()
 

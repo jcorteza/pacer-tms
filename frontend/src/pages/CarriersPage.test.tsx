@@ -3,9 +3,9 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import type { Session } from '../auth/session.ts'
-import { serveCarriers } from '../test/api.ts'
+import { serveCarriers, serveShipments } from '../test/api.ts'
 import { sessionWithRoles, warehouseManagerSession } from '../test/fixtures.ts'
-import { renderApp } from '../test/render.tsx'
+import { currentLocation, renderApp } from '../test/render.tsx'
 import { server } from '../test/server.ts'
 
 type User = ReturnType<typeof userEvent.setup>
@@ -79,7 +79,7 @@ describe('carriers page', () => {
         'Contact',
         'Modes',
         'Basic pricing',
-        'Shipments this year',
+        'Shipments',
         'Last shipment',
       ])
       const names = screen.getAllByRole('row').slice(1).map((r) => within(r).getByRole('button').textContent)
@@ -93,9 +93,29 @@ describe('carriers page', () => {
       expect(carrier).toHaveTextContent('SCAC SKBR')
       for (const text of ['Elena Marchetti', 'cargo@skybridge.test', '(555) 014-5109']) expect(contact).toHaveTextContent(text)
       expect(price).toHaveTextContent(/^\$1\.85 \/ kg$/)
-      expect(count).toHaveTextContent(/^12$/)
+      expect(count).toHaveTextContent(/^3$/)
       expect(last).toHaveTextContent('ORD-12-34')
       expect(last).toHaveTextContent('4 Nov 2026')
+    })
+
+    it('links the last shipment to it, without opening the carrier', async () => {
+      const { user } = await open()
+      serveShipments()
+
+      const link = within(cells(/Skybridge/)[5]).getByRole('link', { name: 'ORD-12-34' })
+      expect(link).toHaveAttribute('href', '/shipments/34')
+      await user.click(link)
+
+      expect(await screen.findByRole('dialog', { name: 'ORD-12-34' })).toBeInTheDocument()
+      expect(currentLocation().pathname).toBe('/shipments/34')
+    })
+
+    it('links the last shipment in the carrier’s details too', async () => {
+      const { user } = await open()
+
+      await view(user)
+
+      expect(dialog().getByRole('link', { name: 'ORD-12-34' })).toHaveAttribute('href', '/shipments/34')
     })
 
     it('given no SCAC, leaves it out', async () => {

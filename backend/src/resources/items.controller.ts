@@ -27,8 +27,8 @@ const ITEMS: CrudConfig = {
   table: items as SoftDeletable,
   pageSize: 50,
   cached: true,
-  // Orders list their items by name.
-  alsoClears: ['order'],
+  // Orders and shipments list their items by name.
+  alsoClears: ['order', 'shipment'],
 };
 const { insert: createBody, update: updateBody } = crudSchemas(ITEMS.table);
 

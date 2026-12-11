@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { boolean, check, pgTable, text, uniqueIndex } from 'drizzle-orm/pg-core';
+import { boolean, check, pgTable, text, unique, uniqueIndex } from 'drizzle-orm/pg-core';
 import { deletedAt, exactDecimal, intId, isOneOf, timestamptz } from './columns.js';
 import { integer } from 'drizzle-orm/pg-core';
 
@@ -70,7 +70,9 @@ export const carriers = pgTable(
 );
 
 /** Incoming invoices from carriers (Decision Log #28). Shipments point back here via shipments.carrier_invoice_id. */
-export const carrierInvoices = pgTable('carrier_invoices', {
+export const carrierInvoices = pgTable(
+  'carrier_invoices',
+  {
   id: intId(),
   deletedAt: deletedAt(),
   receivedAt: timestamptz('received_at').notNull(),
@@ -83,4 +85,7 @@ export const carrierInvoices = pgTable('carrier_invoices', {
   status: text('status').notNull(),
   url: text('url').notNull(),
   notes: text('notes'),
-});
+  },
+  // So a shipment can point at (carrier, invoice) and only ever at its own carrier's invoice.
+  (t) => [unique('carrier_invoices_carrier_id').on(t.carrierId, t.id)],
+);

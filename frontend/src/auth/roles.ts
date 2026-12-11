@@ -24,6 +24,9 @@ export const DOCUMENT_WRITERS = ['Operations Management', 'Warehouse Management'
 export const ORDER_ROLES = ['Operations Management', 'Dispatcher', 'Customer Service'] as const
 /** Accounting may read orders, so it sees the page but can't add or change them. */
 export const ORDER_READERS = [...ORDER_ROLES, 'Accounting Operations', 'Accounting Management'] as const
+/** Who plans shipments, assigns their carriers and sets their routes; accounting links their carrier invoices. */
+export const SHIPMENT_PLANNERS = ['Operations Management', 'Dispatcher'] as const
+export const SHIPMENT_INVOICE_LINKERS = ['Accounting Operations', 'Accounting Management'] as const
 export const ORDER_ESTIMATORS = ['Operations Management', 'Dispatcher'] as const
 
 /** The roles that see the Carriers page, and of those, the ones that may change carriers. */

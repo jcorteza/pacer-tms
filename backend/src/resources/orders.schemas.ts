@@ -1,10 +1,8 @@
 import { z } from 'zod';
+import { moment } from '../common/moment.js';
 import { ORDER_STATUSES } from '../db/schema/orders.js';
 
 const text = z.string().trim().min(1);
-/** A moment with its time and offset, such as `2026-11-19T14:30:00-08:00`. A bare date or a time with no offset could mean different moments. */
-const moment = z.iso.datetime({ offset: true }).transform((value) => new Date(value));
-
 export const orderItemLine = z.strictObject({ itemId: z.number().int(), quantity: z.number().int().min(1) });
 
 /** A new order: its client, where it goes, when it's wanted, and what it's for. Status and estimate come later. */

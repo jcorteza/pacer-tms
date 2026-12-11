@@ -110,32 +110,39 @@ describe('shipment figures', () => {
   const figures = async (id: number) => {
     const header = (await signedIn({ roles: ['Accounting Operations'] })).header;
     const list = await api().get('/carriers').set(header).expect(200);
-    const { shipmentsThisYear, lastShipment } = list.body.data.find((c: { id: number }) => c.id === id);
-    return { shipmentsThisYear, lastShipment };
+    const { activeShipments, lastShipment } = list.body.data.find((c: { id: number }) => c.id === id);
+    return { activeShipments, lastShipment };
   };
 
   const sent = async (carrierId: number, sentAt: string | null, over: Partial<typeof shipments.$inferInsert> = {}) =>
     (await createShipment({ carrierId, sentAt: sentAt ? new Date(sentAt) : null, ...over })).shipment;
 
-  it('counts the shipments sent this year and gives the most recently sent', async () => {
+  it('counts the active shipments, those not yet delivered, and gives the most recently sent', async () => {
     const { id } = await createCarrier();
-    await sent(id, '2025-12-31T12:00:00Z');
-    await sent(id, '2026-01-02T12:00:00Z');
-    const latest = await sent(id, '2026-11-10T12:00:00Z');
-    await sent(id, '2026-06-01T12:00:00Z');
-    await sent(id, null);
+    await sent(id, '2026-01-02T12:00:00Z', { status: 'in transit' });
+    const latest = await sent(id, '2026-11-10T12:00:00Z', { status: 'delayed' });
+    await sent(id, '2026-06-01T12:00:00Z', { status: 'delivered' });
+    await sent(id, '2025-12-31T12:00:00Z', { status: 'delivered' });
+    await sent(id, null, { status: 'pending' });
 
     expect(await figures(id)).toEqual({
-      shipmentsThisYear: 3,
+      activeShipments: 3,
       lastShipment: { id: latest.id, orderId: latest.orderId, sentAt: '2026-11-10T12:00:00.000Z' },
     });
   });
 
-  it('given a last shipment from an earlier year, still gives it, with none this year', async () => {
+  it.each(['pending', 'incoming', 'in transit', 'arrived', 'delayed', 'flagged'] as const)('counts a shipment that is %s as active', async (status) => {
     const { id } = await createCarrier();
-    const old = await sent(id, '2025-03-01T12:00:00Z');
+    await sent(id, null, { status });
 
-    expect(await figures(id)).toMatchObject({ shipmentsThisYear: 0, lastShipment: { id: old.id } });
+    expect((await figures(id)).activeShipments).toBe(1);
+  });
+
+  it('given only delivered shipments, counts none active but still gives the last one sent', async () => {
+    const { id } = await createCarrier();
+    const old = await sent(id, '2025-03-01T12:00:00Z', { status: 'delivered' });
+
+    expect(await figures(id)).toMatchObject({ activeShipments: 0, lastShipment: { id: old.id } });
   });
 
   it("ignores deleted shipments and other carriers'", async () => {
@@ -144,17 +151,23 @@ describe('shipment figures', () => {
     await sent(other.id, '2026-11-01T12:00:00Z');
     await sent(id, '2026-11-02T12:00:00Z', { deletedAt: new Date() });
 
-    expect(await figures(id)).toEqual({ shipmentsThisYear: 0, lastShipment: null });
+    expect(await figures(id)).toEqual({ activeShipments: 0, lastShipment: null });
   });
 
   it('shows a new shipment at once, though carriers are cached', async () => {
     const { id } = await createCarrier();
-    expect((await figures(id)).shipmentsThisYear).toBe(0);
+    expect((await figures(id)).activeShipments).toBe(0);
 
     const shipment = await sent(id, '2026-11-12T12:00:00Z');
-    expect((await figures(id)).shipmentsThisYear).toBe(1);
+    expect((await figures(id)).activeShipments).toBe(1);
+
+    await db.update(shipments).set({ status: 'delivered' }).where(eq(shipments.id, shipment.id));
+    expect((await figures(id)).activeShipments).toBe(0);
+
+    await db.update(shipments).set({ status: 'in transit' }).where(eq(shipments.id, shipment.id));
+    expect((await figures(id)).activeShipments).toBe(1);
 
     await db.update(shipments).set({ deletedAt: new Date() }).where(eq(shipments.id, shipment.id));
-    expect((await figures(id)).shipmentsThisYear).toBe(0);
+    expect((await figures(id)).activeShipments).toBe(0);
   });
 });

@@ -415,7 +415,11 @@ export function serveShipments({
     http.patch('*/api/shipments/:id', async ({ request, params }) => {
       const { body, refused } = await take(request)
       if (refused) return refused
-      Object.assign(table.find((r) => String(r.id) === params.id)!, body)
+      const row = table.find((r) => String(r.id) === params.id)!
+      const { carrierId, ...rest } = body
+      Object.assign(row, rest)
+      // The row carries the carrier itself, not its id.
+      if ('carrierId' in body) row.carrier = carrierRows.find((carrier) => carrier.id === carrierId) ?? null
       return HttpResponse.json(detailsOf(String(params.id)))
     }),
     http.put('*/api/shipments/:id/stops', async ({ request, params }) => {

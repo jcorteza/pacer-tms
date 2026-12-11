@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import type { Tx } from '../db.js';
 import type { OrderStatus } from '../schema/orders.js';
-import { carrierInvoices, carriers, orderItems, orders, shipmentHandoffs, shipments } from '../schema.js';
+import { carrierInvoices, carriers, orderItems, orders, shipmentHandoffs, shipmentStops, shipments } from '../schema.js';
 import { addDays, addHours, daysAgo, daysAhead } from './dates.js';
 
 type Row<T extends { $inferSelect: unknown }> = T['$inferSelect'];
@@ -40,12 +40,12 @@ const CARRIERS = [
 ] as const;
 
 /**
- * 15 orders, two shipments each. `age` is days since the order was created.
+ * 15 orders, two shipments each, except two open orders that haven't been planned yet. `age` is days since the order was created.
  * Closed/fulfilled orders are fully delivered; unsent shipments (pending, incoming)
  * haven't left, so no warehouse has scanned them.
  */
 type ShipmentStatus = 'pending' | 'incoming' | 'in transit' | 'arrived' | 'delayed' | 'delivered' | 'flagged';
-const ORDERS: { status: OrderStatus; age: number; shipments: [ShipmentStatus, ShipmentStatus] }[] = [
+const ORDERS: { status: OrderStatus; age: number; shipments: ShipmentStatus[] }[] = [
   { status: 'closed', age: 55, shipments: ['delivered', 'delivered'] },
   { status: 'closed', age: 50, shipments: ['delivered', 'delivered'] },
   { status: 'closed', age: 46, shipments: ['delivered', 'delivered'] },
@@ -58,8 +58,8 @@ const ORDERS: { status: OrderStatus; age: number; shipments: [ShipmentStatus, Sh
   { status: 'in progress', age: 12, shipments: ['arrived', 'delayed'] },
   { status: 'flagged', age: 8, shipments: ['in transit', 'delayed'] },
   { status: 'open', age: 6, shipments: ['pending', 'pending'] },
-  { status: 'open', age: 4, shipments: ['pending', 'incoming'] },
-  { status: 'open', age: 3, shipments: ['pending', 'incoming'] },
+  { status: 'open', age: 4, shipments: [] },
+  { status: 'open', age: 3, shipments: [] },
   { status: 'flagged', age: 10, shipments: ['incoming', 'flagged'] },
 ];
 
@@ -75,6 +75,15 @@ const FLAGGED_NOTES = ['Damaged pallet found at the port. Claim and re-ship need
 /** A delivery moment: the day at a working hour in Pacific time (UTC-8 in the sample's winter), at the hour given. */
 const deliveryAt = (date: Date, pacificHour: number) =>
   new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), pacificHour + 8));
+
+/** Places a route can stop at, with coordinates. */
+const STOPS = [
+  { label: 'Portland rail ramp', latitude: '45.515200', longitude: '-122.678400' },
+  { label: 'Boise cross-dock', latitude: '43.615000', longitude: '-116.202300' },
+  { label: 'Spokane yard', latitude: '47.658800', longitude: '-117.426000' },
+  { label: 'Sacramento hub', latitude: '38.581600', longitude: '-121.494400' },
+  { label: 'Salt Lake City terminal', latitude: '40.760800', longitude: '-111.891000' },
+];
 
 const DELIVERY_HOURS = [8, 9, 11, 13, 14, 16];
 
@@ -139,9 +148,12 @@ export async function seedLogistics(
     const clientItems = items.filter((i) => i.clientId === client.id);
     const item = clientItems[index % clientItems.length];
     const address = addresses.find((a) => a.id === order.deliveryAddressId)!;
-    const itemCount = 20 + ((index * 37) % 180);
+    // A few packed units: pallets, cases, crates or single pieces.
+    const itemCount = 1 + ((index * 7) % 5);
     const sent = !UNSENT.includes(status);
     const carrier = sent ? insertedCarriers[index % insertedCarriers.length] : null;
+    // A carrier's first mode; before one is assigned, pallets go full truckload and the rest less than.
+    const mode = carrier ? carrier.modes[0] : item.container === 'pallet' ? 'Road FTL' : 'Road LTL';
     const sentAt = sent ? daysAgo(now, age - 2) : null;
     const declaredValue = itemCount * Number(item.cost);
     const volumeCuFt = (itemCount * Number(item.lengthIn) * Number(item.widthIn) * Number(item.heightIn)) / 1728;
@@ -152,7 +164,9 @@ export async function seedLogistics(
       itemId: item.id,
       itemCount,
       deliveryAddressId: address.id,
-      container: index % 2 === 0 ? 'pallet' : 'crate',
+      container: item.container,
+      mode: mode as (typeof shipments.$inferInsert)['mode'],
+      pickupWarehouseId: warehouse.warehouses[index % warehouse.warehouses.length].id,
       weight: (itemCount * Number(item.weightLbs)).toFixed(2),
       volume: volumeCuFt.toFixed(2),
       status,
@@ -169,8 +183,9 @@ export async function seedLogistics(
     };
   });
   const insertedShipments = await tx.insert(shipments).values(shipmentRows).returning();
+  await seedStops(tx, insertedShipments);
 
-  await seedOrderItems(tx, insertedOrders, insertedShipments);
+  await seedOrderItems(tx, insertedOrders, insertedShipments, items);
   const handoffs = await seedHandoffs(tx, insertedShipments, warehouse, scanners);
   const invoices = await seedCarrierInvoices(tx, insertedCarriers, insertedShipments);
 
@@ -178,15 +193,34 @@ export async function seedLogistics(
 }
 
 /** Each order lists what its shipments carry. */
-async function seedOrderItems(tx: Tx, insertedOrders: Row<typeof orders>[], insertedShipments: Row<typeof shipments>[]) {
-  const rows = insertedOrders.flatMap((order) => {
+async function seedOrderItems(
+  tx: Tx,
+  insertedOrders: Row<typeof orders>[],
+  insertedShipments: Row<typeof shipments>[],
+  items: { id: number; clientId: string }[],
+) {
+  const rows = insertedOrders.flatMap((order, orderIndex) => {
     const lines = new Map<number, number>();
     for (const shipment of insertedShipments.filter((s) => s.orderId === order.id)) {
       lines.set(shipment.itemId, (lines.get(shipment.itemId) ?? 0) + shipment.itemCount);
     }
+    // An order with no shipments yet still says what it is for.
+    if (lines.size === 0) {
+      const theirs = items.filter((item) => item.clientId === order.clientId);
+      lines.set(theirs[orderIndex % theirs.length].id, 4);
+      lines.set(theirs[(orderIndex + 1) % theirs.length].id, 2);
+    }
     return [...lines].map(([itemId, quantity]) => ({ orderId: order.id, itemId, quantity }));
   });
   await tx.insert(orderItems).values(rows);
+}
+
+/** Shipments on their way follow a route of two stops. */
+async function seedStops(tx: Tx, insertedShipments: Row<typeof shipments>[]) {
+  const rows = insertedShipments.flatMap((shipment, index) =>
+    shipment.sentAt ? [0, 1].map((n) => ({ shipmentId: shipment.id, position: n + 1, ...STOPS[(index + n) % STOPS.length] })) : [],
+  );
+  await tx.insert(shipmentStops).values(rows);
 }
 
 /** One row per warehouse scan: sent shipments get 1 scan unless SCANS says otherwise. */

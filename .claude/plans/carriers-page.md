@@ -47,3 +47,7 @@ These override anything above.
 - Service levels: Standard, Expedited, Same-day, Threshold, White glove, and for air Deferred, Express, Express direct. A migration maps ground, expedited and air, and drops ocean and freight forwarding.
 - No notes about surcharges.
 - Escape while editing does what Cancel does.
+
+## With the Shipments page (done)
+- "Shipments this year" is now "Shipments": the carrier's active shipments, those not yet delivered. Details say "Active".
+- "Last shipment" (ORD-<order>-<shipment>) links to the shipment, at /shipments/<id>, from the table and the details.

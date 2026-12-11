@@ -24,6 +24,8 @@ const CARRIER_INVOICES: CrudConfig = {
   entityType: 'carrier-invoice',
   table: carrierInvoices as SoftDeletable,
   pageSize: 50,
+  // Shipments show the number of the invoice they are linked to.
+  alsoClears: ['shipment'],
 };
 const { insert: createBody, update: updateBody } = crudSchemas(CARRIER_INVOICES.table);
 

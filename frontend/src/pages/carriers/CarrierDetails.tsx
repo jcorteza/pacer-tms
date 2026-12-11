@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import type { Carrier } from '../../api/types.ts'
 import { dateLabel, moneyLabel } from '../../components/format.ts'
+import { RecordLink } from '../../components/RecordLink.tsx'
+import { shipmentPath } from '../../components/paths.ts'
 import { priceLabel, shipmentLabel } from './describe.ts'
 import { PreferredState } from './PreferredState.tsx'
 
@@ -79,8 +81,16 @@ export function CarrierDetails({ carrier, onEdit }: { carrier: Carrier; onEdit?:
       </Section>
       <Section title="Shipments">
         <dl className="details">
-          <Detail label="This year">{carrier.shipmentsThisYear}</Detail>
-          <Detail label="Last shipment">{last ? `${shipmentLabel(last)}, ${dateLabel(last.sentAt)}` : 'None'}</Detail>
+          <Detail label="Active">{carrier.activeShipments}</Detail>
+          <Detail label="Last shipment">
+            {last ? (
+              <>
+                <RecordLink to={shipmentPath(last.id)}>{shipmentLabel(last)}</RecordLink>, {dateLabel(last.sentAt)}
+              </>
+            ) : (
+              'None'
+            )}
+          </Detail>
         </dl>
       </Section>
       <Section title="Notes">

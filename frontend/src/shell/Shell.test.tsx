@@ -156,13 +156,6 @@ describe('app shell', () => {
     })
   })
 
-  it('has a placeholder page for what is not built yet', () => {
-    renderApp('/shipments')
-
-    expect(screen.getByRole('heading', { level: 1, name: 'Shipments' })).toBeInTheDocument()
-    expect(screen.getByText(/coming soon/i)).toBeInTheDocument()
-  })
-
   it('signs out: ends the session on the server, forgets it, and returns to login', async () => {
     let deleted: string | undefined
     server.use(http.delete('*/api/sessions/:id', ({ params }) => {

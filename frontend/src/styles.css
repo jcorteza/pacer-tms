@@ -463,3 +463,13 @@ textarea.input { padding: 10px 12px; resize: vertical; }
 :where(button, a):has(> svg) { display: inline-flex; align-items: center; gap: 8px; }
 .toolbar-split { justify-content: space-between; }
 .toolbar-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; margin-left: auto; }
+
+/* Shipments: planning lines and route stops sit in a row of fields with a button. */
+.reopen-reason { margin: 0 0 12px 4px; padding-left: 14px; border-left: 3px solid var(--brand); }
+.plan-shipment { margin: 0; padding: 0; border: 0; min-width: 0; }
+.plan-shipment legend { padding: 0; margin-bottom: 6px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--ink-muted); }
+.plan-line { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; gap: 12px; align-items: end; }
+.stop-line { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 12px; align-items: end; }
+
+/* A link from one record to another. */
+.record-link { color: var(--brand); font-weight: 700; text-decoration: underline; }

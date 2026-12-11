@@ -8,6 +8,8 @@ import { isDemoMode } from '../../auth/demo.ts'
 import { useAuth } from '../../auth/useAuth.ts'
 import { FileField, SelectField, TextField } from '../../components/fields.tsx'
 import { Modal } from '../../components/Modal.tsx'
+import { RecordLink } from '../../components/RecordLink.tsx'
+import { shipmentPath } from '../../components/paths.ts'
 import { shipmentLabel } from '../carriers/describe.ts'
 import { changesTo, FILE_TYPES, type Errors, optionsOf, ownerOf, validate, valuesOf, type Values } from './form.ts'
 import { STATUS_OPTIONS, TYPE_OPTIONS } from './labels.ts'
@@ -117,7 +119,13 @@ export function DocumentDialog({ document, readOnly, onClose, onSaved }: Props) 
           {document && (
             <div className="field">
               <span className="label">Shipment</span>
-              <span>{document.orderId && document.shipmentId ? shipmentLabel({ orderId: document.orderId, id: document.shipmentId }) : 'None'}</span>
+              <span>
+                {document.orderId && document.shipmentId ? (
+                  <RecordLink to={shipmentPath(document.shipmentId)}>{shipmentLabel({ orderId: document.orderId, id: document.shipmentId })}</RecordLink>
+                ) : (
+                  'None'
+                )}
+              </span>
               <span className="hint">Only some document types belong to a shipment.</span>
             </div>
           )}

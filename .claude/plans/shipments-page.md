@@ -70,3 +70,9 @@ The seed doesn't reflect how goods ship: a shipment holds 20 to 199 of an item, 
 - A shipment's `container` is copied from its item when it is planned; the dispatcher doesn't choose it. Its count is the number of those units. Its weight is count times the item's weight.
 - **Wording:** the UI builds the label from the table, never from the description: "1 pallet", "2 crates", "10 boxes", and for "alone" just the count ("10"). The description says what's inside and never names the container.
 - Seed: every item is revised to be a shippable unit with a sensible container, description, weight and size; shipment counts become small numbers of units.
+
+## As built, and the follow-ups
+- Planning dialog: shipments are numbered across the order; each item shows its description, where it is stored now and the route from there to the destination; no SKU. Delivered shipments need a reason (audit log) to become active again, with a hint saying why; Orders has the same hint.
+- **Caching:** unfiltered pages and a shipment's details are cached 24 hours with the status read as it is now. Filtered lists, the counts and the orders awaiting a plan are never cached. Writes, and changes to clients, carriers, addresses, items, warehouses and carrier invoices, clear it.
+- **Links:** /shipments/<id> and /orders/<id> open the record. Linked from Carriers (last shipment), an order's shipments, Documents (shipment), Clients (latest order) and a shipment's order (for roles that may read orders).
+- **Still to do:** the address lookup for route stops (OpenRouteService).

@@ -32,7 +32,7 @@ const WAREHOUSE_CODES: CrudConfig = {
   generatedCode: true,
   cached: true,
   // The team shows warehouse names, and a time zone decides which week a shift falls in.
-  alsoClears: [GROUPS.team, GROUPS.staff, GROUPS.shifts],
+  alsoClears: [GROUPS.team, GROUPS.staff, GROUPS.shifts, 'shipment'],
 };
 const { insert: createBody, update: updateBody } = crudSchemas(WAREHOUSE_CODES.table, {
   generatedCode: true,

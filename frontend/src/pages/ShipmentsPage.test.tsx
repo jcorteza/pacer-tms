@@ -1,10 +1,12 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import type { Session } from '../auth/session.ts'
 import { serveShipments } from '../test/api.ts'
-import { sessionWithRoles } from '../test/fixtures.ts'
-import { renderApp } from '../test/render.tsx'
+import { sessionWithRoles, shipmentRows } from '../test/fixtures.ts'
+import { currentLocation, renderApp } from '../test/render.tsx'
+import { server } from '../test/server.ts'
 
 type User = ReturnType<typeof userEvent.setup>
 
@@ -48,6 +50,29 @@ describe('shipments page', () => {
     )
   })
 
+  describe('a shipment’s own address', () => {
+    it('opens the shipment from its address, and leaves the list when it is closed', async () => {
+      serveShipments()
+      renderApp('/shipments/34', { session: dispatcher })
+
+      const shown = await screen.findByRole('dialog', { name: 'ORD-12-34' })
+      await within(shown).findByRole('region', { name: 'Route stops' })
+      await userEvent.setup().click(within(shown).getByRole('button', { name: 'Cancel' }))
+
+      await noDialog()
+      expect(currentLocation().pathname).toBe('/shipments')
+      expect(await screen.findByRole('region', { name: 'All shipments' })).toBeInTheDocument()
+    })
+
+    it('says so when the shipment cannot be loaded', async () => {
+      serveShipments()
+      server.use(http.get('*/api/shipments/:id', () => new HttpResponse(null, { status: 404 })))
+      renderApp('/shipments/999', { session: dispatcher })
+
+      expect(await screen.findByText('Could not load the shipment. Try again.')).toBeInTheDocument()
+    })
+  })
+
   describe('the list', () => {
     it('shows each shipment with its number, status, mode, contents, carrier, destination and estimate', async () => {
       await open()
@@ -68,8 +93,8 @@ describe('shipments page', () => {
     it('words a count by what the goods ship in, and leaves out what ships alone', async () => {
       await open()
 
-      expect(cells(/ORD-12-35/)[3]).toHaveTextContent('3 pallets Insulated bottles')
-      expect(cells(/ORD-14-36/)[3]).toHaveTextContent('10 boxes Oak side table')
+      expect(cells(/ORD-12-35/)[3]).toHaveTextContent('3 pallets of Insulated bottles')
+      expect(cells(/ORD-14-36/)[3]).toHaveTextContent('10 boxes of Oak side table')
       expect(cells(/ORD-12-34/)[3]).not.toHaveTextContent('alone')
     })
 
@@ -143,7 +168,7 @@ describe('shipments page', () => {
       expect(row).toHaveTextContent('Maple & Birch Retail')
       expect(row).toHaveTextContent('Store 14')
       expect(row).toHaveTextContent('24 Oak side table')
-      expect(row).toHaveTextContent('10 pallets Insulated bottles')
+      expect(row).toHaveTextContent('10 pallets of Insulated bottles')
       expect(row).toHaveTextContent('20 Nov 2026, 7:30 AM GMT+9')
     })
 
@@ -154,36 +179,83 @@ describe('shipments page', () => {
       expect(await screen.findByText('Every order has a plan.')).toBeInTheDocument()
     })
 
-    it('offers the plan to those who may make it, and only shows it to the rest', async () => {
+    it('opens the plan from the row for those who may make it, and only shows it to the rest', async () => {
       await open({}, warehouse)
 
       expect(waiting().getByRole('row', { name: /ORD-15/ })).toBeInTheDocument()
-      expect(waiting().queryByRole('button', { name: 'Plan shipments' })).not.toBeInTheDocument()
+      expect(waiting().queryByRole('button')).not.toBeInTheDocument()
     })
 
     describe('planning', () => {
       async function openPlan(user: User) {
-        await user.click(waiting().getByRole('button', { name: 'Plan shipments' }))
+        await user.click(within(waiting().getByRole('row', { name: /ORD-15/ })).getAllByRole('cell')[1])
         await screen.findByRole('dialog', { name: 'Plan shipments for ORD-15' })
       }
+
+      it('opens from the keyboard too', async () => {
+        const { user } = await open()
+
+        waiting().getByRole('button', { name: 'ORD-15' }).focus()
+        await user.keyboard('{Enter}')
+
+        expect(await screen.findByRole('dialog', { name: 'Plan shipments for ORD-15' })).toBeInTheDocument()
+      })
+
+      it('shows where each item is now and the route it starts on', async () => {
+        const { user } = await open()
+
+        await openPlan(user)
+
+        expect(dialog().getByText('Now at Central DC · Building A · LC01')).toBeInTheDocument()
+        expect(dialog().getAllByText('Route: Central DC → Store 14 · 1180 Alder St, Portland, OR')).toHaveLength(1)
+        expect(dialog().getByText('Location not set')).toBeInTheDocument()
+        expect(dialog().getByText('Route: Location not set → Store 14 · 1180 Alder St, Portland, OR')).toBeInTheDocument()
+      })
+
+      /** One shipment in the plan, found by its group: its item and its number among all the order's shipments. */
+      const shipmentOf = (item: string, n: number) => within(dialog().getByRole('group', { name: `${item}, shipment ${n}` }))
+      const countOf = (item: string, n: number) => shipmentOf(item, n).getByLabelText('Count')
+      const modeOf = (item: string, n: number) => shipmentOf(item, n).getByLabelText('Mode')
+
+      it('shows what each item is: its name and what is in it', async () => {
+        const { user } = await open()
+
+        await openPlan(user)
+
+        expect(dialog().getByRole('heading', { name: 'Oak side table' })).toBeInTheDocument()
+        expect(dialog().getByText('Solid oak side table with hardware, flat-pack')).toBeInTheDocument()
+        expect(dialog().getByRole('heading', { name: 'Insulated bottles' })).toBeInTheDocument()
+        expect(dialog().getByText('400 stainless steel 32 oz insulated bottles')).toBeInTheDocument()
+      })
 
       it('starts from one shipment for each item, with all that is left and the mode of Road FTL', async () => {
         const { user } = await open()
 
         await openPlan(user)
 
-        expect(field('Count 1')).toHaveValue('24')
-        expect(field('Mode 1')).toHaveValue('Road FTL')
-        expect(field('Count 2')).toHaveValue('10')
-        expect(dialog().getByText('Oak side table')).toBeInTheDocument()
-        expect(dialog().getByText('Insulated bottles')).toBeInTheDocument()
+        expect(countOf('Oak side table', 1)).toHaveValue('24')
+        expect(modeOf('Oak side table', 1)).toHaveValue('Road FTL')
+        expect(countOf('Insulated bottles', 2)).toHaveValue('10')
+      })
+
+      it('numbers the shipments across the whole order, not item by item', async () => {
+        const { user } = await open()
+        await openPlan(user)
+        expect(dialog().getByRole('group', { name: 'Oak side table, shipment 1' })).toBeInTheDocument()
+        expect(dialog().getByRole('group', { name: 'Insulated bottles, shipment 2' })).toBeInTheDocument()
+
+        await user.click(within(dialog().getByRole('region', { name: 'Oak side table' })).getByRole('button', { name: 'Split into more shipments' }))
+
+        expect(dialog().getByRole('group', { name: 'Oak side table, shipment 2' })).toBeInTheDocument()
+        expect(dialog().getByRole('group', { name: 'Insulated bottles, shipment 3' })).toBeInTheDocument()
+        expect(dialog().getByText('Shipment 3')).toBeInTheDocument()
       })
 
       it('creates the shipments and drops the order from the list', async () => {
         const { api, user } = await open()
         await openPlan(user)
 
-        await user.selectOptions(field('Mode 2'), 'Reefer')
+        await user.selectOptions(modeOf('Insulated bottles', 2), 'Reefer')
         await press(user, 'Create shipments')
 
         await noDialog()
@@ -207,11 +279,11 @@ describe('shipments page', () => {
         const { api, user } = await open()
         await openPlan(user)
 
-        await user.click(dialog().getByRole('button', { name: 'Split Oak side table' }))
-        await user.clear(field('Count 1'))
-        await user.type(field('Count 1'), '16')
-        expect(field('Count 2')).toHaveValue('')
-        await user.type(field('Count 2'), '8')
+        await user.click(within(dialog().getByRole('region', { name: 'Oak side table' })).getByRole('button', { name: 'Split into more shipments' }))
+        await user.clear(countOf('Oak side table', 1))
+        await user.type(countOf('Oak side table', 1), '16')
+        expect(countOf('Oak side table', 2)).toHaveValue('')
+        await user.type(countOf('Oak side table', 2), '8')
         await press(user, 'Create shipments')
 
         await noDialog()
@@ -234,23 +306,34 @@ describe('shipments page', () => {
         const { api, user } = await open()
         await openPlan(user)
 
-        await user.clear(field('Count 1'))
-        if (count) await user.type(field('Count 1'), count)
+        await user.clear(countOf('Oak side table', 1))
+        if (count) await user.type(countOf('Oak side table', 1), count)
         await press(user, 'Create shipments')
 
         expect(await dialog().findByText(message)).toBeInTheDocument()
         expect(api.saves).toEqual([])
       })
 
-      it('removes a split line, but never the last one for an item', async () => {
+      it('renumbers the shipments when one is removed', async () => {
         const { user } = await open()
         await openPlan(user)
-        await user.click(dialog().getByRole('button', { name: 'Split Oak side table' }))
+        await user.click(within(dialog().getByRole('region', { name: 'Oak side table' })).getByRole('button', { name: 'Split into more shipments' }))
 
-        await user.click(dialog().getByRole('button', { name: 'Remove line 2' }))
+        await user.click(dialog().getByRole('button', { name: 'Remove Oak side table, shipment 1' }))
 
-        expect(dialog().queryByLabelText('Count 3')).not.toBeInTheDocument()
-        expect(dialog().queryByRole('button', { name: 'Remove line 1' })).not.toBeInTheDocument()
+        expect(dialog().getByRole('group', { name: 'Oak side table, shipment 1' })).toBeInTheDocument()
+        expect(dialog().getByRole('group', { name: 'Insulated bottles, shipment 2' })).toBeInTheDocument()
+      })
+
+      it('removes a split shipment, but never the only one for an item', async () => {
+        const { user } = await open()
+        await openPlan(user)
+        await user.click(within(dialog().getByRole('region', { name: 'Oak side table' })).getByRole('button', { name: 'Split into more shipments' }))
+
+        await user.click(dialog().getByRole('button', { name: 'Remove Oak side table, shipment 2' }))
+
+        expect(dialog().queryByRole('group', { name: 'Oak side table, shipment 2' })).not.toBeInTheDocument()
+        expect(dialog().queryByRole('button', { name: 'Remove Oak side table, shipment 1' })).not.toBeInTheDocument()
       })
 
       it('keeps the plan when saving fails', async () => {
@@ -261,7 +344,7 @@ describe('shipments page', () => {
         await press(user, 'Create shipments')
 
         expect(await dialog().findByText('Could not plan the shipments. Try again.')).toBeInTheDocument()
-        expect(field('Count 1')).toHaveValue('24')
+        expect(countOf('Oak side table', 1)).toHaveValue('24')
       })
     })
   })
@@ -278,6 +361,26 @@ describe('shipments page', () => {
       expect(field('Mode')).toHaveValue('Road FTL')
       expect(field('Status')).toHaveValue('in transit')
       expect(field('Estimated delivery')).toHaveValue('2026-11-19T02:00')
+    })
+
+    it.each(['Operations Management', 'Dispatcher', 'Customer Service', 'Accounting Operations', 'Accounting Management'])(
+      'links the order for %s, who may read orders',
+      async (role: string) => {
+        const { user } = await open({}, sessionWithRoles(role))
+
+        await openShipment(user)
+
+        expect(dialog().getByRole('link', { name: 'ORD-12' })).toHaveAttribute('href', '/orders/12')
+      },
+    )
+
+    it('names the order without a link for roles that may not read orders', async () => {
+      const { user } = await open({}, warehouse)
+
+      await openShipment(user)
+
+      expect(dialog().getByText('ORD-12')).toBeInTheDocument()
+      expect(dialog().queryByRole('link', { name: 'ORD-12' })).not.toBeInTheDocument()
     })
 
     it('shows the route stops in order', async () => {
@@ -404,6 +507,79 @@ describe('shipments page', () => {
       expect(field('Stop 1 label')).toBeDisabled()
       expect(dialog().queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument()
       expect(dialog().queryByRole('button', { name: 'Add stop' })).not.toBeInTheDocument()
+    })
+  })
+
+  describe('reopening a delivered shipment', () => {
+    const deliveredRows = () => [{ ...shipmentRows[0], status: 'delivered' as const }, shipmentRows[2]]
+
+    it('asks for a reason only when a delivered shipment is taken back to being active', async () => {
+      const { user } = await open({ rows: deliveredRows() })
+      await openShipment(user)
+      expect(dialog().queryByLabelText(/^Reason for reopening/)).not.toBeInTheDocument()
+
+      await user.selectOptions(field('Status'), 'in transit')
+      expect(field('Reason for reopening')).toBeInTheDocument()
+
+      await user.selectOptions(field('Status'), 'delivered')
+      expect(dialog().queryByLabelText(/^Reason for reopening/)).not.toBeInTheDocument()
+    })
+
+    it('says the reason is because the shipment was delivered, and that only the audit log keeps it', async () => {
+      const { user } = await open({ rows: deliveredRows() })
+      await openShipment(user)
+
+      await user.selectOptions(field('Status'), 'in transit')
+
+      expect(field('Reason for reopening')).toHaveAccessibleDescription(
+        'This shipment was delivered. Say why it is being reopened. Only the audit log keeps this.',
+      )
+    })
+
+    it('sits directly under the status it belongs to, before the other fields', async () => {
+      const { user } = await open({ rows: deliveredRows() })
+      await openShipment(user)
+
+      await user.selectOptions(field('Status'), 'in transit')
+
+      const order = [field('Status'), field('Reason for reopening'), field('Mode')]
+      order.slice(1).forEach((next, index) => {
+        expect(order[index].compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      })
+    })
+
+    it('never asks for one of a shipment that is not delivered', async () => {
+      const { user } = await open({ rows: deliveredRows() })
+      await openShipment(user, 'ORD-14-36')
+
+      await user.selectOptions(field('Status'), 'delayed')
+
+      expect(dialog().queryByLabelText(/^Reason for reopening/)).not.toBeInTheDocument()
+    })
+
+    it('needs the reason before saving, and says so', async () => {
+      const { api, user } = await open({ rows: deliveredRows() })
+      await openShipment(user)
+
+      await user.selectOptions(field('Status'), 'in transit')
+      await press(user, 'Save changes')
+
+      expect(await dialog().findByText('Reason for reopening is required.')).toBeInTheDocument()
+      expect(api.saves).toEqual([])
+    })
+
+    it('sends the reason with the change', async () => {
+      const { api, user } = await open({ rows: deliveredRows() })
+      await openShipment(user)
+
+      await user.selectOptions(field('Status'), 'in transit')
+      await user.type(field('Reason for reopening'), 'Delivered to the wrong store')
+      await press(user, 'Save changes')
+
+      await noDialog()
+      expect(api.saves).toEqual([
+        { method: 'PATCH', path: '/shipments/34', body: { status: 'in transit', reason: 'Delivered to the wrong store' } },
+      ])
     })
   })
 

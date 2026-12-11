@@ -107,8 +107,10 @@ describe('carrier invoices', () => {
   }
 
   it('given one carrier invoice, when two shipments are billed by it, then both reference that invoice', async () => {
-    const invoice = await createCarrierInvoice((await createCarrier()).id);
-    const [a, b] = [await createShipment(), await createShipment()];
+    const carrier = await createCarrier();
+    const invoice = await createCarrierInvoice(carrier.id);
+    // An invoice can only bill the shipments of its own carrier.
+    const [a, b] = [await createShipment({ carrierId: carrier.id }), await createShipment({ carrierId: carrier.id })];
     await db
       .update(shipments)
       .set({ carrierInvoiceId: invoice.id })
@@ -122,7 +124,7 @@ describe('carrier invoices', () => {
   });
 
   it('given a carrier invoice that does not exist, when a shipment references it, then it is rejected', async () => {
-    await expectPgError(createShipment({ carrierInvoiceId: 999 }), '23503');
+    await expectPgError(createShipment({ carrierId: (await createCarrier()).id, carrierInvoiceId: 999 }), '23503');
   });
 
   it('given a carrier that does not exist, when an invoice references it, then it is rejected', async () => {

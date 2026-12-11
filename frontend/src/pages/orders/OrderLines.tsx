@@ -1,4 +1,6 @@
 import type { OrderDetails } from '../../api/types.ts'
+import { RecordLink } from '../../components/RecordLink.tsx'
+import { shipmentPath } from '../../components/paths.ts'
 import { sentenceCase } from './labels.ts'
 
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
@@ -55,7 +57,9 @@ export function ShipmentsSection({ shipments }: { shipments: OrderDetails['shipm
           <tbody>
             {shipments.map((shipment) => (
               <tr key={shipment.id}>
-                <td className="num">{shipment.number}</td>
+                <td className="num">
+                  <RecordLink to={shipmentPath(shipment.id)}>{shipment.number}</RecordLink>
+                </td>
                 <td>{shipment.name}</td>
                 <td className="num end">{shipment.quantity}</td>
                 <td>{sentenceCase(shipment.status)}</td>

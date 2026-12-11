@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useNavigate, useParams } from 'react-router'
 import { listClients } from '../api/clients.ts'
 import { listItems } from '../api/items.ts'
 import { listOrders, listOrdersNeedingAttention } from '../api/orders.ts'
@@ -32,18 +33,22 @@ export function OrdersPage() {
   return <Orders canAdd={hasAnyRole(session!.user, ORDER_ROLES)} canAddClients={hasAnyRole(session!.user, CLIENT_WRITERS)} />
 }
 
-type Dialog = { kind: 'order'; order: OrderRow } | { kind: 'add'; lookups: Lookups } | { kind: 'client' } | null
+type Dialog = { kind: 'order'; order: { id: number; code?: string } } | { kind: 'add'; lookups: Lookups } | { kind: 'client' } | null
 
 /** Its own component so orders are only requested for users who can see them. */
 function Orders({ canAdd, canAddClients }: { canAdd: boolean; canAddClients: boolean }) {
   const { api } = useAuth()
+  // An order's own address, /orders/12, opens it.
+  const { id } = useParams()
+  const navigate = useNavigate()
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState<Query>({ page: 1, filter: '', search: '' })
   const [result, setResult] = useState<Page<OrderRow> | null>(null)
   const [attention, setAttention] = useState<OrderRow[] | null>(null)
   const [failed, setFailed] = useState(false)
   const [version, setVersion] = useState(0)
-  const [dialog, setDialog] = useState<Dialog>(null)
+  const [picked, setDialog] = useState<Dialog>(null)
+  const dialog: Dialog = picked ?? (id ? { kind: 'order', order: { id: Number(id) } } : null)
 
   useEffect(() => {
     if (search === query.search) return
@@ -73,10 +78,16 @@ function Orders({ canAdd, canAddClients }: { canAdd: boolean; canAddClients: boo
     }
   }, [api, version])
 
+  /** Closing an order opened from its address goes back to the list. */
+  const closeDialog = useCallback(() => {
+    setDialog(null)
+    if (id) navigate('/orders', { replace: true })
+  }, [id, navigate])
+
   const closeAndReload = useCallback(async () => {
     setVersion((v) => v + 1)
-    setDialog(null)
-  }, [])
+    closeDialog()
+  }, [closeDialog])
 
   /** What the Add order dialog offers, read when it opens so it is current. */
   const openAdd = async () => {
@@ -153,17 +164,17 @@ function Orders({ canAdd, canAddClients }: { canAdd: boolean; canAddClients: boo
         )}
         {result?.data.length === 0 && <div className="empty">{isFiltered ? 'No orders match.' : 'No orders yet.'}</div>}
       </section>
-      {dialog?.kind === 'order' && <OrderDialog order={dialog.order} readOnly={!canAdd} onClose={() => setDialog(null)} onSaved={closeAndReload} />}
+      {dialog?.kind === 'order' && <OrderDialog order={dialog.order} readOnly={!canAdd} onClose={closeDialog} onSaved={closeAndReload} />}
       {dialog?.kind === 'add' && (
         <AddOrderDialog
           lookups={dialog.lookups}
           canAddClients={canAddClients}
           onLookupsChange={(change) => setDialog((current) => (current?.kind === 'add' ? { ...current, lookups: change(current.lookups) } : current))}
-          onClose={() => setDialog(null)}
+          onClose={closeDialog}
           onSaved={closeAndReload}
         />
       )}
-      {dialog?.kind === 'client' && <ClientDialog readOnly={false} onClose={() => setDialog(null)} onSaved={closeAndReload} />}
+      {dialog?.kind === 'client' && <ClientDialog readOnly={false} onClose={closeDialog} onSaved={closeAndReload} />}
     </>
   )
 }

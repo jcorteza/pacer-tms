@@ -28,3 +28,15 @@ export const toInputValue = (instant: string, timeZone = viewerZone()) =>
 /** The instant a date-time input's value means on the viewer's clock, for sending to the API. */
 export const fromInputValue = (value: string, timeZone = viewerZone()) =>
   new Date(Temporal.PlainDateTime.from(value).toZonedDateTime(timeZone).epochMilliseconds).toISOString()
+
+const CONTAINER_PLURALS: Record<string, string> = { box: 'boxes', crate: 'crates', pallet: 'pallets' }
+
+/** A count of packed units as "1 pallet", "2 crates" or "10 boxes"; goods that ship alone are just the number. */
+export function unitsLabel(count: number, container: string) {
+  if (container === 'alone') return String(count)
+  return `${count} ${count === 1 ? container : (CONTAINER_PLURALS[container] ?? container)}`
+}
+
+/** What a shipment carries: "3 pallets of Insulated bottles", or for goods that ship alone "24 Oak side table". */
+export const contentsLabel = (count: number, container: string, name: string) =>
+  container === 'alone' ? `${count} ${name}` : `${unitsLabel(count, container)} of ${name}`

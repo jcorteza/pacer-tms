@@ -3,13 +3,13 @@ import { RequireAuth } from './auth/RequireAuth.tsx'
 import { RequireRole } from './auth/RequireRole.tsx'
 import { MANAGEMENT_ROLES } from './auth/roles.ts'
 import { NAV_ITEMS } from './nav.ts'
-import { ComingSoonPage } from './pages/ComingSoonPage.tsx'
 import { OrdersPage } from './pages/OrdersPage.tsx'
 import { DocumentsPage } from './pages/DocumentsPage.tsx'
 import { CarriersPage } from './pages/CarriersPage.tsx'
 import { ClientsPage } from './pages/ClientsPage.tsx'
 import { ConfigurationPage } from './pages/ConfigurationPage.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
+import { ShipmentsPage } from './pages/ShipmentsPage.tsx'
 import { SchedulePage } from './pages/SchedulePage.tsx'
 import { SettingsPage } from './pages/SettingsPage.tsx'
 import { TeamPage } from './pages/TeamPage.tsx'
@@ -28,7 +28,7 @@ export function AppRoutes() {
       >
         {/* The app opens on whatever is first in the nav. */}
         <Route index element={<Navigate to={NAV_ITEMS[0].path} replace />} />
-        <Route path="shipments" element={<ComingSoonPage title="Shipments" />} />
+        <Route path="shipments/:id?" element={<ShipmentsPage />} />
         <Route
           path="configuration"
           element={
@@ -38,7 +38,7 @@ export function AppRoutes() {
           }
         />
         <Route path="schedule" element={<SchedulePage />} />
-        <Route path="orders" element={<OrdersPage />} />
+        <Route path="orders/:id?" element={<OrdersPage />} />
         <Route path="documents" element={<DocumentsPage />} />
         <Route path="carriers" element={<CarriersPage />} />
         <Route path="clients" element={<ClientsPage />} />

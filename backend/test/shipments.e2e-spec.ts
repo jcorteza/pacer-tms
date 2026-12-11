@@ -1,7 +1,7 @@
 /** What shipments add to the generic resource routes (see resources.e2e-spec.ts for those and who may use them). */
 import type { INestApplication } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
-import { carrierInvoices, shipments, statusChangeLog } from '../src/db/schema.js';
+import { carrierInvoices, itemLocations, shipments, statusChangeLog } from '../src/db/schema.js';
 import {
   closeDatabase,
   createCarrier,
@@ -10,6 +10,7 @@ import {
   createOrder,
   createOrderItem,
   createShipmentFor,
+  createBuilding,
   createShippingAddress,
   createWarehouse,
   db,
@@ -48,7 +49,7 @@ const day = (n: number, hour = 12) => new Date(Date.UTC(2026, 10, n, hour));
 async function scene() {
   const client = await createClient({ name: 'Maple & Birch Retail' });
   const address = await createShippingAddress(client.id, { nickname: 'Store 14', address: '1180 Alder St', city: 'Portland', state: 'OR', zip: '97205' });
-  const tables = await createItem(client.id, { sku: 'MHG-2210', name: 'Oak side table', container: 'alone', weightLbs: '13.00' });
+  const tables = await createItem(client.id, { sku: 'MHG-2210', name: 'Oak side table', description: 'Solid oak side table, flat-pack', container: 'alone', weightLbs: '13.00' });
   const bottles = await createItem(client.id, { sku: 'MHG-3001', name: 'Insulated bottles', description: '400 bottles', container: 'pallet', weightLbs: '485.00' });
   const order = await createOrder(client.id, { deliveryAddressId: address.id, requestedDeliveryAt: day(19) });
   await createOrderItem(order.id, tables.id, 24);
@@ -78,7 +79,7 @@ describe('listed shipments', () => {
       container: 'alone',
       itemCount: 24,
       weight: '312.00',
-      item: { id: tables.id, sku: 'MHG-2210', name: 'Oak side table' },
+      item: { id: tables.id, sku: 'MHG-2210', name: 'Oak side table', description: 'Solid oak side table, flat-pack' },
       carrier: { id: carrier.id, name: 'Redline Carriers', contactName: 'Marcus Hale', contactPhone: '503 555 0188' },
       pickup: { id: warehouse.id, code: 'WH01' },
       destination: { id: address.id, nickname: 'Store 14', city: 'Portland' },
@@ -200,10 +201,26 @@ describe('orders awaiting a plan', () => {
 
     expect(first).toMatchObject({ orderId: order.id, code: `ORD-${order.id}`, client: 'Maple & Birch Retail', requestedDeliveryAt: day(19).toISOString() });
     expect(first.lines).toEqual([
-      expect.objectContaining({ itemId: tables.id, sku: 'MHG-2210', container: 'alone', ordered: 24, planned: 16, remaining: 8, weight: '104.00' }),
+      expect.objectContaining({ itemId: tables.id, sku: 'MHG-2210', description: 'Solid oak side table, flat-pack', container: 'alone', ordered: 24, planned: 16, remaining: 8, weight: '104.00' }),
       expect.objectContaining({ itemId: bottles.id, container: 'pallet', ordered: 10, planned: 0, remaining: 10, weight: '4850.00' }),
     ]);
     expect(second.orderId).toBe(later.id);
+  });
+
+  it('says where each item is now: its warehouse, building and location, or null when it has none', async () => {
+    const { tables, bottles } = await scene();
+    const warehouse = await createWarehouse('WH01', { name: 'Central DC' });
+    const building = await createBuilding(warehouse.id, 'BA01');
+    await db.insert(itemLocations).values({ code: 'LC01', buildingId: building.id, itemId: tables.id });
+
+    const [order] = await awaiting();
+
+    expect(order.lines.find((line: { itemId: number }) => line.itemId === tables.id).location).toEqual({
+      code: 'LC01',
+      building: { id: building.id, code: 'BA01', name: 'Building BA01' },
+      warehouse: { id: warehouse.id, code: 'WH01', name: 'Central DC' },
+    });
+    expect(order.lines.find((line: { itemId: number }) => line.itemId === bottles.id).location).toBeNull();
   });
 
   it('leaves out an order that is fully planned, closed or fulfilled, or deleted', async () => {
@@ -413,9 +430,62 @@ describe('changing a shipment', () => {
     expect(await db.select().from(statusChangeLog).where(eq(statusChangeLog.entityType, 'shipment'))).not.toHaveLength(0);
   });
 
+  describe('reopening a delivered shipment', () => {
+    async function delivered() {
+      const { order, tables } = await scene();
+      return createShipmentFor(order, tables.id, { status: 'delivered' });
+    }
+    const statusOf = async (id: number) => (await db.select().from(shipments).where(eq(shipments.id, id)))[0].status;
+
+    it.each(['pending', 'in transit', 'delayed', 'flagged'] as const)('needs a reason to go back to %s', async (status) => {
+      const shipment = await delivered();
+
+      await patch(shipment.id, { status }, 400);
+
+      expect(await statusOf(shipment.id)).toBe('delivered');
+    });
+
+    it('takes the reason for the audit log only, and logs it', async () => {
+      const shipment = await delivered();
+
+      const res = await patch(shipment.id, { status: 'in transit', reason: 'Delivered to the wrong store' }, 200);
+
+      expect(res.body.status).toBe('in transit');
+      expect(res.body).not.toHaveProperty('reason');
+      const entries = await db.select().from(statusChangeLog).where(eq(statusChangeLog.entityType, 'shipment'));
+      expect(entries.map((entry) => entry.reason)).toContain('Delivered to the wrong store');
+    });
+
+    it('needs no reason for a change that leaves it delivered', async () => {
+      const shipment = await delivered();
+
+      await patch(shipment.id, { status: 'delivered' }, 200);
+      await patch(shipment.id, { estimatedDeliveryAt: '2026-11-20T17:00:00Z' }, 200);
+    });
+
+    it('needs no reason to change a shipment that is not delivered', async () => {
+      const { order, tables } = await scene();
+      const shipment = await createShipmentFor(order, tables.id, { status: 'pending' });
+
+      await patch(shipment.id, { status: 'delayed' }, 200);
+    });
+
+    it.each([
+      ['a reason on its own', { reason: 'Because' }],
+      ['a blank reason', { status: 'in transit', reason: '   ' }],
+      ['a reason over 100 characters', { status: 'in transit', reason: 'x'.repeat(101) }],
+    ])('given %s, responds 400 and changes nothing', async (_case, change) => {
+      const shipment = await delivered();
+
+      await patch(shipment.id, change, 400);
+
+      expect(await statusOf(shipment.id)).toBe('delivered');
+    });
+  });
+
   describe('the carrier invoice', () => {
     async function invoiced() {
-      const { shipment, carrier } = await booked();
+      const { shipment, carrier, order, tables } = await booked();
       await patch(shipment.id, { carrierId: carrier.id }, 200);
       const invoiceFor = async (carrierId: number) =>
         (
@@ -424,7 +494,7 @@ describe('changing a shipment', () => {
             .values({ receivedAt: day(15), deadline: day(30), carrierId, invoiceNumber: `N-${carrierId}`, amount: '100.00', status: 'unprocessed', url: 'f' })
             .returning()
         )[0];
-      return { shipment, carrier, invoice: await invoiceFor(carrier.id), invoiceFor };
+      return { shipment, carrier, order, tables, invoice: await invoiceFor(carrier.id), invoiceFor };
     }
 
     it.each(ACCOUNTING)('lets %s link and clear one from the shipment’s carrier', async (role) => {
@@ -435,12 +505,12 @@ describe('changing a shipment', () => {
     });
 
     it("refuses another carrier's invoice, and any invoice while there is no carrier", async () => {
-      const { shipment, invoiceFor } = await invoiced();
+      const { shipment, invoiceFor, order, tables } = await invoiced();
       const other = await createCarrier({ name: 'Other' });
 
       await patch(shipment.id, { carrierInvoiceId: (await invoiceFor(other.id)).id }, 400, 'Accounting Operations');
 
-      const { shipment: bare } = await booked();
+      const bare = await createShipmentFor(order, tables.id);
       await patch(bare.id, { carrierInvoiceId: (await invoiceFor(other.id)).id }, 400, 'Accounting Operations');
     });
 
@@ -549,15 +619,103 @@ describe('deleting a shipment', () => {
 });
 
 describe('caching', () => {
-  it('shows the order’s shipments shipped of total at once, and the carrier’s shipments after a change', async () => {
+  const asOps = async () => as('Operations Management');
+  const rows = async (query = '') => (await api().get(`/shipments${query}`).set(await asOps()).expect(200)).body.data;
+  const details = async (id: number) => (await api().get(`/shipments/${id}`).set(await asOps()).expect(200)).body;
+
+  it('shows the order’s shipments shipped of total at once', async () => {
     const { order, tables } = await scene();
     const shipment = await createShipmentFor(order, tables.id, { itemCount: 1 });
-    const orderRow = async () => (await api().get('/orders').set(await as('Operations Management'))).body.data[0];
+    const orderRow = async () => (await api().get('/orders').set(await asOps())).body.data[0];
     expect(await orderRow()).toMatchObject({ shipmentsTotal: 1, shipmentsShipped: 0 });
 
-    await api().patch(`/shipments/${shipment.id}`).set(await as()).send({ status: 'in transit' }).expect(200);
     await db.update(shipments).set({ sentAt: new Date() }).where(eq(shipments.id, shipment.id));
 
     expect(await orderRow()).toMatchObject({ shipmentsTotal: 1, shipmentsShipped: 1 });
+  });
+
+  it('shows a status changed outside Pacer at once, and other details after 24 hours', async () => {
+    const { order, tables } = await scene();
+    const shipment = await createShipmentFor(order, tables.id, { estimatedDeliveryAt: day(12) });
+    await rows();
+    await details(shipment.id);
+
+    await db.update(shipments).set({ status: 'flagged', estimatedDeliveryAt: day(20) }).where(eq(shipments.id, shipment.id));
+
+    expect((await rows())[0]).toMatchObject({ status: 'flagged', estimatedDeliveryAt: day(12).toISOString() });
+    expect(await details(shipment.id)).toMatchObject({ status: 'flagged', estimatedDeliveryAt: day(12).toISOString() });
+    vi.setSystemTime(Date.now() + 24 * 3_600_000 - 60_000);
+    expect((await rows())[0].estimatedDeliveryAt).toBe(day(12).toISOString());
+    vi.setSystemTime(Date.now() + 60_000);
+    expect((await rows())[0].estimatedDeliveryAt).toBe(day(20).toISOString());
+    expect((await details(shipment.id)).estimatedDeliveryAt).toBe(day(20).toISOString());
+  });
+
+  it('shows what is written through Pacer at once: a plan, a change, new stops and a delete', async () => {
+    const { order, tables, bottles } = await scene();
+    expect(await rows()).toEqual([]);
+
+    await api().post('/shipments/plan').set(await as()).send({
+      orderId: order.id,
+      shipments: [{ itemId: tables.id, itemCount: 24, mode: 'Road FTL' }, { itemId: bottles.id, itemCount: 10, mode: 'Road FTL' }],
+    }).expect(201);
+    const [first] = await rows();
+    expect(await rows()).toHaveLength(2);
+    await details(first.id);
+
+    await api().patch(`/shipments/${first.id}`).set(await as()).send({ mode: 'Road LTL' }).expect(200);
+    expect((await details(first.id)).mode).toBe('Road LTL');
+    expect((await rows()).find((row: { id: number }) => row.id === first.id).mode).toBe('Road LTL');
+
+    await api().put(`/shipments/${first.id}/stops`).set(await as()).send({ stops: [{ label: 'A', latitude: 1, longitude: 2 }] }).expect(200);
+    expect((await details(first.id)).stops).toHaveLength(1);
+
+    await api().delete(`/shipments/${first.id}`).set(await as()).send({ reason: 'Planned in error' }).expect(204);
+    expect(await rows()).toHaveLength(1);
+    await api().get(`/shipments/${first.id}`).set(await asOps()).expect(404);
+  });
+
+  it('shows a renamed client, carrier, address, item, warehouse or carrier invoice at once', async () => {
+    const { order, tables, client, address } = await scene();
+    const carrier = await createCarrier({ name: 'Redline Carriers', modes: ['Road FTL'] });
+    const warehouse = await createWarehouse('WH01', { name: 'Central DC' });
+    const [invoice] = await db
+      .insert(carrierInvoices)
+      .values({ receivedAt: day(15), deadline: day(30), carrierId: carrier.id, invoiceNumber: 'NL-1', amount: '1.00', status: 'unprocessed', url: 'f' })
+      .returning();
+    const shipment = await createShipmentFor(order, tables.id, { carrierId: carrier.id, pickupWarehouseId: warehouse.id, carrierInvoiceId: invoice.id });
+    const manager = await asOps();
+    const before = await details(shipment.id);
+    expect([before.client, before.carrier.name, before.destination.nickname, before.item.name, before.pickup.name, before.carrierInvoice.invoiceNumber]).toEqual([
+      'Maple & Birch Retail', 'Redline Carriers', 'Store 14', 'Oak side table', 'Central DC', 'NL-1',
+    ]);
+    await rows();
+
+    await api().patch(`/clients/${client.id}`).set(manager).send({ name: 'Maple Retail' }).expect(200);
+    await api().patch(`/carriers/${carrier.id}`).set(manager).send({ name: 'Redline Freight' }).expect(200);
+    await api().patch(`/shipping-addresses/${address.id}`).set(manager).send({ nickname: 'Store 15' }).expect(200);
+    await api().patch(`/items/${tables.id}`).set(manager).send({ name: 'Walnut side table' }).expect(200);
+    await api().patch(`/warehouse-codes/${warehouse.id}`).set(manager).send({ name: 'North DC' }).expect(200);
+    await api().patch(`/carrier-invoices/${invoice.id}`).set(await as('Accounting Operations')).send({ invoiceNumber: 'NL-2' }).expect(200);
+
+    const after = await details(shipment.id);
+    expect([after.client, after.carrier.name, after.destination.nickname, after.item.name, after.pickup.name, after.carrierInvoice.invoiceNumber]).toEqual([
+      'Maple Retail', 'Redline Freight', 'Store 15', 'Walnut side table', 'North DC', 'NL-2',
+    ]);
+    expect((await rows())[0]).toMatchObject({ carrier: { name: 'Redline Freight' }, destination: { nickname: 'Store 15' }, item: { name: 'Walnut side table' } });
+  });
+
+  it('does not cache filtered lists, the counts or the orders awaiting a plan', async () => {
+    const { order, tables } = await scene();
+    const shipment = await createShipmentFor(order, tables.id, { status: 'in transit' });
+    expect(await rows('?status=delayed')).toEqual([]);
+    expect((await api().get('/shipments/counts').set(await asOps())).body).toEqual({ delayed: 0, flagged: 0 });
+    expect((await api().get('/shipments/unplanned').set(await asOps())).body[0].lines[0].remaining).toBe(14);
+
+    await db.update(shipments).set({ status: 'delayed', itemCount: 20 }).where(eq(shipments.id, shipment.id));
+
+    expect((await rows('?status=delayed')).map((row: { id: number }) => row.id)).toEqual([shipment.id]);
+    expect((await api().get('/shipments/counts').set(await asOps())).body).toEqual({ delayed: 1, flagged: 0 });
+    expect((await api().get('/shipments/unplanned').set(await asOps())).body[0].lines[0].remaining).toBe(4);
   });
 });

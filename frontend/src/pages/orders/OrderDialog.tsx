@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getOrder, updateOrder } from '../../api/orders.ts'
-import type { OrderChanges, OrderDetails, OrderRow, OrderStatus } from '../../api/types.ts'
+import type { OrderChanges, OrderDetails, OrderStatus } from '../../api/types.ts'
 import { ORDER_ESTIMATORS, hasAnyRole } from '../../auth/roles.ts'
 import { useAuth } from '../../auth/useAuth.ts'
 import { SelectField, TextAreaField, TextField } from '../../components/fields.tsx'
@@ -37,7 +37,7 @@ function changesTo(values: Values, initial: Values): OrderChanges {
   return changes
 }
 
-type Props = { order: OrderRow; readOnly: boolean; onClose: () => void; onSaved: () => Promise<void> }
+type Props = { order: { id: number; code?: string }; readOnly: boolean; onClose: () => void; onSaved: () => Promise<void> }
 
 /** An order in full. Its note, status, client reference and dates can change; its client, address and items can't. */
 export function OrderDialog({ order, readOnly, onClose, onSaved }: Props) {
@@ -58,7 +58,7 @@ export function OrderDialog({ order, readOnly, onClose, onSaved }: Props) {
 
   if (!details) {
     return (
-      <Modal wide title={order.code} onClose={onClose}>
+      <Modal wide title={order.code ?? 'Order'} onClose={onClose}>
         {failed ? <Message tone="alert">Could not load the order. Try again.</Message> : <p className="caption">Loading…</p>}
       </Modal>
     )
@@ -137,16 +137,20 @@ function OrderForm({
         <h3>Status and note</h3>
         <SelectField label="Status" options={ORDER_STATUS_OPTIONS} value={values.status} onChange={(status) => set('status')(status as OrderStatus)} />
         {reopening && (
-          <TextField
-            label="Reason for reopening"
-            required
-            value={values.reason}
-            error={reasonError}
-            onChange={(reason) => {
-              set('reason')(reason)
-              setReasonError(undefined)
-            }}
-          />
+          // Straight under the status it belongs to, set apart so it reads as part of it.
+          <div className="reopen-reason">
+            <TextField
+              label="Reason for reopening"
+              required
+              hint="This order was fulfilled. Say why it is being reopened. Only the audit log keeps this."
+              value={values.reason}
+              error={reasonError}
+              onChange={(reason) => {
+                set('reason')(reason)
+                setReasonError(undefined)
+              }}
+            />
+          </div>
         )}
         <TextAreaField label="Note" value={values.notes} onChange={set('notes')} />
       </section>

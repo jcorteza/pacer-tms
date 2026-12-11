@@ -92,47 +92,47 @@ describe('shipments', () => {
 });
 
 describe('shipments: status, mode, container and count', () => {
-  it.each(['pending', 'incoming', 'in transit', 'arrived', 'delayed', 'flagged', 'delivered'])('accepts the status %s', async (status) => {
+  it.each(['pending', 'incoming', 'in transit', 'arrived', 'delayed', 'flagged', 'delivered'] as const)('accepts the status %s', async (status) => {
     const { shipment } = await createShipment({ status });
     expect(shipment.status).toBe(status);
   });
 
   it('refuses a status that is not known', async () => {
-    await expectPgError(createShipment({ status: 'lost' }), '23514');
+    await expectPgError(createShipment({ status: 'lost' } as never), '23514');
   });
 
-  it.each(['Road FTL', 'Road LTL', 'Reefer', 'Drayage', 'Rail intermodal', 'Ocean FCL', 'Ocean LCL', 'Air'])('accepts the mode %s', async (mode) => {
+  it.each(['Road FTL', 'Road LTL', 'Reefer', 'Drayage', 'Rail intermodal', 'Ocean FCL', 'Ocean LCL', 'Air'] as const)('accepts the mode %s', async (mode) => {
     const { shipment } = await createShipment({ mode });
     expect(shipment.mode).toBe(mode);
   });
 
   it('refuses a mode that is not known, and a missing one', async () => {
-    await expectPgError(createShipment({ mode: 'Teleport' }), '23514');
+    await expectPgError(createShipment({ mode: 'Teleport' } as never), '23514');
     const { shipment } = await createShipment();
     const { id: _id, trackingCode: _t, ...values } = shipment;
     await expectPgError(db.insert(shipments).values({ ...values, mode: null } as never), '23502');
   });
 
-  it.each(['box', 'crate', 'pallet', 'alone'])('accepts the container %s on a shipment', async (container) => {
+  it.each(['box', 'crate', 'pallet', 'alone'] as const)('accepts the container %s on a shipment', async (container) => {
     const { shipment } = await createShipment({ container });
     expect(shipment.container).toBe(container);
   });
 
   it('refuses a container that is not known, and a count that is not above zero', async () => {
-    await expectPgError(createShipment({ container: 'barrel' }), '23514');
+    await expectPgError(createShipment({ container: 'barrel' } as never), '23514');
     await expectPgError(createShipment({ itemCount: 0 }), '23514');
   });
 });
 
 describe('items: container', () => {
-  it.each(['box', 'crate', 'pallet', 'alone'])('accepts the container %s', async (container) => {
+  it.each(['box', 'crate', 'pallet', 'alone'] as const)('accepts the container %s', async (container) => {
     const client = await createClient();
     expect((await createItem(client.id, { container })).container).toBe(container);
   });
 
   it('refuses a container that is not known, and a missing one', async () => {
     const client = await createClient();
-    await expectPgError(createItem(client.id, { container: 'barrel' }), '23514');
+    await expectPgError(createItem(client.id, { container: 'barrel' } as never), '23514');
     const item = await createItem(client.id);
     const { id: _id, ...values } = item;
     await expectPgError(db.insert(items).values({ ...values, container: null } as never), '23502');
@@ -160,7 +160,7 @@ describe('shipments: carrier invoice', () => {
     const other = await createCarrier({ name: 'Other' });
     const invoice = await invoiceOf(other.id);
     await expectPgError(createShipment({ carrierId: mine.id, carrierInvoiceId: invoice.id }), '23503');
-    await expectPgError(createShipment({ carrierInvoiceId: invoice.id }), '23503');
+    await expectPgError(createShipment({ carrierInvoiceId: invoice.id }), '23514');
   });
 });
 

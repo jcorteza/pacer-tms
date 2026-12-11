@@ -173,11 +173,12 @@ export type Carrier = {
   rateUnit: RateUnit | null
   minimumCharge: string | null
   notes: string | null
-  shipmentsThisYear: number
+  /** Its shipments not yet delivered. */
+  activeShipments: number
   lastShipment: { id: number; orderId: number; sentAt: string } | null
 }
 
-export type CarrierChanges = Partial<Omit<Carrier, 'id' | 'shipmentsThisYear' | 'lastShipment'>>
+export type CarrierChanges = Partial<Omit<Carrier, 'id' | 'activeShipments' | 'lastShipment'>>
 
 export type ClientActivity = {
   openOrders: number
@@ -259,3 +260,73 @@ export type SaveChanges = {
   update: (ShiftHours & { id: number })[]
   delete: number[]
 }
+
+export type Container = 'box' | 'crate' | 'pallet' | 'alone'
+export type ShipmentStatus = 'pending' | 'incoming' | 'in transit' | 'arrived' | 'delayed' | 'flagged' | 'delivered'
+
+export type ShipmentRow = {
+  id: number
+  /** Its readable number, e.g. "ORD-12-34". */
+  code: string
+  orderId: number
+  orderCode: string
+  status: ShipmentStatus
+  mode: CarrierMode
+  container: Container
+  itemCount: number
+  /** Pounds, to the cent. */
+  weight: string
+  item: { id: number; sku: string; name: string; description: string | null }
+  carrier: { id: number; name: string; contactName: string; contactPhone: string } | null
+  pickup: { id: number; code: string; name: string } | null
+  destination: Omit<ShippingAddress, 'clientId'>
+  /** A moment, shown in the viewer's time zone. */
+  estimatedDeliveryAt: string | null
+  carrierInvoiceId: number | null
+}
+
+export type RouteStop = { label: string; latitude: number; longitude: number }
+export type ShipmentDetails = ShipmentRow & {
+  client: string
+  stops: (RouteStop & { position: number })[]
+  carrierInvoice: { id: number; invoiceNumber: string } | null
+  /** The invoices of the shipment's carrier, which it may be linked to. */
+  invoiceOptions: { id: number; invoiceNumber: string }[]
+}
+
+export type ShipmentChanges = {
+  status?: ShipmentStatus
+  mode?: CarrierMode
+  carrierId?: number | null
+  pickupWarehouseId?: number | null
+  estimatedDeliveryAt?: string | null
+  carrierInvoiceId?: number | null
+  /** Why, for the audit log only. Needed to take a delivered shipment back to being active. */
+  reason?: string
+}
+
+export type ShipmentCounts = { delayed: number; flagged: number }
+
+export type UnplannedLine = {
+  itemId: number
+  sku: string
+  name: string
+  description: string | null
+  container: Container
+  ordered: number
+  planned: number
+  remaining: number
+  weight: string
+  /** Where the item is stored now, which is where its route starts. */
+  location: { code: string; building: { id: number; code: string; name: string }; warehouse: { id: number; code: string; name: string } } | null
+}
+export type UnplannedOrder = {
+  orderId: number
+  code: string
+  client: string
+  destination: Omit<ShippingAddress, 'clientId'>
+  requestedDeliveryAt: string
+  lines: UnplannedLine[]
+}
+
+export type PlannedShipment = { itemId: number; itemCount: number; mode: CarrierMode }

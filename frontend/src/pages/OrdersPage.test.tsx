@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import type { Session } from '../auth/session.ts'
 import { serveOrders } from '../test/api.ts'
 import { orderRows, sessionWithRoles, warehouseManagerSession } from '../test/fixtures.ts'
-import { renderApp } from '../test/render.tsx'
+import { currentLocation, renderApp } from '../test/render.tsx'
 import { server } from '../test/server.ts'
 
 type User = ReturnType<typeof userEvent.setup>
@@ -79,6 +79,37 @@ describe('orders page', () => {
       expect(field('Status')).toBeDisabled()
       expect(field('Note')).toBeDisabled()
       expect(dialog().queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument()
+    })
+  })
+
+  describe('an order’s own address', () => {
+    it('opens the order from its address, and leaves the list when it is closed', async () => {
+      serveOrders()
+      renderApp('/orders/12', { session: dispatcher })
+
+      const shown = await screen.findByRole('dialog', { name: 'ORD-12' })
+      await within(shown).findByRole('region', { name: 'Items' })
+      await userEvent.setup().click(within(shown).getByRole('button', { name: 'Cancel' }))
+
+      await noDialog()
+      expect(currentLocation().pathname).toBe('/orders')
+      expect(await screen.findByRole('region', { name: 'All orders' })).toBeInTheDocument()
+    })
+
+    it('says so when the order cannot be loaded', async () => {
+      serveOrders({ rows: [] })
+      server.use(http.get('*/api/orders/:id', () => new HttpResponse(null, { status: 404 })))
+      renderApp('/orders/999', { session: dispatcher })
+
+      expect(await screen.findByText('Could not load the order. Try again.')).toBeInTheDocument()
+    })
+
+    it('shows the placeholder, not the order, to roles that may not read orders', async () => {
+      serveOrders()
+      renderApp('/orders/12', { session: warehouseManagerSession })
+
+      expect(await screen.findByText(/nothing to see here/i)).toBeInTheDocument()
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     })
   })
 
@@ -274,6 +305,17 @@ describe('orders page', () => {
     describe('reopening a fulfilled order', () => {
       const fulfilledRows = () => [{ ...orderRows[0], status: 'fulfilled' as const, fulfilledAt: '2026-11-16T03:00:00.000Z' }, orderRows[2]]
 
+      it('says the reason is because the order was fulfilled, and that only the audit log keeps it', async () => {
+        const { user } = await open({ rows: fulfilledRows() })
+        await openOrder(user)
+
+        await user.selectOptions(field('Status'), 'Open')
+
+        expect(field('Reason for reopening')).toHaveAccessibleDescription(
+          'This order was fulfilled. Say why it is being reopened. Only the audit log keeps this.',
+        )
+      })
+
       it.each(['Open', 'In progress'])('asks why, for the audit log, before going back to %s', async (label: string) => {
         const { api, user } = await open({ rows: fulfilledRows() })
         await openOrder(user)
@@ -282,7 +324,7 @@ describe('orders page', () => {
         await user.selectOptions(field('Status'), label)
         expect(field('Reason for reopening')).toBeInTheDocument()
         await press(user, 'Save changes')
-        expect(field('Reason for reopening')).toHaveAccessibleDescription('Reason for reopening is required.')
+        expect(field('Reason for reopening')).toHaveAccessibleDescription(/Reason for reopening is required\./)
         expect(api.saves).toEqual([])
 
         await user.type(field('Reason for reopening'), 'Delivered to the wrong store')
@@ -337,6 +379,7 @@ describe('orders page', () => {
       const shipments = within(dialog().getByRole('region', { name: 'Shipments' }))
       expect(shipments.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Shipment', 'Item', 'Qty', 'Status'])
       expect(shipments.getByRole('row', { name: /ORD-12-34/ })).toHaveTextContent('In transit')
+      expect(shipments.getByRole('link', { name: 'ORD-12-34' })).toHaveAttribute('href', '/shipments/34')
       expect(shipments.queryByRole('textbox')).not.toBeInTheDocument()
     })
 
