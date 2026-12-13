@@ -25,6 +25,10 @@ export function requiredErrors<T extends Record<string, string>>(values: T, labe
 
 export const hasErrors = (errors: object) => Object.values(errors).some(Boolean)
 
+/** The same fields with the spaces around each value taken off, for sending. */
+export const trimmed = <T extends Record<string, string>>(fields: Partial<T>) =>
+  Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, (value as string).trim()])) as Partial<T>
+
 /** Only the fields whose value differs from where the form started, for a PATCH. */
 export function changedFields<T extends Record<string, string>>(values: T, initial: T): Partial<T> {
   return Object.fromEntries(Object.entries(values).filter(([key, value]) => value.trim() !== initial[key].trim())) as Partial<T>

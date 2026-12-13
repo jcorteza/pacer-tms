@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useAuth } from '../../auth/useAuth.ts'
 import { SelectField, TextField, type Option } from '../../components/fields.tsx'
-import { changedFields, hasErrors, requiredErrors, useForm, type Errors } from '../../components/form.ts'
+import { changedFields, hasErrors, requiredErrors, trimmed, useForm, type Errors } from '../../components/form.ts'
 import { Modal } from '../../components/Modal.tsx'
 import { SectionCard } from './SectionCard.tsx'
 import { createItemLocation, updateItemLocation } from '../../api/item-locations.ts'
@@ -16,6 +16,7 @@ type Values = {
   name: string
   clientId: string
   sku: string
+  container: string
   weightLbs: string
   lengthIn: string
   widthIn: string
@@ -32,6 +33,7 @@ const ITEM_LABELS: Record<ItemFields, string> = {
   name: 'Item name',
   clientId: 'Client',
   sku: 'SKU',
+  container: 'Ships in',
   weightLbs: 'Weight',
   lengthIn: 'Length',
   widthIn: 'Width',
@@ -39,6 +41,14 @@ const ITEM_LABELS: Record<ItemFields, string> = {
   cost: 'Cost',
 }
 const NUMBER_FIELDS: ItemFields[] = ['weightLbs', 'lengthIn', 'widthIn', 'heightIn', 'cost']
+
+/** What a unit ships in; shipments copy it and label their counts by it ("3 pallets"). */
+const CONTAINERS: Option[] = [
+  { value: 'box', label: 'Box' },
+  { value: 'crate', label: 'Crate' },
+  { value: 'pallet', label: 'Pallet' },
+  { value: 'alone', label: 'Alone' },
+]
 
 function validate(values: Values): Errors<Values> {
   const errors: Errors<Values> = requiredErrors(values, ITEM_LABELS)
@@ -68,6 +78,7 @@ function ItemDialog({ item, data, onClose, onChanged, onSaved }: DialogProps) {
     name: item?.name ?? '',
     clientId: item?.clientId ?? '',
     sku: item?.sku ?? '',
+    container: item?.container ?? '',
     weightLbs: item?.weightLbs ?? '',
     lengthIn: item?.lengthIn ?? '',
     widthIn: item?.widthIn ?? '',
@@ -111,7 +122,6 @@ function ItemDialog({ item, data, onClose, onChanged, onSaved }: DialogProps) {
     setBusy(true)
     setFailure(null)
 
-    const trimmed = (fields: Partial<Values>) => Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, v.trim()]))
     const itemFields = Object.fromEntries(Object.keys(ITEM_LABELS).map((k) => [k, values[k as ItemFields]])) as Values
     const initialItemFields = Object.fromEntries(Object.keys(ITEM_LABELS).map((k) => [k, initial[k as ItemFields]])) as Values
 
@@ -164,6 +174,16 @@ function ItemDialog({ item, data, onClose, onChanged, onSaved }: DialogProps) {
         error={errors.clientId}
       />
       <TextField label="SKU" required value={values.sku} onChange={set('sku')} error={errors.sku} />
+      <SelectField
+        label="Ships in"
+        required
+        placeholder="Select container"
+        options={CONTAINERS}
+        value={values.container}
+        onChange={set('container')}
+        error={errors.container}
+        hint="One unit as it ships. Its weight and size below include the container."
+      />
       <div className="row">
         <TextField label="Weight in lbs" required inputMode="decimal" value={values.weightLbs} onChange={set('weightLbs')} error={errors.weightLbs} />
         <TextField label="Cost" required inputMode="decimal" value={values.cost} onChange={set('cost')} error={errors.cost} />

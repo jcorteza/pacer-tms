@@ -197,6 +197,8 @@ export type Item = {
   clientId: string
   sku: string
   name: string
+  /** What one unit ships in; its weight and size include it. */
+  container: Container
   weightLbs: string
   lengthIn: string
   widthIn: string

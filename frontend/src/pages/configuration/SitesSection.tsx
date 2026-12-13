@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useAuth } from '../../auth/useAuth.ts'
 import { SelectField, TextField } from '../../components/fields.tsx'
-import { changedFields, hasErrors, requiredErrors, useForm, type Errors } from '../../components/form.ts'
+import { changedFields, hasErrors, requiredErrors, trimmed, useForm, type Errors } from '../../components/form.ts'
 import { Modal } from '../../components/Modal.tsx'
 import { SectionCard } from './SectionCard.tsx'
 import { STATES } from './states.ts'
@@ -62,9 +62,9 @@ function SiteDialog({ site, managers, onClose, onSaved }: DialogProps) {
     try {
       if (site) {
         const changes = changedFields(values, initial)
-        if (Object.keys(changes).length > 0) await updateSite(api, site.id, changes)
+        if (Object.keys(changes).length > 0) await updateSite(api, site.id, trimmed(changes))
       } else {
-        await createSite(api, Object.fromEntries(Object.entries(values).map(([k, v]) => [k, v.trim()])))
+        await createSite(api, trimmed(values))
       }
       await onSaved()
     } catch {
