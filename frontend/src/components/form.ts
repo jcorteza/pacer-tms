@@ -25,6 +25,12 @@ export function requiredErrors<T extends Record<string, string>>(values: T, labe
 
 export const hasErrors = (errors: object) => Object.values(errors).some(Boolean)
 
+/** Whether the text, spaces aside, looks like an email address. */
+export const isEmail = (text: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text.trim())
+
+/** Whether the text, spaces aside, is an amount or percentage of zero or more with at most two decimals, as the API takes them. */
+export const isAmount = (text: string) => /^\d+(\.\d{1,2})?$/.test(text.trim())
+
 /** The same fields with the spaces around each value taken off, for sending. */
 export const trimmed = <T extends Record<string, string>>(fields: Partial<T>) =>
   Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, (value as string).trim()])) as Partial<T>

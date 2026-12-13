@@ -1,6 +1,4 @@
-import { fromInputValue, toInputValue } from '../../components/format.ts'
-
-const DAY_MS = 24 * 3_600_000
+import { DAY_MS, fromInputValue, toInputValue } from '../../components/format.ts'
 
 /** How a deadline is being moved: by a preset, or to a date typed in. */
 export type Extension = { choice: '' | '7' | '14' | '30' | 'custom'; date: string }

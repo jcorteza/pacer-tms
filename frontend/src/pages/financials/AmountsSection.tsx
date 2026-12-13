@@ -3,6 +3,7 @@ import { addAdjustment, getInvoice, removeAdjustment } from '../../api/financial
 import type { OutgoingInvoice } from '../../api/types.ts'
 import { useAuth } from '../../auth/useAuth.ts'
 import { MoneyField, TextField } from '../../components/fields.tsx'
+import { isAmount } from '../../components/form.ts'
 import { moneyLabel } from '../../components/format.ts'
 import { Icon } from '../../components/Icon.tsx'
 import { Message } from '../../components/Message.tsx'
@@ -22,7 +23,7 @@ type Errors = { description?: string; amount?: string }
 function checkAmount(text: string): { amount?: number; error?: string } {
   const value = text.trim()
   if (!value || !Number.isFinite(Number(value)) || Number(value) <= 0) return { error: 'Enter an amount above zero.' }
-  if (!/^\d+(\.\d{1,2})?$/.test(value)) return { error: 'Enter an amount with at most two decimals.' }
+  if (!isAmount(value)) return { error: 'Enter an amount with at most two decimals.' }
   return { amount: Number(value) }
 }
 

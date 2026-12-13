@@ -4,6 +4,7 @@ import type { CarrierInvoiceChanges, IncomingInvoice, IncomingStatus } from '../
 import { isDemoMode } from '../../auth/demo.ts'
 import { useAuth } from '../../auth/useAuth.ts'
 import { MoneyField, SelectField, TextAreaField, TextField } from '../../components/fields.tsx'
+import { isAmount } from '../../components/form.ts'
 import { fromInputValue, toInputValue } from '../../components/format.ts'
 import { Message } from '../../components/Message.tsx'
 import { Modal } from '../../components/Modal.tsx'
@@ -13,7 +14,6 @@ import { CompanySection } from './CompanySection.tsx'
 import { INCOMING_OPTIONS } from './labels.ts'
 
 const cents = (amount: string) => Math.round(Number(amount) * 100)
-const isAmount = (text: string) => /^\d+(\.\d{1,2})?$/.test(text.trim())
 
 type Props = {
   invoice: { id: number; number: string }

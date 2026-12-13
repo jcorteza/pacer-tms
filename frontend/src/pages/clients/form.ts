@@ -1,6 +1,6 @@
 /** The client form's values, one per field, and how they map to what the API takes. */
 import type { Client, NewClient } from '../../api/types.ts'
-import { changedFields, requiredErrors, type Errors } from '../../components/form.ts'
+import { changedFields, isEmail, requiredErrors, type Errors } from '../../components/form.ts'
 
 export const LABELS = {
   name: 'Client name',
@@ -50,13 +50,11 @@ export const valuesOf = (client?: Client): Values => ({
   notes: client?.notes ?? '',
 })
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
 export function validate(values: Values): Errors<Values> {
   const errors: Errors<Values> = requiredErrors(values, requiredLabels(values))
   if (!errors.zip && !/^\d{5}$/.test(values.zip.trim())) errors.zip = 'Enter a 5-digit ZIP code.'
   for (const key of ['contactEmail', 'billingEmail'] as const) {
-    if (!errors[key] && values[key].trim() && !EMAIL.test(values[key].trim())) errors[key] = 'Enter a valid email address.'
+    if (!errors[key] && values[key].trim() && !isEmail(values[key])) errors[key] = 'Enter a valid email address.'
   }
   return errors
 }

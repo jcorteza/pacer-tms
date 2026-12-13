@@ -11,7 +11,7 @@ import { Message } from '../../components/Message.tsx'
 import { RecordLink } from '../../components/RecordLink.tsx'
 import { orderPath } from '../../components/paths.ts'
 import { Modal } from '../../components/Modal.tsx'
-import { MODES } from '../carriers/form.ts'
+import { MODE_OPTIONS } from '../carriers/form.ts'
 import { destinationLabel } from '../orders/labels.ts'
 import { SHIPMENT_STATUS_OPTIONS } from './labels.ts'
 import { StopsEditor } from './StopsEditor.tsx'
@@ -176,7 +176,7 @@ function ShipmentForm({ details, carriers, sites, onClose, onSaved }: FormProps)
             </div>
           )}
           <div className="row">
-            <SelectField label="Mode" options={MODES.map((mode) => ({ value: mode, label: mode }))} value={values.mode} onChange={(mode) => chooseMode(mode as CarrierMode)} />
+            <SelectField label="Mode" options={MODE_OPTIONS} value={values.mode} onChange={(mode) => chooseMode(mode as CarrierMode)} />
             <SelectField label="Carrier" placeholder="Not assigned" options={carrierOptions} value={values.carrierId} onChange={set('carrierId')} />
           </div>
           <div className="row">

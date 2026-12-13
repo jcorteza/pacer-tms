@@ -3,6 +3,7 @@ import { getBillingSettings, updateBillingSettings } from '../../api/financials.
 import type { BillingChanges, BillingSettings } from '../../api/types.ts'
 import { useAuth } from '../../auth/useAuth.ts'
 import { TextField } from '../../components/fields.tsx'
+import { isAmount } from '../../components/form.ts'
 import { Message } from '../../components/Message.tsx'
 
 type Values = { markupPercent: string; lateFeeMonthlyPercent: string }
@@ -14,7 +15,7 @@ const LABELS: Record<keyof Values, string> = { markupPercent: 'Markup (%)', late
 function check(text: string) {
   const value = text.trim()
   if (!value || !Number.isFinite(Number(value)) || Number(value) < 0) return 'Enter a percentage of zero or more.'
-  if (!/^\d+(\.\d{1,2})?$/.test(value)) return 'Enter a percentage with at most two decimals.'
+  if (!isAmount(value)) return 'Enter a percentage with at most two decimals.'
   return undefined
 }
 

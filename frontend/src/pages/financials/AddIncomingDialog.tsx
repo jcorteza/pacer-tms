@@ -6,6 +6,7 @@ import type { Carrier } from '../../api/types.ts'
 import { isDemoMode } from '../../auth/demo.ts'
 import { useAuth } from '../../auth/useAuth.ts'
 import { MoneyField, SelectField, TextField } from '../../components/fields.tsx'
+import { isAmount } from '../../components/form.ts'
 import { fromInputValue } from '../../components/format.ts'
 import { Modal } from '../../components/Modal.tsx'
 
@@ -19,7 +20,7 @@ function validate(values: Values): Errors {
   if (!values.carrierId) errors.carrierId = 'Carrier is required.'
   if (!values.invoiceNumber.trim()) errors.invoiceNumber = 'Invoice number is required.'
   if (!values.amount.trim()) errors.amount = 'Amount is required.'
-  else if (!/^\d+(\.\d{1,2})?$/.test(values.amount.trim())) errors.amount = 'Enter an amount of zero or more.'
+  else if (!isAmount(values.amount)) errors.amount = 'Enter an amount of zero or more.'
   if (!values.date) errors.date = 'Deadline is required.'
   return errors
 }

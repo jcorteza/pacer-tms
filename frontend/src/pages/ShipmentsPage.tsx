@@ -8,7 +8,7 @@ import { useAuth } from '../auth/useAuth.ts'
 import { SelectField } from '../components/fields.tsx'
 import { Message } from '../components/Message.tsx'
 import { Pagination } from '../components/Pagination.tsx'
-import { MODES } from './carriers/form.ts'
+import { MODE_OPTIONS } from './carriers/form.ts'
 import { PlanDialog } from './shipments/PlanDialog.tsx'
 import { ShipmentDialog } from './shipments/ShipmentDialog.tsx'
 import { AllShipmentsTable, UnplannedTable } from './shipments/ShipmentTables.tsx'
@@ -17,8 +17,6 @@ import { ShipmentTiles } from './shipments/ShipmentTiles.tsx'
 type Query = { page: number; status: string; mode: string }
 
 type Dialog = { kind: 'shipment'; shipment: { id: number; code?: string } } | { kind: 'plan'; order: UnplannedOrder } | null
-
-const MODE_OPTIONS = MODES.map((mode) => ({ value: mode, label: mode }))
 
 /** The orders waiting for a plan and every shipment, for everyone to read; planners also plan and change them. */
 export function ShipmentsPage() {

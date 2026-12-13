@@ -5,12 +5,10 @@ import { useAuth } from '../../auth/useAuth.ts'
 import { SelectField, TextField } from '../../components/fields.tsx'
 import { unitsLabel } from '../../components/format.ts'
 import { Modal } from '../../components/Modal.tsx'
-import { MODES } from '../carriers/form.ts'
+import { MODE_OPTIONS } from '../carriers/form.ts'
 import { destinationLabel } from '../orders/labels.ts'
 
 type Line = { itemId: number; count: string; mode: CarrierMode }
-
-const MODE_OPTIONS = MODES.map((mode) => ({ value: mode, label: mode }))
 
 /** One shipment of everything still to ship, per item, to start from. */
 const suggestedPlan = (order: UnplannedOrder): Line[] =>

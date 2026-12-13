@@ -1,6 +1,6 @@
 /** The carrier form's values and how they map to what the API takes. */
 import type { Carrier, CarrierChanges, CarrierMode, RateUnit, ServiceLevel } from '../../api/types.ts'
-import type { Errors } from '../../components/form.ts'
+import { type Errors, isAmount, isEmail } from '../../components/form.ts'
 import type { Option } from '../../components/fields.tsx'
 
 export const MODES: CarrierMode[] = [
@@ -23,6 +23,7 @@ export const SERVICE_LEVELS: ServiceLevel[] = [
   'Express',
   'Express direct',
 ]
+export const MODE_OPTIONS: Option[] = MODES.map((mode) => ({ value: mode, label: mode }))
 export const RATE_UNIT_OPTIONS: Option[] = ['mile', 'container', 'kg', 'cwt', 'move'].map((unit) => ({ value: unit, label: unit }))
 
 export type Values = {
@@ -59,8 +60,6 @@ export const valuesOf = (carrier: Carrier): Values => ({
   notes: carrier.notes ?? '',
 })
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const AMOUNT = /^\d+(\.\d{1,2})?$/
 const REQUIRED = { contactName: 'Contact name', contactEmail: 'Email', contactPhone: 'Phone' } as const
 
 /** One message per field; routes are checked by their place in the list. */
@@ -71,15 +70,15 @@ export function validate(values: Values): CarrierErrors {
   for (const [key, label] of Object.entries(REQUIRED) as [keyof typeof REQUIRED, string][]) {
     if (!values[key].trim()) errors[key] = `${label} is required.`
   }
-  if (!errors.contactEmail && !EMAIL.test(values.contactEmail.trim())) errors.contactEmail = 'Enter a valid email address.'
+  if (!errors.contactEmail && !isEmail(values.contactEmail)) errors.contactEmail = 'Enter a valid email address.'
   const accounting = [values.accountingContactName, values.accountingContactEmail, values.accountingContactPhone].map((text) => text.trim())
   if (accounting.some(Boolean) && !accounting.every(Boolean)) {
     errors.accountingContactName = 'Enter all three accounting contact fields, or leave them all empty.'
-  } else if (accounting[1] && !EMAIL.test(accounting[1])) {
+  } else if (accounting[1] && !isEmail(accounting[1])) {
     errors.accountingContactEmail = 'Enter a valid email address.'
   }
   for (const key of ['rate', 'minimumCharge'] as const) {
-    if (values[key].trim() && !AMOUNT.test(values[key].trim())) errors[key] = 'Enter an amount, such as 12.50.'
+    if (values[key].trim() && !isAmount(values[key])) errors[key] = 'Enter an amount, such as 12.50.'
   }
   if (values.rate.trim() && !values.rateUnit) errors.rateUnit = 'Choose what the rate is per.'
   const blank = values.routes.flatMap((route, i) => (route.trim() ? [] : [i]))

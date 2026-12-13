@@ -41,7 +41,7 @@ export function unitsLabel(count: number, container: string) {
 export const contentsLabel = (count: number, container: string, name: string) =>
   container === 'alone' ? `${count} ${name}` : `${unitsLabel(count, container)} of ${name}`
 
-const DAY_MS = 24 * 3_600_000
+export const DAY_MS = 24 * 3_600_000
 
 const days = (count: number) => `${count} ${count === 1 ? 'day' : 'days'}`
 
