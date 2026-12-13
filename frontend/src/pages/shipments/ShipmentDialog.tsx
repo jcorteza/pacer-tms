@@ -124,6 +124,13 @@ function ShipmentForm({ details, carriers, sites, onClose, onSaved }: FormProps)
     .map((carrier) => ({ value: String(carrier.id), label: carrier.name }))
   const readOnly = !canPlan && !canLink
 
+  /** A carrier that doesn't offer the new mode can't carry it, so it is taken off, as the Carrier field then shows. */
+  const chooseMode = (mode: CarrierMode) =>
+    setValues((current) => {
+      const offered = carriers.some((carrier) => String(carrier.id) === current.carrierId && carrier.modes.includes(mode))
+      return { ...current, mode, carrierId: offered ? current.carrierId : '' }
+    })
+
   return (
     <Modal
       wide
@@ -169,7 +176,7 @@ function ShipmentForm({ details, carriers, sites, onClose, onSaved }: FormProps)
             </div>
           )}
           <div className="row">
-            <SelectField label="Mode" options={MODES.map((mode) => ({ value: mode, label: mode }))} value={values.mode} onChange={(mode) => set('mode')(mode as CarrierMode)} />
+            <SelectField label="Mode" options={MODES.map((mode) => ({ value: mode, label: mode }))} value={values.mode} onChange={(mode) => chooseMode(mode as CarrierMode)} />
             <SelectField label="Carrier" placeholder="Not assigned" options={carrierOptions} value={values.carrierId} onChange={set('carrierId')} />
           </div>
           <div className="row">
