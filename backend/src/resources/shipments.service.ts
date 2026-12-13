@@ -19,11 +19,13 @@ import {
   shipmentStops,
   shipments,
   shippingAddresses,
-  users,
   warehouseCodes,
 } from '../db/schema.js';
+import { FINISHED_ORDER_STATUSES } from '../db/schema/orders.js';
 import { StatusChangeLogService } from '../status-change-log/status-change-log.service.js';
-import { type Role, SHIPMENT_INVOICE_LINKERS, SHIPMENT_PLANNERS } from '../users/roles.js';
+import { hasAnyRole, rolesOf } from '../users/roles-of.js';
+import { SHIPMENT_INVOICE_LINKERS, SHIPMENT_PLANNERS } from '../users/roles.js';
+import { destination, orderCodeSql, shipmentCodeSql } from './record-codes.js';
 import type { NewShipment, PlannedLine, RouteStops, ShipmentChanges, ShipmentCountsQuery, ShipmentListQuery, ShipmentPlan } from './shipments.schemas.js';
 
 export const PAGE_SIZE = 10;
@@ -39,13 +41,11 @@ export const SHIPMENTS: CrudConfig = {
   alsoClears: ['invoice', 'carrier-invoice'],
 };
 
-const shipmentCode = sql<string>`'ORD-' || ${shipments.orderId} || '-' || ${shipments.id}`;
-const orderCode = sql<string>`'ORD-' || ${shipments.orderId}`;
-const FINISHED = ['closed', 'fulfilled'] as const;
+const shipmentCode = shipmentCodeSql(shipments.orderId, shipments.id);
+const orderCode = orderCodeSql(shipments.orderId);
 
 /** A joined place as the page words it, or null when there is none. */
 const placeOrNull = <T>(key: unknown, object: ReturnType<typeof sql>) => sql<T | null>`case when ${key} is null then null else ${object} end`;
-const hasAny = (roles: readonly Role[], allowed: readonly Role[]) => roles.some((role) => allowed.includes(role));
 
 /** The weight of a number of packed units, to the cent. */
 const weightOf = (count: number, unitWeight: string) => ((Math.round(Number(unitWeight) * 100) * count) / 100).toFixed(2);
@@ -135,16 +135,15 @@ export class ShipmentsService {
     const open = await this.db
       .select({
         orderId: orders.id,
-        code: sql<string>`'ORD-' || ${orders.id}`,
+        code: orderCodeSql(orders.id),
         client: clients.name,
-        destination: sql<object>`jsonb_build_object('id', ${shippingAddresses.id}, 'nickname', ${shippingAddresses.nickname}, 'address', ${shippingAddresses.address},
-          'city', ${shippingAddresses.city}, 'state', ${shippingAddresses.state}, 'zip', ${shippingAddresses.zip})`,
+        destination,
         requestedDeliveryAt: orders.requestedDeliveryAt,
       })
       .from(orders)
       .innerJoin(clients, eq(orders.clientId, clients.id))
       .innerJoin(shippingAddresses, eq(orders.deliveryAddressId, shippingAddresses.id))
-      .where(and(isNull(orders.deletedAt), notInArray(orders.status, [...FINISHED])))
+      .where(and(isNull(orders.deletedAt), notInArray(orders.status, FINISHED_ORDER_STATUSES)))
       .orderBy(asc(orders.requestedDeliveryAt), asc(orders.id));
     if (open.length === 0) return [];
 
@@ -236,10 +235,10 @@ export class ShipmentsService {
    * drops the link.
    */
   async update(userId: string, id: number, { reason, ...changes }: ShipmentChanges) {
-    const roles = await this.rolesOf(userId);
+    const roles = await rolesOf(this.db, userId);
     if ('carrierInvoiceId' in changes) {
-      if (!hasAny(roles, SHIPMENT_INVOICE_LINKERS) || Object.keys(changes).length > 1) throw new ForbiddenException('Your role cannot make this change');
-    } else if (!hasAny(roles, SHIPMENT_PLANNERS)) {
+      if (!hasAnyRole(roles, SHIPMENT_INVOICE_LINKERS) || Object.keys(changes).length > 1) throw new ForbiddenException('Your role cannot make this change');
+    } else if (!hasAnyRole(roles, SHIPMENT_PLANNERS)) {
       throw new ForbiddenException('Your role cannot change shipments');
     }
 
@@ -328,9 +327,7 @@ export class ShipmentsService {
           warehouseCodes.id,
           sql`jsonb_build_object('id', ${warehouseCodes.id}, 'code', ${warehouseCodes.code}, 'name', ${warehouseCodes.name})`,
         ),
-        destination: sql<{ id: string; nickname: string | null; address: string; city: string; state: string; zip: string }>`jsonb_build_object(
-          'id', ${shippingAddresses.id}, 'nickname', ${shippingAddresses.nickname}, 'address', ${shippingAddresses.address},
-          'city', ${shippingAddresses.city}, 'state', ${shippingAddresses.state}, 'zip', ${shippingAddresses.zip})`,
+        destination,
         estimatedDeliveryAt: shipments.estimatedDeliveryAt,
         carrierInvoiceId: shipments.carrierInvoiceId,
       })
@@ -350,7 +347,7 @@ export class ShipmentsService {
       .from(orders)
       .where(and(eq(orders.id, orderId), isNull(orders.deletedAt)));
     if (!order) throw new NotFoundException('That order does not exist');
-    if (order.status === 'closed' || order.status === 'fulfilled') throw new BadRequestException('That order is finished');
+    if (FINISHED_ORDER_STATUSES.includes(order.status)) throw new BadRequestException('That order is finished');
 
     const lines = await tx
       .select({ itemId: orderItems.itemId, ordered: orderItems.quantity })
@@ -393,10 +390,5 @@ export class ShipmentsService {
       .returning({ id: shipments.id });
     for (const { id } of created) await this.auditLog.record(tx, { entityType: 'shipment', entityId: String(id), action: 'create', userId });
     return created.map((row) => row.id);
-  }
-
-  private async rolesOf(userId: string) {
-    const [user] = await this.db.select({ roles: users.roles }).from(users).where(eq(users.id, userId));
-    return user?.roles ?? [];
   }
 }

@@ -10,9 +10,8 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { eq } from 'drizzle-orm';
 import type { Db } from '../db/db.js';
-import { users } from '../db/schema.js';
+import { hasAnyRole, rolesOf } from '../users/roles-of.js';
 import type { Role } from '../users/roles.js';
 
 const ALLOWED_ROLES = 'allowedRoles';
@@ -44,8 +43,7 @@ export class RolesGuard implements CanActivate {
     if (!allowed?.length) return true;
 
     const { userId } = context.switchToHttp().getRequest();
-    const [user] = await this.db.select({ roles: users.roles }).from(users).where(eq(users.id, userId));
-    if (!user?.roles.some((role) => allowed.includes(role))) throw new ForbiddenException('Your role cannot do this');
+    if (!hasAnyRole(await rolesOf(this.db, userId), allowed)) throw new ForbiddenException('Your role cannot do this');
     return true;
   }
 }

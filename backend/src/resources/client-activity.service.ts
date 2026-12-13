@@ -2,11 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, count, desc, eq, isNull, ne, notInArray, sql } from 'drizzle-orm';
 import type { Db } from '../db/db.js';
-import type { OrderStatus } from '../db/schema/orders.js';
+import { FINISHED_ORDER_STATUSES } from '../db/schema/orders.js';
 import { invoices, orders } from '../db/schema.js';
 
-/** Order statuses that mean nothing more is to be done. */
-const FINISHED_ORDERS: OrderStatus[] = ['closed', 'fulfilled'];
 /** Any other invoice status leaves it open. */
 const PAID_INVOICE = 'paid';
 
@@ -21,7 +19,7 @@ export class ClientActivityService {
       this.db
         .select({ openOrders: count() })
         .from(orders)
-        .where(and(theirOrders, notInArray(orders.status, FINISHED_ORDERS))),
+        .where(and(theirOrders, notInArray(orders.status, FINISHED_ORDER_STATUSES))),
       this.db
         .select({ id: orders.id, createdAt: orders.createdAt })
         .from(orders)

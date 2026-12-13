@@ -5,25 +5,21 @@ import { TTL } from '../common/cache/policy.js';
 import { cache } from '../common/cache/ttl-cache.js';
 import { buildPage, pageWindow } from '../common/pagination.js';
 import type { Db } from '../db/db.js';
-import type { OrderStatus } from '../db/schema/orders.js';
-import { clients, items, orderItems, orders, shipments, shippingAddresses, users } from '../db/schema.js';
+import { FINISHED_ORDER_STATUSES, type OrderStatus } from '../db/schema/orders.js';
+import { clients, items, orderItems, orders, shipments, shippingAddresses } from '../db/schema.js';
+import { containing } from '../common/like.js';
 import { StatusChangeLogService } from '../status-change-log/status-change-log.service.js';
+import { hasAnyRole, rolesOf } from '../users/roles-of.js';
 import { ORDER_ESTIMATORS } from '../users/roles.js';
 import type { NewOrder, OrderChanges, OrderListQuery } from './orders.schemas.js';
+import { destination, orderCodeSql, shipmentCode } from './record-codes.js';
 
 export const PAGE_SIZE = 10;
 /** The group `CrudService` clears whenever an order is written, and clients, addresses and items too. */
 const CACHE_GROUP = 'order';
 
-const orderCode = sql<string>`'ORD-' || ${orders.id}`;
-const destination = sql<{ id: string; nickname: string | null; address: string; city: string; state: string; zip: string }>`jsonb_build_object(
-  'id', ${shippingAddresses.id}, 'nickname', ${shippingAddresses.nickname}, 'address', ${shippingAddresses.address},
-  'city', ${shippingAddresses.city}, 'state', ${shippingAddresses.state}, 'zip', ${shippingAddresses.zip})`;
+const orderCode = orderCodeSql(orders.id);
 
-/** A search term with LIKE's own characters taken literally. */
-const containing = (term: string) => `%${term.replace(/[\\%_]/g, '\\$&')}%`;
-
-const FINISHED: OrderStatus[] = ['closed', 'fulfilled'];
 /** Statuses that mean an order is being worked on again. */
 const REOPENED: OrderStatus[] = ['open', 'in progress'];
 const hasNoShipments = sql`not exists (select 1 from ${shipments} where ${shipments.orderId} = ${orders.id} and ${shipments.deletedAt} is null)`;
@@ -99,8 +95,7 @@ export class OrdersService {
 
   /** Throws unless the user's roles may set an order's estimated delivery. */
   async requireMayEstimate(userId: string) {
-    const [user] = await this.db.select({ roles: users.roles }).from(users).where(eq(users.id, userId));
-    if (!user?.roles.some((role) => ORDER_ESTIMATORS.includes(role))) {
+    if (!hasAnyRole(await rolesOf(this.db, userId), ORDER_ESTIMATORS)) {
       throw new ForbiddenException('Your role cannot set the estimated delivery');
     }
   }
@@ -141,7 +136,7 @@ export class OrdersService {
     const words = search && containing(search);
     return and(
       ne(orders.status, 'closed'),
-      filter === 'open' ? notInArray(orders.status, FINISHED) : undefined,
+      filter === 'open' ? notInArray(orders.status, FINISHED_ORDER_STATUSES) : undefined,
       filter === 'flagged' ? eq(orders.status, 'flagged') : undefined,
       filter === 'no plan' ? hasNoShipments : undefined,
       words
@@ -217,6 +212,6 @@ export class OrdersService {
       .innerJoin(items, eq(shipments.itemId, items.id))
       .where(and(eq(shipments.orderId, orderId), isNull(shipments.deletedAt)))
       .orderBy(asc(shipments.id));
-    return rows.map((row) => ({ ...row, number: `ORD-${orderId}-${row.id}` }));
+    return rows.map((row) => ({ ...row, number: shipmentCode(orderId, row.id) }));
   }
 }

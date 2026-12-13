@@ -11,6 +11,7 @@ import { StatusChangeLogService } from '../status-change-log/status-change-log.s
 import { toCents } from './invoice-money.js';
 import { contactOf } from './invoices.service.js';
 import type { CarrierInvoiceChanges, NewCarrierInvoice } from './invoices.schemas.js';
+import { shipmentCode } from './record-codes.js';
 
 /** What `CrudService` needs for the writes it does for incoming invoices. Shipments show the number, so they are cleared too. */
 export const CARRIER_INVOICES: CrudConfig = {
@@ -46,9 +47,7 @@ export class CarrierInvoicesService {
       await this.auditLog.record(tx, { entityType: 'carrier-invoice', entityId: String(created.id), action: 'create', userId, description: `Recorded invoice ${invoiceNumber}` });
       return created.id;
     });
-    cache.clear('carrier-invoice');
-    cache.clear('invoice');
-    cache.clear('shipment');
+    for (const group of [CARRIER_INVOICES.entityType, ...CARRIER_INVOICES.alsoClears!]) cache.clear(group);
     return this.get(id);
   }
 
@@ -116,7 +115,7 @@ export class CarrierInvoicesService {
       deadline: row.deadline,
       url: row.url,
       notes: row.notes,
-      shipments: billed.map((s) => ({ id: s.id, code: `ORD-${s.orderId}-${s.id}` })),
+      shipments: billed.map((s) => ({ id: s.id, code: shipmentCode(s.orderId, s.id) })),
     };
   }
 }

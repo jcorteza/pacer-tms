@@ -9,6 +9,8 @@ import { buildingCodes, warehouseCodes } from './warehouses.js';
 
 export const ORDER_STATUSES = ['open', 'in progress', 'closed', 'fulfilled', 'flagged'] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
+/** Statuses that mean nothing more is to be done for the order. */
+export const FINISHED_ORDER_STATUSES: OrderStatus[] = ['closed', 'fulfilled'];
 
 export const orders = pgTable(
   'orders',

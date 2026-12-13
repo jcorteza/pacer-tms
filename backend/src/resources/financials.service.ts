@@ -3,11 +3,13 @@ import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, inArray, isNull, sql } from 'drizzle-orm';
 import type { Db } from '../db/db.js';
 import { carrierInvoices, invoiceAdjustments, invoices, shipments } from '../db/schema.js';
+import { containing } from '../common/like.js';
 import { buildPage, pageWindow } from '../common/pagination.js';
 import { BillingSettingsService } from './billing-settings.service.js';
 import { carrierCostsOf } from './carrier-cost.js';
 import { fromCents, lateFeeOf, toCents, withMarkup } from './invoice-money.js';
 import type { FinancialsCountsQuery, FinancialsQuery } from './invoices.schemas.js';
+import { orderCode, shipmentCode } from './record-codes.js';
 
 export const PAGE_SIZE = 10;
 
@@ -21,9 +23,6 @@ const COMBINED = sql`(
   from carrier_invoices ci join carriers ca on ca.id = ci.carrier_id
   where ci.deleted_at is null
 ) combined`;
-
-/** A search term with LIKE's own characters taken literally. */
-const containing = (term: string) => `%${term.replace(/[\\%_]/g, '\\$&')}%`;
 
 type RawRow = { kind: 'outgoing' | 'incoming'; id: number; number: string; company: string; status: string; date: string; deadline: string };
 type Row = Omit<RawRow, 'date' | 'deadline'> & { date: Date; deadline: Date };
@@ -76,7 +75,7 @@ export class FinancialsService {
       order by o.id`);
     return rows.map((row) => ({
       id: row.id,
-      code: `ORD-${row.id}`,
+      code: orderCode(row.id),
       client: row.client,
       carrierCost: fromCents(costs.get(row.id)!),
       amount: fromCents(withMarkup(costs.get(row.id)!, markupPercent)),
@@ -132,7 +131,7 @@ export class FinancialsService {
       if (row.kind === 'incoming') {
         return {
           ...base,
-          reference: billed.filter((s) => s.invoiceId === row.id).map((s) => ({ kind: 'shipment' as const, id: s.id, code: `ORD-${s.orderId}-${s.id}` })),
+          reference: billed.filter((s) => s.invoiceId === row.id).map((s) => ({ kind: 'shipment' as const, id: s.id, code: shipmentCode(s.orderId, s.id) })),
           amount: amounts.find((a) => a.id === row.id)!.amount,
         };
       }
@@ -141,7 +140,7 @@ export class FinancialsService {
       const fee = lateFeeOf(adjustedCents, row.deadline, now, lateFeeMonthlyPercent, false);
       return {
         ...base,
-        reference: [{ kind: 'order' as const, id: invoice.orderId, code: `ORD-${invoice.orderId}` }],
+        reference: [{ kind: 'order' as const, id: invoice.orderId, code: orderCode(invoice.orderId) }],
         amount: fromCents(adjustedCents + (fee?.cents ?? 0)),
       };
     });

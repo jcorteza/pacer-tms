@@ -3,6 +3,7 @@ import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, count, desc, eq, getTableColumns, ilike, inArray, isNull, type SQL, sql } from 'drizzle-orm';
 import { TTL } from '../common/cache/policy.js';
 import { cache } from '../common/cache/ttl-cache.js';
+import { containing } from '../common/like.js';
 import { buildPage, pageWindow } from '../common/pagination.js';
 import type { Db } from '../db/db.js';
 import { carriers, clients, documents } from '../db/schema.js';
@@ -20,9 +21,6 @@ const caseByType = (value: (type: (typeof DOCUMENT_TYPE_NAMES)[number]) => strin
 const documentCode = sql<string>`${caseByType((type) => DOCUMENT_TYPES[type].prefix)} || '-' || ${documents.id}`;
 const companyKind = sql<'carrier' | 'client'>`${caseByType((type) => DOCUMENT_TYPES[type].owner)}`;
 const company = sql<string>`case when ${companyKind} = 'carrier' then ${carriers.name} else ${clients.name} end`;
-
-/** A search term with LIKE's own characters taken literally. */
-const containing = (term: string) => `%${term.replace(/[\\%_]/g, '\\$&')}%`;
 
 @Injectable()
 export class DocumentsService {

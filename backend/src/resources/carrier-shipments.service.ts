@@ -12,16 +12,12 @@ export class CarrierShipmentsService {
   /** Each carrier with how many of its shipments are active (not yet delivered), and the one sent most recently. */
   async addShipmentFigures<T extends { id: number }>(carriers: T[]) {
     if (carriers.length === 0) return [];
-    const sent = and(
-      inArray(shipments.carrierId, carriers.map((carrier) => carrier.id)),
-      isNull(shipments.deletedAt),
-      isNotNull(shipments.sentAt),
-    );
+    const theirs = and(inArray(shipments.carrierId, carriers.map((carrier) => carrier.id)), isNull(shipments.deletedAt));
     const [counts, latest] = await Promise.all([
       this.db
         .select({ carrierId: shipments.carrierId, total: count() })
         .from(shipments)
-        .where(and(inArray(shipments.carrierId, carriers.map((carrier) => carrier.id)), isNull(shipments.deletedAt), ne(shipments.status, 'delivered')))
+        .where(and(theirs, ne(shipments.status, 'delivered')))
         .groupBy(shipments.carrierId),
       this.db
         .selectDistinctOn([shipments.carrierId], {
@@ -31,7 +27,7 @@ export class CarrierShipmentsService {
           sentAt: shipments.sentAt,
         })
         .from(shipments)
-        .where(sent)
+        .where(and(theirs, isNotNull(shipments.sentAt)))
         .orderBy(shipments.carrierId, desc(shipments.sentAt), desc(shipments.id)),
     ]);
 

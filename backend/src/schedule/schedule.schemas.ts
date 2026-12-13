@@ -1,13 +1,13 @@
 import { z } from 'zod';
+import { moment } from '../common/moment.js';
 import { PRESET_IDS } from './presets.js';
 
-const instant = z.iso.datetime({ offset: true }).transform((value) => new Date(value));
 const shiftId = z.int().positive();
 
 /** What may be said about a shift's hours, whether it's new or being changed. */
 const hours = {
-  startsAt: instant,
-  endsAt: instant,
+  startsAt: moment,
+  endsAt: moment,
   reason: z.string().trim().max(100).optional(),
   allowLongShift: z.boolean().optional(),
 };

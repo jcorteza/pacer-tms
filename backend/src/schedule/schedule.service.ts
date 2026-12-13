@@ -6,6 +6,7 @@ import { cache } from '../common/cache/ttl-cache.js';
 import type { Db } from '../db/db.js';
 import { shifts, timeOff, userStatuses, users, warehouseCodes } from '../db/schema.js';
 import { StatusChangeLogService } from '../status-change-log/status-change-log.service.js';
+import { rolesOf } from '../users/roles-of.js';
 import { loggedReasons } from './logged-reasons.js';
 import type { PresetId } from './presets.js';
 import { saveChanges } from './save-changes.js';
@@ -133,7 +134,6 @@ export class ScheduleService {
   }
 
   private async isOperations(userId: string) {
-    const [user] = await this.db.select({ roles: users.roles }).from(users).where(eq(users.id, userId));
-    return user?.roles.includes('Operations Management') ?? false;
+    return (await rolesOf(this.db, userId)).includes('Operations Management');
   }
 }

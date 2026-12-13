@@ -12,6 +12,7 @@ import { BillingSettingsService } from './billing-settings.service.js';
 import { carrierCostsOf } from './carrier-cost.js';
 import { DAY_MS, fromCents, lateFeeOf, toCents, withMarkup } from './invoice-money.js';
 import type { InvoiceChanges, NewAdjustment, NewCommunication } from './invoices.schemas.js';
+import { orderCode } from './record-codes.js';
 
 /** What `CrudService` needs for the writes it does for outgoing invoices: the list, the change and the delete with a reason. */
 export const INVOICES: CrudConfig = { entityType: 'invoice', table: invoices as SoftDeletable, pageSize: 10 };
@@ -207,7 +208,7 @@ export class InvoicesService {
       ...rest,
       kind: 'outgoing' as const,
       client: { id: clientId, name: client },
-      order: { id: orderId, code: `ORD-${orderId}` },
+      order: { id: orderId, code: orderCode(orderId) },
       accountingContact: contactOf(billingContact, shippingContact),
       carrierCost: cost.has(orderId) ? fromCents(cost.get(orderId)!) : null,
       adjustments,
