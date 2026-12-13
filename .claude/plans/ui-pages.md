@@ -98,3 +98,6 @@ Backend `pnpm test`, `typecheck`, `lint`, `build`; frontend `pnpm test`, `tsc -b
 
 ## Critical files
 `backend/src/db/schema/{clients,carriers,documents,finance}.ts`, `backend/src/resources/*.controller.ts`, `backend/src/common/cache/policy.ts`, `backend/src/db/seed/`, `frontend/src/{nav.ts,App.tsx,auth/roles.ts,styles.css}`, new `frontend/src/pages/<page>/`.
+
+## Out of scope for the MVP and demo
+The Warehouse pages (Items, Shipments at a warehouse, label scanning and validation), "Other carriers" (FMCSA), and the **Home, Analytics and Reporting pages** (shelved plans: `home-page.md`, `analytics-page.md`, `reporting-page.md`). In their place the MVP gets an alert signal on the Financials, Shipments and Orders nav icons: `nav-alerts.md`.
