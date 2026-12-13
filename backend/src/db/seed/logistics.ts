@@ -87,7 +87,7 @@ const STOPS = [
 
 const DELIVERY_HOURS = [8, 9, 11, 13, 14, 16];
 
-const CARRIER_INVOICE_STATUSES = ['unprocessed', 'blocked', 'flagged', 'validated', 'processed'];
+const CARRIER_INVOICE_STATUSES = ['unprocessed', 'blocked', 'flagged', 'validated', 'disputed', 'paid'] as const;
 
 export async function seedLogistics(
   tx: Tx,
@@ -102,6 +102,14 @@ export async function seedLogistics(
       CARRIERS.map((c) => ({
         name: c.name,
         contactName: 'Dispatch Desk',
+        // Every other carrier has an accounting contact; the rest are written to through their dispatch desk.
+        ...(CARRIERS.indexOf(c) % 2 === 0
+          ? {
+              accountingContactName: 'Accounts Payable',
+              accountingContactEmail: `ap@${c.name.split(' ')[0].toLowerCase()}.test`,
+              accountingContactPhone: '800-555-0199',
+            }
+          : {}),
         contactPhone: '800-555-0100',
         contactEmail: `dispatch@${c.name.split(' ')[0].toLowerCase()}.test`,
         fmcsaNumber: c.number,
@@ -258,7 +266,8 @@ async function seedCarrierInvoices(tx: Tx, insertedCarriers: Row<typeof carriers
       invoiceNumber: `${CARRIERS[insertedCarriers.findIndex((c) => c.id === s.carrierId)].prefix}-${4100 + i}`,
       amount: (150 + i * 37.5).toFixed(2),
       status: CARRIER_INVOICE_STATUSES[i % CARRIER_INVOICE_STATUSES.length],
-      url: `https://files.larkspurfreight.test/carrier-invoices/${4100 + i}.pdf`,
+      // The demo has no files; a deployed company's invoice would point to the uploaded one.
+      url: null,
     };
   });
   const inserted = await tx.insert(carrierInvoices).values(rows).returning();

@@ -49,6 +49,18 @@ export function CarrierDetails({ carrier, onEdit }: { carrier: Carrier; onEdit?:
           )}
         </div>
       )}
+      <section className="modal-section" aria-label="Accounting contact">
+        <h3>Accounting contact</h3>
+        {carrier.accountingContactName ? (
+          <dl className="details">
+            <Detail label="Name">{carrier.accountingContactName}</Detail>
+            <Detail label="Email">{carrier.accountingContactEmail}</Detail>
+            <Detail label="Phone">{carrier.accountingContactPhone}</Detail>
+          </dl>
+        ) : (
+          <p className="caption">Not set. The contact person is used.</p>
+        )}
+      </section>
       <Section title="Contact">
         <dl className="details">
           <Detail label="Contact name">{carrier.contactName}</Detail>

@@ -1,5 +1,5 @@
-# Financials page — on hold until Shipments is built (decisions agreed)
-Branch `financials-page` (to create), off `viewer-time-zone`. Overall plan: `ui-pages.md`. Mockups: `Financials.dc.html`, `InvoiceModal.dc.html` (a guideline, not exact). Times and dates show in the viewer's zone, like every page except Schedule and Team.
+# Financials page — built, awaiting UI check
+Branch `financials-page`, off `shipments-page`. Overall plan: `ui-pages.md`. Mockups: `Financials.dc.html`, `InvoiceModal.dc.html` (a guideline, not exact). Times and dates show in the viewer's zone, like every page except Schedule and Team.
 
 ## Two different kinds of invoice
 - **Outgoing (client) invoices are generated and tracked by Pacer.** One per order. The amount is calculated, never typed. Adjustments, a late fee, deadline extensions and a communication log all belong here.
@@ -59,3 +59,24 @@ Branch `financials-page` (to create), off `viewer-time-zone`. Overall plan: `ui-
 2. A change to an incoming invoice's amount asks for a reason, kept in the audit log (as reopening an order does). OK?
 3. "Filtered from the UI" for paid means hidden everywhere, with no way to show them until Reporting. OK?
 4. When one carrier invoice covers shipments from several orders, its amount is split across them by shipment weight. OK?
+
+## Decisions made while writing the tests (to check)
+- **A month** for the late fee is 30 days or part of 30 days past the deadline, on the adjusted total (invoice amount plus charges minus discounts), at the percentage the company has now. It stops when the invoice is paid.
+- **Carrier cost share:** each carrier invoice's amount is split across the shipments it bills by shipment weight; an order's cost is the sum of its shipments' shares. Deleted shipments and deleted carrier invoices are left out.
+- **`GET /financials/billable`** lists the orders that have a carrier cost and no live invoice, each with the amount an invoice would be. The New client invoice dialog uses it, so it shows the amount before the invoice is made.
+- **Settings:** one `billing_settings` row (markup 20%, late fee 1.5% a month to start). Accounting Management changes it, in a **Billing** section on Configuration; Operations Management reads it there. Accounting Management now opens Configuration (the Billing section only).
+- **Nav:** Financials is first. The app opens, and a refused page redirects, to the first section the user can see.
+- **Deadline entry:** an incoming invoice's deadline is typed as a date and means the end of that day on the viewer's clock; extending an outgoing invoice keeps the time of day it already has.
+- **Incoming invoices** gain an optional file link (none in the demo); a carrier's accounting contact is optional, all three fields or none.
+- **Status filters:** one tile at a time (Blocked, Flagged, Disputed or Overdue) with the direction and company filters beside them. The API also allows combinations.
+
+## As built
+- **Caching:** an invoice's details (either kind) are cached 24 hours with the status read as it is now; the late fee and overdue are worked out at each read. The combined list, its counts and the billable orders are never cached. Writes, and changes to clients, carriers, shipments and carrier invoices, clear it.
+- **Old data:** the migration numbers existing invoices by the year they were made, gives them a deadline 30 days on and the starting 20% markup, maps old statuses (created to drafted, payment received to paid; carriers' received to unprocessed, processed to paid) and sets aside later duplicates of an order's invoice or a carrier's invoice number.
+- **Seed:** invoices with numbers, deadlines (the older ones overdue), an adjustment pair and a few communications; carrier invoices without files; every other carrier with an accounting contact; the billing settings.
+
+## After the first UI check
+- Invoice notes (both kinds) say why an invoice has its status, and are separate from the communication log, whose entries have a **description**. There is no portal, so the log's channels are Email, Phone and In person.
+- Modals have no instruction line in their footer (the `footnote` is gone from every modal); a section that needs instructions carries them beside its own title or field.
+- A client's invoice says "created", not "made". The first section is titled by who it is for (Client, or Carrier) and names them once.
+- Icons: Financials is a dollar sign, Orders a shopping cart; the bar chart is kept for Analytics.

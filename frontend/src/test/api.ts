@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw'
-import { buildings, carrierRows, clientRows, documentRows, orderAddresses, orderCatalogue, orderDetails, orderRows, shipmentDetails, shipmentRows, unplannedOrders, clients, itemLocations, mapleActivity, items, managers, sites } from './fixtures.ts'
+import { billableOrders, billingSettings, buildings, carrierRows, clientRows, documentRows, financialRows, incomingDetails, outgoingDetails, orderAddresses, orderCatalogue, orderDetails, orderRows, shipmentDetails, shipmentRows, unplannedOrders, clients, itemLocations, mapleActivity, items, managers, sites } from './fixtures.ts'
 import { renoWarehouse, renoWeek } from './schedule-fixtures.ts'
 import { server } from './server.ts'
 
@@ -433,4 +433,127 @@ export function serveShipments({
   )
 
   return { queries, lastQuery: () => queries.at(-1), lastCountQuery: () => countQueries.at(-1), saves, failNextSave }
+}
+
+/** A stand-in for the invoice routes and what their dialogs offer: carriers, billable orders and the billing settings. */
+export function serveFinancials({
+  rows = financialRows,
+  counts = { blocked: 5, flagged: 4, disputed: 3, overdue: 2 },
+  total,
+  outgoing = outgoingDetails(),
+  incoming = incomingDetails(),
+  billable = billableOrders,
+}: {
+  rows?: typeof financialRows
+  counts?: { blocked: number; flagged: number; disputed: number; overdue: number }
+  total?: number
+  outgoing?: ReturnType<typeof outgoingDetails>
+  incoming?: ReturnType<typeof incomingDetails>
+  billable?: typeof billableOrders
+} = {}) {
+  const table: Record<string, unknown>[] = structuredClone(rows)
+  const queries: Record<string, string>[] = []
+  const countQueries: Record<string, string>[] = []
+  const saves: { method: string; path: string; body: unknown }[] = []
+  let failure: { status: number; message?: string } | null = null
+  const failNextSave = (status: number, message?: string) => {
+    failure = { status, message }
+  }
+  const take = async (request: Request) => {
+    const text = await request.text()
+    const body = text ? (JSON.parse(text) as Record<string, unknown>) : undefined
+    saves.push({ method: request.method, path: new URL(request.url).pathname.replace(/^\/api/, ''), body })
+    const failed = failure
+    failure = null
+    return { body, refused: failed ? HttpResponse.json({ message: failed.message ?? 'Failed' }, { status: failed.status }) : null }
+  }
+  const invoice = structuredClone(outgoing)
+  const bill = structuredClone(incoming)
+
+  server.use(
+    http.get('*/api/financials/counts', ({ request }) => {
+      countQueries.push(Object.fromEntries(new URL(request.url).searchParams))
+      return HttpResponse.json(counts)
+    }),
+    http.get('*/api/financials/billable', () => HttpResponse.json(billable)),
+    http.get('*/api/financials', ({ request }) => {
+      const query = Object.fromEntries(new URL(request.url).searchParams)
+      queries.push(query)
+      return HttpResponse.json(pageOf(table, Number(query.page ?? 1), 10, total ?? table.length))
+    }),
+    http.get('*/api/billing-settings', () => HttpResponse.json(billingSettings)),
+    http.get('*/api/invoices/:id', () => HttpResponse.json(invoice)),
+    http.get('*/api/carrier-invoices/:id', () => HttpResponse.json(bill)),
+    http.post('*/api/invoices/:id/adjustments', async ({ request }) => {
+      const { body, refused } = await take(request)
+      if (refused) return refused
+      const entry = { id: 99, ...body } as (typeof invoice.adjustments)[number]
+      invoice.adjustments.push({ ...entry, amount: Number(entry.amount).toFixed(2) })
+      return HttpResponse.json(invoice, { status: 201 })
+    }),
+    http.delete('*/api/invoices/:id/adjustments/:adjustmentId', async ({ request, params }) => {
+      const { refused } = await take(request)
+      if (refused) return refused
+      invoice.adjustments = invoice.adjustments.filter((a) => String(a.id) !== params.adjustmentId)
+      return HttpResponse.json(invoice)
+    }),
+    http.post('*/api/invoices/:id/communications', async ({ request }) => {
+      const { body, refused } = await take(request)
+      if (refused) return refused
+      invoice.communications.unshift({ id: 99, by: 'Dana', ...body } as (typeof invoice.communications)[number])
+      return HttpResponse.json(invoice, { status: 201 })
+    }),
+    http.post('*/api/invoices', async ({ request }) => {
+      const { refused } = await take(request)
+      if (refused) return refused
+      return HttpResponse.json(invoice, { status: 201 })
+    }),
+    http.post('*/api/carrier-invoices', async ({ request }) => {
+      const { refused } = await take(request)
+      if (refused) return refused
+      return HttpResponse.json(bill, { status: 201 })
+    }),
+    http.patch('*/api/invoices/:id', async ({ request }) => {
+      const { body, refused } = await take(request)
+      if (refused) return refused
+      Object.assign(invoice, body)
+      return HttpResponse.json(invoice)
+    }),
+    http.patch('*/api/carrier-invoices/:id', async ({ request }) => {
+      const { body, refused } = await take(request)
+      if (refused) return refused
+      Object.assign(bill, body)
+      return HttpResponse.json(bill)
+    }),
+    http.get('*/api/carriers', () => HttpResponse.json(pageOf(carrierRows))),
+  )
+
+  return { queries, lastQuery: () => queries.at(-1), lastCountQuery: () => countQueries.at(-1), saves, failNextSave }
+}
+
+/** A stand-in for the billing settings, for the Configuration page. */
+export function serveBilling() {
+  const saves: { method: string; path: string; body: unknown }[] = []
+  let failure: number | null = null
+  const settings = { ...billingSettings }
+
+  server.use(
+    http.get('*/api/billing-settings', () => HttpResponse.json(settings)),
+    http.patch('*/api/billing-settings', async ({ request }) => {
+      const body = (await request.json()) as Record<string, unknown>
+      saves.push({ method: 'PATCH', path: '/billing-settings', body })
+      const status = failure
+      failure = null
+      if (status) return new HttpResponse(null, { status })
+      for (const [key, value] of Object.entries(body)) (settings as Record<string, string>)[key] = Number(value).toFixed(2)
+      return HttpResponse.json(settings)
+    }),
+  )
+
+  return {
+    saves,
+    failNextSave: (status: number) => {
+      failure = status
+    },
+  }
 }

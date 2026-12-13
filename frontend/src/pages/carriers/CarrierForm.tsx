@@ -8,7 +8,19 @@ type Props = { values: Values; errors: CarrierErrors; onChange: <K extends keyof
 
 /** Edit mode. Nothing is saved until the dialog's Save button. */
 export function CarrierForm({ values, errors, onChange }: Props) {
-  const text = (key: 'contactName' | 'contactEmail' | 'contactPhone' | 'rate' | 'rateUnit' | 'minimumCharge' | 'notes') => ({
+  const text = (
+    key:
+      | 'contactName'
+      | 'contactEmail'
+      | 'contactPhone'
+      | 'accountingContactName'
+      | 'accountingContactEmail'
+      | 'accountingContactPhone'
+      | 'rate'
+      | 'rateUnit'
+      | 'minimumCharge'
+      | 'notes',
+  ) => ({
     value: values[key],
     onChange: (value: string) => onChange(key, value),
     error: errors[key],
@@ -29,6 +41,15 @@ export function CarrierForm({ values, errors, onChange }: Props) {
           <TextField label="Contact name" required {...text('contactName')} />
           <TextField label="Email" required type="email" {...text('contactEmail')} />
           <TextField label="Phone" required type="tel" {...text('contactPhone')} />
+        </div>
+      </section>
+      <section className="modal-section">
+        <h3>Accounting contact</h3>
+        <p className="caption">Who invoices are written to. All three fields or none; without them the contact person is used.</p>
+        <div className="row">
+          <TextField label="Accounting contact name" optional {...text('accountingContactName')} />
+          <TextField label="Accounting contact email" optional type="email" {...text('accountingContactEmail')} />
+          <TextField label="Accounting contact phone" optional type="tel" {...text('accountingContactPhone')} />
         </div>
       </section>
       <section className="modal-section">

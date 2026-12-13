@@ -95,7 +95,7 @@ describe.each(resources)('/$path', (resource) => {
       const created = await create(resource, body);
 
       expect(created.id).toBeDefined();
-      expect(created).toMatchObject(body);
+      expect(created).toMatchObject(resource.created ? resource.created(body) : body);
     });
 
     it('given an invalid body, responds 400', async () => {

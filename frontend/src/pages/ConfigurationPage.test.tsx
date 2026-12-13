@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import type { Session } from '../auth/session.ts'
-import { serveConfiguration } from '../test/api.ts'
+import { serveBilling, serveConfiguration } from '../test/api.ts'
 import { accountingManagerSession, operationsManagerSession, warehouseManagerSession } from '../test/fixtures.ts'
 import { renderApp } from '../test/render.tsx'
 import { server } from '../test/server.ts'
@@ -60,12 +60,13 @@ describe('configuration page', () => {
       for (const name of ['Sites', 'Buildings', 'Item locations']) expect(region(name)).toBeInTheDocument()
     })
 
-    it('given Accounting Management, shows the page name and a placeholder, with no sections and nothing loaded', async () => {
+    it('given Accounting Management, shows only the Billing section, and loads none of the warehouse data', async () => {
       const api = serveConfiguration()
+      serveBilling()
       renderApp('/configuration', { session: accountingManagerSession })
 
       expect(await screen.findByRole('heading', { level: 1, name: 'Configuration' })).toBeInTheDocument()
-      expect(screen.getByText(/nothing to see here/i)).toBeInTheDocument()
+      expect(await screen.findByRole('region', { name: 'Billing' })).toBeInTheDocument()
       for (const name of ['Sites', 'Buildings', 'Item locations']) {
         expect(screen.queryByRole('region', { name })).not.toBeInTheDocument()
         expect(screen.queryByRole('link', { name })).not.toBeInTheDocument()
@@ -74,12 +75,95 @@ describe('configuration page', () => {
       expect(api.log).toHaveLength(0)
     })
 
+    it('given Warehouse Management, shows no Billing section', async () => {
+      await open()
+
+      expect(screen.queryByRole('region', { name: 'Billing' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'Billing' })).not.toBeInTheDocument()
+    })
+
+    it('given Operations Management, shows the Billing section to read, beside the others', async () => {
+      serveConfiguration()
+      serveBilling()
+      renderApp('/configuration', { session: operationsManagerSession })
+
+      await within(await screen.findByRole('region', { name: 'Sites' })).findByText('Central DC')
+      expect(await within(region('Billing')).findByLabelText('Markup (%)')).toBeDisabled()
+      expect(within(region('Billing')).getByLabelText('Late fee per month (%)')).toBeDisabled()
+      expect(within(region('Billing')).queryByRole('button', { name: 'Save billing settings' })).not.toBeInTheDocument()
+    })
+
     it('given no management role, sends them to the first page in the nav instead', async () => {
       serveConfiguration()
       renderApp('/configuration')
 
       expect(await screen.findByRole('heading', { level: 1, name: 'Shipments' })).toBeInTheDocument()
       expect(screen.queryByRole('heading', { level: 1, name: 'Configuration' })).not.toBeInTheDocument()
+    })
+  })
+
+  describe('billing', () => {
+    async function openBilling() {
+      serveConfiguration()
+      const api = serveBilling()
+      const user = userEvent.setup()
+      renderApp('/configuration', { session: accountingManagerSession })
+      const billing = within(await screen.findByRole('region', { name: 'Billing' }))
+      await billing.findByDisplayValue('20.00')
+      return { api, user, billing }
+    }
+
+    it('shows the markup on carrier cost and the late fee a month, as percentages', async () => {
+      const { billing } = await openBilling()
+
+      expect(billing.getByLabelText('Markup (%)')).toHaveValue('20.00')
+      expect(billing.getByLabelText('Late fee per month (%)')).toHaveValue('1.50')
+      expect(screen.getByRole('link', { name: 'Billing' })).toHaveAttribute('href', '#billing')
+    })
+
+    it('saves only what changed', async () => {
+      const { api, user, billing } = await openBilling()
+
+      await user.clear(billing.getByLabelText('Markup (%)'))
+      await user.type(billing.getByLabelText('Markup (%)'), '25')
+      await user.click(billing.getByRole('button', { name: 'Save billing settings' }))
+
+      await waitFor(() => expect(api.saves).toEqual([{ method: 'PATCH', path: '/billing-settings', body: { markupPercent: 25 } }]))
+      expect(await billing.findByText('Saved.')).toBeInTheDocument()
+    })
+
+    it('says that a new markup applies to invoices made from now on, not to those already made', async () => {
+      const { billing } = await openBilling()
+
+      expect(billing.getByText('A new markup applies to invoices made after it is saved. Invoices already made keep theirs.')).toBeInTheDocument()
+    })
+
+    it.each([
+      ['Markup (%)', '', 'Enter a percentage of zero or more.'],
+      ['Markup (%)', '-1', 'Enter a percentage of zero or more.'],
+      ['Late fee per month (%)', 'lots', 'Enter a percentage of zero or more.'],
+      ['Late fee per month (%)', '1.234', 'Enter a percentage with at most two decimals.'],
+    ])('given %s of "%s", says so and saves nothing', async (label, value, message) => {
+      const { api, user, billing } = await openBilling()
+
+      await user.clear(billing.getByLabelText(label))
+      if (value) await user.type(billing.getByLabelText(label), value)
+      await user.click(billing.getByRole('button', { name: 'Save billing settings' }))
+
+      expect(billing.getByLabelText(label)).toHaveAccessibleDescription(message)
+      expect(api.saves).toEqual([])
+    })
+
+    it('keeps what was typed when saving fails', async () => {
+      const { api, user, billing } = await openBilling()
+      api.failNextSave(500)
+
+      await user.clear(billing.getByLabelText('Late fee per month (%)'))
+      await user.type(billing.getByLabelText('Late fee per month (%)'), '2')
+      await user.click(billing.getByRole('button', { name: 'Save billing settings' }))
+
+      expect(await billing.findByText('Could not save the billing settings. Try again.')).toBeInTheDocument()
+      expect(billing.getByLabelText('Late fee per month (%)')).toHaveValue('2')
     })
   })
 

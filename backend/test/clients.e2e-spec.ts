@@ -2,9 +2,10 @@
 import type { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
-import { invoices, orders } from '../src/db/schema.js';
+import { orders } from '../src/db/schema.js';
+import type { OutgoingStatus } from '../src/db/schema/finance.js';
 import type { OrderStatus } from '../src/db/schema/orders.js';
-import { closeDatabase, createClient, createOrder, db, resetDatabase } from '../src/db/test/helpers.js';
+import { closeDatabase, createClient, createInvoiceFor, createOrder, db, resetDatabase } from '../src/db/test/helpers.js';
 import { ROLES, type Role } from '../src/users/roles.js';
 import { apiClient, createTestApp, signedIn } from './support/app.js';
 
@@ -115,8 +116,9 @@ describe('GET /clients/:id/activity', () => {
     return id;
   }
 
-  const invoice = (clientId: string, orderId: number, status: string, amount: string, deletedAt: Date | null = null) =>
-    db.insert(invoices).values({ clientId, orderId, status, amount, deletedAt });
+  /** An invoice on an order of its own, since an order has one; that order is a deleted one so it counts as nothing else. */
+  const invoice = async (clientId: string, _orderId: number, status: OutgoingStatus, amount: string, deletedAt: Date | null = null) =>
+    createInvoiceFor(await createOrder(clientId, { status: 'closed', deletedAt: new Date() }), { status, amount, deletedAt });
 
   it('counts open orders and open invoices, totals what is outstanding and gives the latest order', async () => {
     const { id } = await createClient();
@@ -129,7 +131,7 @@ describe('GET /clients/:id/activity', () => {
     await invoice(id, open, 'sent', '100.25');
     await invoice(id, open, 'partial payment received', '50.00');
     await invoice(id, open, 'disputed', '10.00');
-    await invoice(id, open, 'payment received', '999.00');
+    await invoice(id, open, 'paid', '999.00');
 
     expect(await activity(id)).toEqual({
       openOrders: 3,

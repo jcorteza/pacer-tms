@@ -10,8 +10,6 @@ type Props = {
   wide?: boolean
   /** Left out, the dialog is only for reading: it has no buttons below. */
   submitLabel?: string
-  /** A short line beside the buttons. */
-  footnote?: string
   /** The button that closes without submitting. */
   cancelLabel?: string
   onSubmit?: () => void
@@ -32,7 +30,7 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
  * A dialog form. Focus moves to its first field on open, Tab stays inside it, Escape closes it,
  * and focus goes back to whatever opened it.
  */
-export function Modal({ title, caption, wide, footnote, submitLabel, cancelLabel = 'Cancel', onSubmit, onClose, onCancel = onClose, busy, submitDisabled, error, children }: Props) {
+export function Modal({ title, caption, wide, submitLabel, cancelLabel = 'Cancel', onSubmit, onClose, onCancel = onClose, busy, submitDisabled, error, children }: Props) {
   const titleId = useId()
   const dialog = useRef<HTMLDivElement>(null)
 
@@ -83,7 +81,6 @@ export function Modal({ title, caption, wide, footnote, submitLabel, cancelLabel
           </div>
           {submitLabel && (
             <div className="modal-foot">
-              {footnote && <span className="caption modal-footnote">{footnote}</span>}
               <button className="btn-secondary" type="button" onClick={onCancel}>
                 {cancelLabel}
               </button>

@@ -193,6 +193,19 @@ describe('carriers page', () => {
       expect(dialog().queryByRole('textbox')).not.toBeInTheDocument()
     })
 
+    it('shows the accounting contact, or says the contact person is used when there is none', async () => {
+      const { user } = await open()
+
+      await view(user)
+      const contact = within(dialog().getByRole('region', { name: 'Accounting contact' }))
+      for (const text of ['Alicia Brandt', 'ap@skybridge.test', '(555) 014-2290']) expect(contact.getByText(text)).toBeInTheDocument()
+      await press(user, 'Close')
+
+      await view(user, 'Prairie Rail Freight')
+      const none = within(dialog().getByRole('region', { name: 'Accounting contact' }))
+      expect(none.getByText('Not set. The contact person is used.')).toBeInTheDocument()
+    })
+
     it('says a carrier is preferred only when it is', async () => {
       const { user } = await open()
       await view(user)
@@ -244,6 +257,75 @@ describe('carriers page', () => {
         },
       ])
       expect(screen.getByRole('dialog')).toHaveTextContent('Noor Haddad')
+    })
+
+    it('changes the accounting contact, saving all three fields together', async () => {
+      const { api, user } = await open()
+      await edit(user)
+      expect(field('Accounting contact name')).toHaveValue('Alicia Brandt')
+
+      await retype(user, 'Accounting contact name', 'Ben Okafor')
+      await save(user)
+
+      await saved()
+      expect(api.saves).toEqual([
+        {
+          path: '/carriers/2',
+          body: { accountingContactName: 'Ben Okafor', accountingContactEmail: 'ap@skybridge.test', accountingContactPhone: '(555) 014-2290' },
+        },
+      ])
+    })
+
+    it('adds an accounting contact to a carrier without one', async () => {
+      const { api, user } = await open()
+      await edit(user, 'Prairie Rail Freight')
+
+      await retype(user, 'Accounting contact name', 'Alicia Brandt')
+      await retype(user, 'Accounting contact email', 'ap@prairie.test')
+      await retype(user, 'Accounting contact phone', '(555) 014-3321')
+      await save(user)
+
+      await saved()
+      expect(api.saves[0].body).toEqual({ accountingContactName: 'Alicia Brandt', accountingContactEmail: 'ap@prairie.test', accountingContactPhone: '(555) 014-3321' })
+    })
+
+    it('removes it by emptying all three fields', async () => {
+      const { api, user } = await open()
+      await edit(user)
+
+      for (const label of ['name', 'email', 'phone']) await retype(user, `Accounting contact ${label}`, '')
+      await save(user)
+
+      await saved()
+      expect(api.saves[0].body).toEqual({ accountingContactName: null, accountingContactEmail: null, accountingContactPhone: null })
+    })
+
+    it.each([
+      ['only a name', { name: 'Alicia Brandt', email: '', phone: '' }],
+      ['no phone', { name: 'Alicia Brandt', email: 'ap@prairie.test', phone: '' }],
+      ['only a phone', { name: '', email: '', phone: '555' }],
+    ])('given %s, asks for all three or none, and saves nothing', async (_case, values) => {
+      const { api, user } = await open()
+      await edit(user, 'Prairie Rail Freight')
+
+      for (const [label, value] of Object.entries(values)) await retype(user, `Accounting contact ${label}`, value)
+      await save(user)
+
+      expect(field('Accounting contact name')).toHaveAccessibleDescription('Enter all three accounting contact fields, or leave them all empty.')
+      expect(api.saves).toEqual([])
+    })
+
+    it('given a bad accounting contact email, says so', async () => {
+      const { api, user } = await open()
+      await edit(user, 'Prairie Rail Freight')
+
+      await retype(user, 'Accounting contact name', 'Alicia Brandt')
+      await retype(user, 'Accounting contact email', 'nope')
+      await retype(user, 'Accounting contact phone', '555')
+      await save(user)
+
+      expect(field('Accounting contact email')).toHaveAccessibleDescription('Enter a valid email address.')
+      expect(api.saves).toEqual([])
     })
 
     it('marks and unmarks preferred, applied on save', async () => {

@@ -45,7 +45,7 @@ export async function seedDatabase(db: Db | Tx, { reset = false, now = new Date(
     await assignItemLocations(tx, customers.items.map((i) => i.id), warehouse.locations);
 
     const logistics = await seedLogistics(tx, now, customers, warehouse, people.warehouseStaff);
-    await seedInvoices(tx, logistics);
+    await seedInvoices(tx, logistics, people.demo.id, now);
     await seedDocuments(tx, now, logistics);
     await seedStatusLog(tx, logistics, { dispatcher: people.dispatcher.id, warehouse: people.warehouseStaff[0].id });
     return people.demo;

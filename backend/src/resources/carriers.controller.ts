@@ -30,7 +30,7 @@ const CARRIERS: CrudConfig = {
   cached: true,
   ttlMs: TTL.carriers,
   // Documents show the carrier's name.
-  alsoClears: ['document', 'shipment'],
+  alsoClears: ['document', 'shipment', 'carrier-invoice'],
 };
 const { insert: createBody, update: updateBody } = crudSchemas(CARRIERS.table, { fields: carrierFields });
 

@@ -1,9 +1,8 @@
 import { Fragment } from 'react'
 import { Outlet } from 'react-router'
-import { hasAnyRole } from '../auth/roles.ts'
 import { useAuth } from '../auth/useAuth.ts'
 import { Icon } from '../components/Icon.tsx'
-import { COMPANY_NAME, NAV_ITEMS } from '../nav.ts'
+import { COMPANY_NAME, NAV_ITEMS, navItemsFor } from '../nav.ts'
 import { AccountMenu } from './AccountMenu.tsx'
 import { NavRail } from './NavRail.tsx'
 
@@ -24,7 +23,7 @@ export function Shell() {
         {session && <AccountMenu user={session.user} />}
       </header>
       <div className="body">
-        <NavRail items={NAV_ITEMS.filter(({ roles }) => !roles || (session && hasAnyRole(session.user, roles)))} />
+        <NavRail items={session ? navItemsFor(session.user) : NAV_ITEMS.filter(({ roles }) => !roles)} />
         <main className="main">
           {/* A different session means different data, so the page starts over and loads it again. */}
           <Fragment key={session?.id}>

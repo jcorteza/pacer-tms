@@ -52,6 +52,10 @@ describe('carrier fields', () => {
     ['a rate that is not an amount', { rate: 'cheap', rateUnit: 'mile' }],
     ['a rate with no unit', { rate: '1.00' }],
     ['a negative minimum charge', { minimumCharge: '-1' }],
+    ['an accounting contact with only a name', { accountingContactName: 'Alicia Brandt' }],
+    ['an accounting contact with no phone', { accountingContactName: 'Alicia Brandt', accountingContactEmail: 'ap@northline.example' }],
+    ['a bad accounting contact email', { accountingContactName: 'Alicia Brandt', accountingContactEmail: 'nope', accountingContactPhone: '555' }],
+    ['a blank accounting contact name', { accountingContactName: ' ', accountingContactEmail: 'ap@northline.example', accountingContactPhone: '555' }],
   ])('given %s, refuses the create and the edit', async (_case, change) => {
     const header = await writer();
     const existing = await createCarrier();
@@ -80,6 +84,23 @@ describe('carrier fields', () => {
     await api().patch(`/carriers/${created.body.id}`).set(header).send({ scac: 'NLHL' }).expect(200);
     const cleared = await api().patch(`/carriers/${created.body.id}`).set(header).send({ scac: null }).expect(200);
     expect(cleared.body.scac).toBeNull();
+  });
+
+  it('saves an optional accounting contact, all of its three fields or none, and can clear it', async () => {
+    const header = await writer();
+    const contact = { accountingContactName: 'Alicia Brandt', accountingContactEmail: 'ap@northline.example', accountingContactPhone: '(555) 014-2290' };
+
+    const created = await api().post('/carriers').set(header).send({ ...body, ...contact }).expect(201);
+    expect(created.body).toMatchObject(contact);
+    const plain = await api().post('/carriers').set(header).send({ ...body, name: 'Plain Haulage' }).expect(201);
+    expect(plain.body).toMatchObject({ accountingContactName: null, accountingContactEmail: null, accountingContactPhone: null });
+
+    const cleared = await api()
+      .patch(`/carriers/${created.body.id}`)
+      .set(header)
+      .send({ accountingContactName: null, accountingContactEmail: null, accountingContactPhone: null })
+      .expect(200);
+    expect(cleared.body).toMatchObject({ accountingContactName: null, accountingContactEmail: null, accountingContactPhone: null });
   });
 
   it('can clear the price', async () => {

@@ -20,7 +20,7 @@ export const AUDIT_ENTITY_TYPES = [
 export const AUDIT_ACTIONS = ['create', 'update', 'delete'] as const;
 
 /** The lists above are what anyone may record by hand; these are written only by the server itself. */
-export type AuditEntityType = (typeof AUDIT_ENTITY_TYPES)[number] | 'shift';
+export type AuditEntityType = (typeof AUDIT_ENTITY_TYPES)[number] | 'shift' | 'billing-settings';
 export type AuditAction = (typeof AUDIT_ACTIONS)[number] | 'override-long-shift';
 
 export type LogEntry = {

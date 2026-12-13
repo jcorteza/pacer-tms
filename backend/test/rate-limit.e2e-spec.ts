@@ -203,7 +203,7 @@ describe('every resource', () => {
       await statuses(DEFAULT_LIMIT + 1, () => api().get(`/${path}`).set(header));
 
       await api().get(`/${path}`).set(header).expect(429);
-      await api().get('/invoices').set(header).expect(200);
+      await api().get('/documents').set(header).expect(200);
     },
   );
 });

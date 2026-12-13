@@ -399,8 +399,7 @@ textarea.input { padding: 10px 12px; resize: vertical; }
 /* Reaches the dialog's edges, so the shading reads as a band. */
 .modal-section-subtle { margin: -20px -24px 0; padding: 20px 24px; background: var(--surface-subtle); }
 /* The heading above already names the field, so its label is for screen readers only. */
-.titled-field .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.modal-footnote { margin-right: auto; align-self: center; }
+.titled-field > .field > .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .page-intro { color: var(--ink-muted); }
 .table-foot { padding: 12px 16px; border-top: 1px solid var(--line); background: var(--surface-subtle); }
 
@@ -473,3 +472,30 @@ textarea.input { padding: 10px 12px; resize: vertical; }
 
 /* A link from one record to another. */
 .record-link { color: var(--brand); font-weight: 700; text-decoration: underline; }
+
+/* Financials: how an invoice's amount is made up, its adjustments, deadline and communication log. */
+.amounts { display: grid; grid-template-columns: 1fr auto; gap: 6px 24px; margin: 0; max-width: 28rem; }
+.amounts dt { color: var(--ink-muted); }
+.amounts dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.adjustments { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-width: 28rem; }
+.adjustments li { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 12px; padding: 4px 4px 4px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.adjustment-form, .log-form, .extend { display: flex; flex-direction: column; gap: 12px; }
+.log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.log li { display: flex; flex-direction: column; gap: 2px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-subtle); }
+.log-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.contact { display: flex; flex-direction: column; gap: 2px; }
+.contact p { margin: 4px 0 0; }
+.tag-solid { background: var(--brand); border-color: var(--brand); color: var(--ink-inverse); }
+.caption.overdue { font-weight: 700; color: var(--ink); }
+.billing-form { display: flex; flex-direction: column; gap: 12px; }
+.billing-actions { display: flex; align-items: center; gap: 12px; }
+
+/* A toggle group sits at its own width in a field, not the width of the row. */
+.field > .toggle-group { align-self: flex-start; }
+/* Filters that sit at the left at their own widths, not stretched across the card. */
+.filters-left { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 24px; }
+.filters-left > .field { flex: 0 0 auto; }
+.filters-left > .field:last-child { width: 20rem; max-width: 100%; }
+.extend-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 24px; }
+.extend-row > .field { flex: 0 0 auto; }
+.extend-row > .field.date-field { width: 12rem; }

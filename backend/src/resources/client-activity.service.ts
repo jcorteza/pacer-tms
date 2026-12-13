@@ -8,7 +8,7 @@ import { invoices, orders } from '../db/schema.js';
 /** Order statuses that mean nothing more is to be done. */
 const FINISHED_ORDERS: OrderStatus[] = ['closed', 'fulfilled'];
 /** Any other invoice status leaves it open. */
-const PAID_INVOICE = 'payment received';
+const PAID_INVOICE = 'paid';
 
 @Injectable()
 export class ClientActivityService {

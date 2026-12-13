@@ -63,7 +63,6 @@ export function ClientDialog({ client, readOnly, onClose, onSaved }: Props) {
       title={client?.name ?? 'Add client'}
       caption={client && 'Client'}
       submitLabel={readOnly ? undefined : client ? 'Save changes' : 'Add client'}
-      footnote="Changes apply when you save."
       busy={busy}
       error={failure}
       onSubmit={() => void submit()}

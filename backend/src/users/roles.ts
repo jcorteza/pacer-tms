@@ -41,6 +41,11 @@ export const ORDER_ROLES: readonly Role[] = ['Operations Management', 'Dispatche
 export const ORDER_READERS: readonly Role[] = [...ORDER_ROLES, 'Accounting Operations', 'Accounting Management'];
 export const ORDER_ESTIMATORS: readonly Role[] = ['Operations Management', 'Dispatcher'];
 
+/** The roles that read invoices on Financials, the ones of them that write, and the one that sets the billing rules. */
+export const FINANCIAL_READERS: readonly Role[] = ['Operations Management', 'Accounting Operations', 'Accounting Management'];
+export const FINANCIAL_WRITERS: readonly Role[] = ['Accounting Operations', 'Accounting Management'];
+export const BILLING_EDITORS: readonly Role[] = ['Accounting Management'];
+
 /** The roles that plan shipments, assign their carriers and set their routes; Accounting links their carrier invoices. */
 export const SHIPMENT_PLANNERS: readonly Role[] = ['Operations Management', 'Dispatcher'];
 export const SHIPMENT_INVOICE_LINKERS: readonly Role[] = ['Accounting Operations', 'Accounting Management'];

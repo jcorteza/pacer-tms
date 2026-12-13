@@ -77,7 +77,7 @@ describe('orders page', () => {
       expect(field('Requested delivery')).toBeDisabled()
       expect(field('Estimated delivery')).toBeDisabled()
       expect(field('Status')).toBeDisabled()
-      expect(field('Note')).toBeDisabled()
+      expect(field('Notes')).toBeDisabled()
       expect(dialog().queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument()
     })
   })
@@ -371,6 +371,18 @@ describe('orders page', () => {
       expect(items.getByRole('row', { name: /MHG-0042/ })).toHaveTextContent('432')
     })
 
+    it('keeps Status and Notes in sections of their own, each titled once', async () => {
+      const { user } = await open()
+
+      await openOrder(user)
+
+      expect(dialog().getByRole('heading', { name: 'Status' })).toBeInTheDocument()
+      expect(dialog().getByRole('heading', { name: 'Notes' })).toBeInTheDocument()
+      expect(dialog().queryByRole('heading', { name: 'Status and note' })).not.toBeInTheDocument()
+      // Each section's title is its field's label, so the name is not shown twice.
+      for (const name of ['Status', 'Notes']) expect(field(name).closest('.titled-field')).not.toBeNull()
+    })
+
     it('lists the shipments, which cannot be edited', async () => {
       const { user } = await open()
 
@@ -399,8 +411,8 @@ describe('orders page', () => {
       const { api, user } = await open()
       await openOrder(user)
 
-      await user.clear(field('Note'))
-      await user.type(field('Note'), 'Called the client.')
+      await user.clear(field('Notes'))
+      await user.type(field('Notes'), 'Called the client.')
       await user.selectOptions(field('Status'), 'Flagged')
       await press(user, 'Save changes')
 
@@ -429,7 +441,7 @@ describe('orders page', () => {
       await openOrder(user)
 
       expect(field('Estimated delivery')).toBeDisabled()
-      expect(field('Note')).toBeEnabled()
+      expect(field('Notes')).toBeEnabled()
     })
 
     it('given a changed requested delivery, sends the exact moment on the viewer’s clock', async () => {
@@ -459,17 +471,17 @@ describe('orders page', () => {
       await openOrder(user)
       api.failNextSave(500)
 
-      await user.type(field('Note'), 'More')
+      await user.type(field('Notes'), 'More')
       await press(user, 'Save changes')
 
       expect(await dialog().findByRole('alert')).toHaveTextContent(/could not save/i)
-      expect(field('Note')).toHaveValue('More')
+      expect(field('Notes')).toHaveValue('More')
     })
 
     it('given Cancel, saves nothing', async () => {
       const { api, user } = await open()
       await openOrder(user)
-      await user.type(field('Note'), 'More')
+      await user.type(field('Notes'), 'More')
 
       await press(user, 'Cancel')
 

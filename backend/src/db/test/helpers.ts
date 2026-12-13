@@ -248,3 +248,41 @@ export async function createDocument(over: Partial<typeof schema.documents.$infe
     .returning();
   return row;
 }
+
+/** A drafted invoice to the order's client, due a month on. */
+export async function createInvoiceFor(
+  order: { id: number; clientId: string },
+  over: Partial<typeof schema.invoices.$inferInsert> = {},
+) {
+  const [row] = await db
+    .insert(schema.invoices)
+    .values({
+      clientId: order.clientId,
+      orderId: order.id,
+      number: `LF-2026-${String(next()).padStart(4, '0')}`,
+      deadline: new Date('2027-01-31T12:00:00Z'),
+      markupPercent: '20.00',
+      amount: '1200.00',
+      status: 'drafted',
+      ...over,
+    })
+    .returning();
+  return row;
+}
+
+/** An unprocessed invoice from the carrier. */
+export async function createCarrierInvoice(carrierId: number, over: Partial<typeof schema.carrierInvoices.$inferInsert> = {}) {
+  const [row] = await db
+    .insert(schema.carrierInvoices)
+    .values({
+      receivedAt: new Date('2026-12-01T12:00:00Z'),
+      deadline: new Date('2027-01-01T12:00:00Z'),
+      carrierId,
+      invoiceNumber: `INV-${next()}`,
+      amount: '1000.00',
+      status: 'unprocessed',
+      ...over,
+    })
+    .returning();
+  return row;
+}

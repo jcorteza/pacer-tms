@@ -164,6 +164,9 @@ export const carrierRows = [
     name: 'Prairie Rail Freight',
     scac: null,
     contactName: 'Marcus Oyelaran',
+    accountingContactName: null as string | null,
+    accountingContactEmail: null as string | null,
+    accountingContactPhone: null as string | null,
     contactEmail: 'ops@prairierail.test',
     contactPhone: '(555) 014-3320',
     fmcsaNumber: '613902',
@@ -184,6 +187,9 @@ export const carrierRows = [
     name: 'Skybridge Air Cargo',
     scac: 'SKBR',
     contactName: 'Elena Marchetti',
+    accountingContactName: 'Alicia Brandt' as string | null,
+    accountingContactEmail: 'ap@skybridge.test' as string | null,
+    accountingContactPhone: '(555) 014-2290' as string | null,
     contactEmail: 'cargo@skybridge.test',
     contactPhone: '(555) 014-5109',
     fmcsaNumber: '3150668',
@@ -351,3 +357,113 @@ export const unplannedOrders = [
     ],
   },
 ]
+
+/** What the Financials list holds: a drafted invoice to a client, a flagged carrier invoice billing two shipments, and an overdue one billing none. */
+export const financialRows = [
+  {
+    key: 'outgoing-1',
+    kind: 'outgoing' as const,
+    id: 1,
+    number: 'LF-2026-0415',
+    company: 'Maple & Birch Retail',
+    reference: [{ kind: 'order' as const, id: 12, code: 'ORD-12' }],
+    status: 'drafted',
+    date: '2026-11-15T12:00:00.000Z',
+    deadline: '2026-12-15T12:00:00.000Z',
+    amount: '2250.00',
+    overdue: false,
+  },
+  {
+    key: 'incoming-3',
+    kind: 'incoming' as const,
+    id: 3,
+    number: 'NL-88213',
+    company: 'Northline Haulage',
+    reference: [
+      { kind: 'shipment' as const, id: 34, code: 'ORD-12-34' },
+      { kind: 'shipment' as const, id: 35, code: 'ORD-12-35' },
+    ],
+    status: 'flagged',
+    date: '2026-11-12T12:00:00.000Z',
+    deadline: '2026-12-02T12:00:00.000Z',
+    amount: '4812.40',
+    overdue: false,
+  },
+  {
+    key: 'incoming-4',
+    kind: 'incoming' as const,
+    id: 4,
+    number: 'PRRF-5521',
+    company: 'Prairie Rail Freight',
+    reference: [] as { kind: 'shipment'; id: number; code: string }[],
+    status: 'unprocessed',
+    date: '2026-11-01T12:00:00.000Z',
+    deadline: '2026-11-10T12:00:00.000Z',
+    amount: '2840.00',
+    overdue: true,
+  },
+]
+
+/** The Financials page's clock: 17 Nov 2026, so the fixtures' deadlines are in days or overdue. */
+export const FINANCIALS_NOW = '2026-11-17T12:00:00.000Z'
+
+/** An outgoing invoice in full, as `GET /invoices/:id` returns it. */
+export const outgoingDetails = (over: Record<string, unknown> = {}) => ({
+  kind: 'outgoing' as const,
+  id: 1,
+  number: 'LF-2026-0415',
+  status: 'drafted',
+  client: { id: 'c-maple', name: 'Maple & Birch Retail' },
+  order: { id: 12, code: 'ORD-12' },
+  accountingContact: { name: 'Carla Mendez', email: 'ap@maple.test', phone: '208-555-0111', source: 'accounting' as 'accounting' | 'contact person' },
+  carrierCost: '1791.67',
+  markupPercent: '20.00',
+  amount: '2150.00',
+  adjustments: [
+    { id: 1, kind: 'charge' as const, description: 'Detention fee', amount: '150.00' },
+    { id: 2, kind: 'discount' as const, description: 'Volume discount', amount: '50.00' },
+  ],
+  adjustmentsTotal: '100.00',
+  adjustedTotal: '2250.00',
+  lateFee: null as { months: number; percent: string; amount: string } | null,
+  totalDue: '2250.00',
+  createdAt: '2026-11-15T12:00:00.000Z',
+  deadline: '2026-12-15T12:00:00.000Z',
+  sentAt: null as string | null,
+  paidAt: null as string | null,
+  notes: null as string | null,
+  overdue: false,
+  communications: [
+    { id: 1, channel: 'Email', occurredAt: '2026-11-14T17:00:00.000Z', description: 'Asked for a PO number.', by: 'Josephine Cortez' },
+  ],
+  ...over,
+})
+
+/** An incoming invoice in full, as `GET /carrier-invoices/:id` returns it. */
+export const incomingDetails = (over: Record<string, unknown> = {}) => ({
+  kind: 'incoming' as const,
+  id: 3,
+  invoiceNumber: 'NL-88213',
+  status: 'flagged',
+  carrier: { id: 5, name: 'Northline Haulage' },
+  accountingContact: { name: 'Alicia Brandt', email: 'ap@northline.example', phone: '(555) 014-2290', source: 'accounting' as 'accounting' | 'contact person' },
+  amount: '4812.40',
+  receivedAt: '2026-11-12T12:00:00.000Z',
+  deadline: '2026-12-02T12:00:00.000Z',
+  url: null as string | null,
+  notes: null as string | null,
+  overdue: false,
+  shipments: [
+    { id: 34, code: 'ORD-12-34' },
+    { id: 35, code: 'ORD-12-35' },
+  ],
+  ...over,
+})
+
+/** Orders ready to bill, as `GET /financials/billable` returns them: they have a carrier invoice and no invoice of their own. */
+export const billableOrders = [
+  { id: 12, code: 'ORD-12', client: 'Maple & Birch Retail', carrierCost: '400.00', amount: '480.00' },
+  { id: 14, code: 'ORD-14', client: 'Harbor Street Grocers', carrierCost: '600.00', amount: '720.00' },
+]
+
+export const billingSettings = { markupPercent: '20.00', lateFeeMonthlyPercent: '1.50' }

@@ -14,6 +14,10 @@ export const carrierFields = {
   contactName: required,
   contactPhone: required,
   contactEmail: z.string().trim().pipe(z.email()),
+  // All three or none: the database checks that they come together.
+  accountingContactName: required.nullish(),
+  accountingContactEmail: z.string().trim().pipe(z.email()).nullish(),
+  accountingContactPhone: required.nullish(),
   fmcsaNumber: required,
   modes: z.array(z.enum(CARRIER_MODES)).optional(),
   serviceLevels: z.array(z.enum(SERVICE_LEVELS)).optional(),

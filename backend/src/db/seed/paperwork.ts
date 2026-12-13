@@ -1,6 +1,6 @@
 import type { Tx } from '../db.js';
 import type { DocumentStatus } from '../schema/documents.js';
-import { documents, invoices, statusChangeLog } from '../schema.js';
+import { billingSettings, documents, invoiceAdjustments, invoiceCommunications, invoices, statusChangeLog } from '../schema.js';
 import type { carriers, orders, shipments } from '../schema.js';
 import { addDays, daysAgo, daysAhead } from './dates.js';
 
@@ -13,28 +13,51 @@ type Logistics = {
 
 /** Client invoice status for each of the first ten orders; together they cover every invoice status. */
 const INVOICE_STATUSES = [
-  'payment received', 'payment received', 'partial payment received', 'sent', 'disputed',
-  'sent', 'blocked', 'created', 'flagged', 'created',
-];
+  'paid', 'paid', 'partial payment received', 'sent', 'disputed',
+  'sent', 'blocked', 'drafted', 'flagged', 'finalized',
+] as const;
 
-export async function seedInvoices(tx: Tx, { orders: allOrders, shipments: allShipments }: Logistics) {
+const SEED_MARKUP = '20.00';
+
+export async function seedInvoices(tx: Tx, { orders: allOrders, shipments: allShipments }: Logistics, authorId: string, now: Date) {
+  const yearCounts = new Map<number, number>();
   const rows = INVOICE_STATUSES.map((status, i) => {
     const order = allOrders[i];
     const createdAt = addDays(order.createdAt, 10);
+    const year = createdAt.getUTCFullYear();
+    const sequence = (yearCounts.get(year) ?? 0) + 1;
+    yearCounts.set(year, sequence);
     const amount = allShipments
       .filter((s) => s.orderId === order.id)
       .reduce((sum, s) => sum + Number(s.declaredValue ?? 0) * 0.15, 0);
     return {
+      number: `LF-${year}-${String(sequence).padStart(4, '0')}`,
       createdAt,
-      sentAt: status === 'created' ? null : addDays(createdAt, 1),
-      paidAt: status === 'payment received' ? addDays(createdAt, 12) : null,
+      sentAt: status === 'drafted' || status === 'finalized' ? null : addDays(createdAt, 1),
+      paidAt: status === 'paid' ? addDays(createdAt, 12) : null,
+      // Due 30 days on, so the older ones are overdue.
+      deadline: addDays(createdAt, 30),
       clientId: order.clientId,
       orderId: order.id,
       amount: amount.toFixed(2),
+      markupPercent: SEED_MARKUP,
       status,
     };
   });
-  return tx.insert(invoices).values(rows).returning();
+  const inserted = await tx.insert(invoices).values(rows).returning();
+
+  // A charge and a discount on one invoice, and what was said about two of them.
+  await tx.insert(invoiceAdjustments).values([
+    { invoiceId: inserted[3].id, kind: 'charge', description: 'Detention fee', amount: '150.00' },
+    { invoiceId: inserted[3].id, kind: 'discount', description: 'Volume discount', amount: '50.00' },
+  ]);
+  await tx.insert(invoiceCommunications).values([
+    { invoiceId: inserted[4].id, channel: 'Phone', occurredAt: daysAgo(now, 9), description: 'Left a voicemail about the disputed delivery date.', userId: authorId },
+    { invoiceId: inserted[4].id, channel: 'Email', occurredAt: daysAgo(now, 8), description: 'Asked the client to confirm the proof of delivery.', userId: authorId },
+    { invoiceId: inserted[6].id, channel: 'Email', occurredAt: daysAgo(now, 3), description: 'Told the client the invoice is held until the carrier’s invoice is validated.', userId: authorId },
+  ]);
+  await tx.insert(billingSettings).values({ id: 1, markupPercent: SEED_MARKUP, lateFeeMonthlyPercent: '1.50' });
+  return inserted;
 }
 
 /**

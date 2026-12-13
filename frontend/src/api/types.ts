@@ -158,6 +158,10 @@ export type RateUnit = 'mile' | 'container' | 'kg' | 'cwt' | 'move'
 export type Carrier = {
   id: number
   name: string
+  /** Who to write to about invoices: all three or none, and without them the contact person is used. */
+  accountingContactName: string | null
+  accountingContactEmail: string | null
+  accountingContactPhone: string | null
   scac: string | null
   contactName: string
   contactEmail: string
@@ -330,3 +334,91 @@ export type UnplannedOrder = {
 }
 
 export type PlannedShipment = { itemId: number; itemCount: number; mode: CarrierMode }
+
+export type OutgoingStatus = 'drafted' | 'finalized' | 'sent' | 'blocked' | 'flagged' | 'partial payment received' | 'disputed' | 'paid'
+export type IncomingStatus = 'unprocessed' | 'blocked' | 'flagged' | 'validated' | 'disputed' | 'paid'
+
+/** What an invoice on the list points at: an order for a client's invoice, the shipments a carrier's invoice bills. */
+export type FinancialReference = { kind: 'order' | 'shipment'; id: number; code: string }
+
+export type FinancialRow = {
+  /** Unique across both kinds, whose ids are counted separately. */
+  key: string
+  kind: 'outgoing' | 'incoming'
+  id: number
+  number: string
+  company: string
+  reference: FinancialReference[]
+  status: OutgoingStatus | IncomingStatus
+  /** When it was made, or for a carrier's invoice received. A moment. */
+  date: string
+  /** A moment, shown as a date in the viewer's time zone. */
+  deadline: string
+  /** What is due: with adjustments and any late fee for a client's invoice. */
+  amount: string
+  overdue: boolean
+}
+
+export type FinancialCounts = { blocked: number; flagged: number; disputed: number; overdue: number }
+
+export type BillableOrder = { id: number; code: string; client: string; carrierCost: string; amount: string }
+
+export type AccountingContact = { name: string; email: string; phone: string; source: 'accounting' | 'contact person' }
+export type Adjustment = { id: number; kind: 'charge' | 'discount'; description: string; amount: string }
+export type CommunicationChannel = 'Email' | 'Phone' | 'In person'
+export type Communication = { id: number; channel: CommunicationChannel; occurredAt: string; description: string; by: string }
+
+/** A client's invoice in full, as `GET /invoices/:id` returns it. */
+export type OutgoingInvoice = {
+  kind: 'outgoing'
+  id: number
+  number: string
+  status: OutgoingStatus
+  client: { id: string; name: string }
+  order: { id: number; code: string }
+  accountingContact: AccountingContact
+  /** What the carriers charged for the order, when that can be worked out. */
+  carrierCost: string | null
+  markupPercent: string
+  amount: string
+  adjustments: Adjustment[]
+  adjustmentsTotal: string
+  adjustedTotal: string
+  lateFee: { months: number; percent: string; amount: string } | null
+  totalDue: string
+  createdAt: string
+  deadline: string
+  sentAt: string | null
+  paidAt: string | null
+  /** Why it has the status it has. */
+  notes: string | null
+  overdue: boolean
+  communications: Communication[]
+}
+
+/** A carrier's invoice in full, as `GET /carrier-invoices/:id` returns it. */
+export type IncomingInvoice = {
+  kind: 'incoming'
+  id: number
+  invoiceNumber: string
+  status: IncomingStatus
+  carrier: { id: number; name: string }
+  accountingContact: AccountingContact
+  amount: string
+  receivedAt: string
+  deadline: string
+  url: string | null
+  /** Why it has the status it has. */
+  notes: string | null
+  overdue: boolean
+  shipments: { id: number; code: string }[]
+}
+
+export type InvoiceChanges = { status?: OutgoingStatus; deadline?: string; notes?: string | null }
+export type CarrierInvoiceChanges = { status?: IncomingStatus; amount?: number; deadline?: string; notes?: string | null; reason?: string }
+export type NewCarrierInvoice = { carrierId: number; invoiceNumber: string; amount: number; deadline: string }
+export type NewAdjustment = { kind: 'charge' | 'discount'; description: string; amount: number }
+export type NewCommunication = { channel: CommunicationChannel; occurredAt: string; description: string }
+
+export type BillingSettings = { markupPercent: string; lateFeeMonthlyPercent: string }
+export type BillingChanges = { markupPercent?: number; lateFeeMonthlyPercent?: number }

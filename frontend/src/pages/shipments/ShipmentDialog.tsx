@@ -130,7 +130,6 @@ function ShipmentForm({ details, carriers, sites, onClose, onSaved }: FormProps)
       title={details.code}
       caption={details.client}
       submitLabel={readOnly ? undefined : 'Save changes'}
-      footnote={readOnly ? undefined : 'Changes apply when you save.'}
       busy={busy}
       error={failure}
       onSubmit={() => void submit()}
@@ -190,7 +189,7 @@ function ShipmentForm({ details, carriers, sites, onClose, onSaved }: FormProps)
       </section>
       <section className="modal-section">
         <h3>Carrier invoice</h3>
-        <fieldset className="modal-fields" disabled={!canLink || !details.carrier}>
+        <fieldset className="modal-fields titled-field" disabled={!canLink || !details.carrier}>
           <SelectField
             label="Carrier invoice"
             placeholder="Not linked"

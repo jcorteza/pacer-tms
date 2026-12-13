@@ -40,3 +40,15 @@ export function unitsLabel(count: number, container: string) {
 /** What a shipment carries: "3 pallets of Insulated bottles", or for goods that ship alone "24 Oak side table". */
 export const contentsLabel = (count: number, container: string, name: string) =>
   container === 'alone' ? `${count} ${name}` : `${unitsLabel(count, container)} of ${name}`
+
+const DAY_MS = 24 * 3_600_000
+
+const days = (count: number) => `${count} ${count === 1 ? 'day' : 'days'}`
+
+/** How far off a deadline is, in words: "in 28 days", "due today" or "Overdue by 7 days". */
+export function dueLabel(deadline: string, now = new Date()) {
+  const left = new Date(deadline).getTime() - now.getTime()
+  if (left >= 0) return left < DAY_MS ? 'due today' : `in ${days(Math.ceil(left / DAY_MS))}`
+  const late = Math.floor(-left / DAY_MS)
+  return late === 0 ? 'Overdue by less than a day' : `Overdue by ${days(late)}`
+}

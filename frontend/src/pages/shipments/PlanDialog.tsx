@@ -74,7 +74,6 @@ export function PlanDialog({ order, onClose, onPlanned }: Props) {
       title={`Plan shipments for ${order.code}`}
       caption={`${order.client} · ${destinationLabel(order.destination)}`}
       submitLabel="Create shipments"
-      footnote="Counts for an item must add up to what is left."
       busy={busy}
       error={failure}
       onSubmit={() => void submit()}

@@ -61,7 +61,6 @@ export function CarrierDialog({ carrier, canWrite, onClose, onSaved }: Props) {
       title={carrier.name}
       caption={caption}
       submitLabel={editing ? 'Save changes' : undefined}
-      footnote="Changes apply when you save."
       busy={busy}
       error={failure}
       onSubmit={() => void submit()}

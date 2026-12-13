@@ -106,7 +106,6 @@ function OrderForm({
       wide
       title={details.code}
       submitLabel={readOnly ? undefined : 'Save changes'}
-      footnote={readOnly ? undefined : 'Changes apply when you save.'}
       busy={busy}
       error={failure}
       onSubmit={() => void submit()}
@@ -133,8 +132,8 @@ function OrderForm({
       </section>
       <ItemsSection items={details.items} />
       <ShipmentsSection shipments={details.shipments} />
-      <section className="modal-section">
-        <h3>Status and note</h3>
+      <section className="modal-section titled-field">
+        <h3>Status</h3>
         <SelectField label="Status" options={ORDER_STATUS_OPTIONS} value={values.status} onChange={(status) => set('status')(status as OrderStatus)} />
         {reopening && (
           // Straight under the status it belongs to, set apart so it reads as part of it.
@@ -152,7 +151,10 @@ function OrderForm({
             />
           </div>
         )}
-        <TextAreaField label="Note" value={values.notes} onChange={set('notes')} />
+      </section>
+      <section className="modal-section titled-field">
+        <h3>Notes</h3>
+        <TextAreaField label="Notes" value={values.notes} onChange={set('notes')} />
       </section>
       </fieldset>
     </Modal>

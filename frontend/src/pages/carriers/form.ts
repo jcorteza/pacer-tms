@@ -30,6 +30,9 @@ export type Values = {
   contactName: string
   contactEmail: string
   contactPhone: string
+  accountingContactName: string
+  accountingContactEmail: string
+  accountingContactPhone: string
   modes: CarrierMode[]
   serviceLevels: ServiceLevel[]
   routes: string[]
@@ -44,6 +47,9 @@ export const valuesOf = (carrier: Carrier): Values => ({
   contactName: carrier.contactName,
   contactEmail: carrier.contactEmail,
   contactPhone: carrier.contactPhone,
+  accountingContactName: carrier.accountingContactName ?? '',
+  accountingContactEmail: carrier.accountingContactEmail ?? '',
+  accountingContactPhone: carrier.accountingContactPhone ?? '',
   modes: carrier.modes,
   serviceLevels: carrier.serviceLevels,
   routes: carrier.routes,
@@ -66,6 +72,12 @@ export function validate(values: Values): CarrierErrors {
     if (!values[key].trim()) errors[key] = `${label} is required.`
   }
   if (!errors.contactEmail && !EMAIL.test(values.contactEmail.trim())) errors.contactEmail = 'Enter a valid email address.'
+  const accounting = [values.accountingContactName, values.accountingContactEmail, values.accountingContactPhone].map((text) => text.trim())
+  if (accounting.some(Boolean) && !accounting.every(Boolean)) {
+    errors.accountingContactName = 'Enter all three accounting contact fields, or leave them all empty.'
+  } else if (accounting[1] && !EMAIL.test(accounting[1])) {
+    errors.accountingContactEmail = 'Enter a valid email address.'
+  }
   for (const key of ['rate', 'minimumCharge'] as const) {
     if (values[key].trim() && !AMOUNT.test(values[key].trim())) errors[key] = 'Enter an amount, such as 12.50.'
   }
@@ -81,6 +93,9 @@ function toChanges(values: Values): Required<Omit<CarrierChanges, 'name' | 'scac
     contactName: values.contactName.trim(),
     contactEmail: values.contactEmail.trim(),
     contactPhone: values.contactPhone.trim(),
+    accountingContactName: values.accountingContactName.trim() || null,
+    accountingContactEmail: values.accountingContactEmail.trim() || null,
+    accountingContactPhone: values.accountingContactPhone.trim() || null,
     modes: values.modes,
     serviceLevels: values.serviceLevels,
     routes: values.routes.map((route) => route.trim()),
@@ -91,11 +106,16 @@ function toChanges(values: Values): Required<Omit<CarrierChanges, 'name' | 'scac
   }
 }
 
+/** The accounting contact is saved as a whole: all three fields move together. */
+const ACCOUNTING = ['accountingContactName', 'accountingContactEmail', 'accountingContactPhone'] as const
+
 /** Only what differs, for a PATCH. */
 export function changesTo(values: Values, initial: Values): CarrierChanges {
   const next = toChanges(values)
   const before = toChanges(initial)
-  return Object.fromEntries(
+  const changed = Object.fromEntries(
     Object.entries(next).filter(([key, value]) => JSON.stringify(value) !== JSON.stringify(before[key as keyof typeof before])),
   )
+  const contactChanged = ACCOUNTING.some((key) => key in changed)
+  return contactChanged ? { ...changed, ...Object.fromEntries(ACCOUNTING.map((key) => [key, next[key]])) } : changed
 }

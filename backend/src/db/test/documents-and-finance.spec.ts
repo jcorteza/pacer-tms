@@ -1,10 +1,12 @@
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { carrierInvoices, clients, documents, invoices, shipments, statusChangeLog } from '../schema.js';
+import { clients, documents, invoices, shipments, statusChangeLog } from '../schema.js';
 import {
   closeDatabase,
   createCarrier,
+  createCarrierInvoice,
   createClient,
+  createInvoiceFor,
   createOrder,
   createShipment,
   createUser,
@@ -75,9 +77,9 @@ describe('invoices', () => {
   it('given an order and client, when an invoice is created, then it is accepted; without an order it is rejected', async () => {
     const client = await createClient();
     const order = await createOrder(client.id);
-    await db.insert(invoices).values({ clientId: client.id, orderId: order.id, amount: '1200.50', status: 'created' });
+    await createInvoiceFor(order, { amount: '1200.50' });
     await expectPgError(
-      db.insert(invoices).values({ clientId: client.id, amount: '1.00', status: 'created' } as never),
+      db.insert(invoices).values({ clientId: client.id, number: 'LF-2026-0099', deadline: new Date(), markupPercent: '20', amount: '1.00', status: 'drafted' } as never),
       '23502',
     );
   });
@@ -90,22 +92,6 @@ describe('invoices', () => {
 });
 
 describe('carrier invoices', () => {
-  async function createCarrierInvoice(carrierId: number) {
-    const [row] = await db
-      .insert(carrierInvoices)
-      .values({
-        receivedAt: new Date(),
-        deadline: new Date('2027-02-01T00:00:00Z'),
-        carrierId,
-        invoiceNumber: 'INV-1',
-        amount: '900.00',
-        status: 'unprocessed',
-        url: 'https://files.test/ci.pdf',
-      })
-      .returning();
-    return row;
-  }
-
   it('given one carrier invoice, when two shipments are billed by it, then both reference that invoice', async () => {
     const carrier = await createCarrier();
     const invoice = await createCarrierInvoice(carrier.id);

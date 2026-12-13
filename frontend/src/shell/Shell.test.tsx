@@ -37,13 +37,14 @@ describe('app shell', () => {
   it('lists the sections in order', () => {
     renderApp('/', { session: operationsManagerSession })
 
-    expectLinks(['Shipments', 'Orders', 'Documents', 'Schedule', 'Team', 'Clients', 'Carriers', 'Configuration', 'Account settings'])
+    expectLinks(['Financials', 'Shipments', 'Orders', 'Documents', 'Schedule', 'Team', 'Clients', 'Carriers', 'Configuration', 'Account settings'])
   })
 
   it.each([
-    ['Operations Management', operationsManagerSession, ['Shipments', 'Orders', 'Documents', 'Schedule', 'Team', 'Clients', 'Carriers', 'Configuration', 'Account settings']],
+    ['Operations Management', operationsManagerSession, ['Financials', 'Shipments', 'Orders', 'Documents', 'Schedule', 'Team', 'Clients', 'Carriers', 'Configuration', 'Account settings']],
     ['Warehouse Management', warehouseManagerSession, ['Shipments', 'Documents', 'Schedule', 'Team', 'Configuration', 'Account settings']],
-    ['Accounting Management', accountingManagerSession, ['Shipments', 'Orders', 'Documents', 'Clients', 'Carriers', 'Configuration', 'Account settings']],
+    ['Accounting Management', accountingManagerSession, ['Financials', 'Shipments', 'Orders', 'Documents', 'Clients', 'Carriers', 'Configuration', 'Account settings']],
+    ['Accounting Operations', sessionWithRoles('Accounting Operations'), ['Financials', 'Shipments', 'Orders', 'Documents', 'Clients', 'Carriers', 'Account settings']],
     ['Warehouse', sessionWithRoles('Warehouse'), ['Shipments', 'Documents', 'Account settings']],
     ['Customer Service', sessionWithRoles('Customer Service'), ['Shipments', 'Orders', 'Documents', 'Clients', 'Account settings']],
   ])('given %s, lists the sections that role may open', (_role: string, roleSession: Session, links: string[]) => {
@@ -72,9 +73,16 @@ describe('app shell', () => {
     renderApp('/', { session: operationsManagerSession })
 
     const nav = screen.getByRole('navigation', { name: 'Primary' })
-    expect(screen.getByRole('heading', { level: 1, name: 'Shipments' })).toBeInTheDocument()
-    expect(within(nav).getByRole('link', { name: 'Shipments' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('heading', { level: 1, name: 'Financials' })).toBeInTheDocument()
+    expect(within(nav).getByRole('link', { name: 'Financials' })).toHaveAttribute('aria-current', 'page')
     expect(within(nav).getByRole('link', { name: 'Configuration' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('opens the first section the user can see, which is Shipments for someone without Financials', () => {
+    renderApp('/', { session: sessionWithRoles('Warehouse') })
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Shipments' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Shipments' })).toHaveAttribute('aria-current', 'page')
   })
 
   it('moves between pages from the nav', async () => {

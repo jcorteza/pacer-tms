@@ -4,10 +4,12 @@ import type { Role } from '../../src/users/roles.js';
 import {
   createBuilding,
   createCarrier,
+  createCarrierInvoice,
   createClient,
   createItem,
   createOrder,
   createOrderItem,
+  createShipmentFor,
   createShippingAddress,
   createUser,
   createWarehouse,
@@ -39,6 +41,8 @@ export type Resource = {
   readRoles?: readonly Role[];
   /** What a delete must say for itself, such as its reason. */
   removeBody?: Record<string, unknown>;
+  /** What a created row must hold, when the row isn't the body itself: an invoice is made from an order and returned in full. */
+  created?: (body: Record<string, unknown>) => Record<string, unknown>;
 };
 
 /** The configuration resources are edited from the Configuration page's sections. */
@@ -52,6 +56,10 @@ const CLIENT_WRITERS: readonly Role[] = [
 ];
 
 const CARRIER_WRITERS: readonly Role[] = ['Operations Management', 'Dispatcher'];
+
+/** Who reads invoices, and who of them writes. */
+const FINANCIAL_READERS: readonly Role[] = ['Operations Management', 'Accounting Operations', 'Accounting Management'];
+const FINANCIAL_WRITERS: readonly Role[] = ['Accounting Operations', 'Accounting Management'];
 
 /** The operations department, who may change documents. Every role may read them. */
 const DOCUMENT_ROLES: readonly Role[] = [
@@ -148,32 +156,44 @@ export const resources: Resource[] = [
     path: 'carrier-invoices',
     entityType: 'carrier-invoice',
     table: schema.carrierInvoices as SoftDeletable,
-    pageSize: 50,
+    pageSize: 10,
     setup: async () => {
       const carrier = await createCarrier();
-      return (n) => ({
-        receivedAt: at,
-        deadline: at,
-        carrierId: carrier.id,
-        invoiceNumber: `CI-${n}`,
-        amount: '500.00',
-        status: 'received',
-        url: 'https://files.test/ci.pdf',
-      });
+      return (n) => ({ carrierId: carrier.id, invoiceNumber: `CI-${n}`, amount: 500, deadline: '2027-01-01T12:00:00Z' });
     },
-    patch: { status: 'paid' },
+    created: (body) => ({ invoiceNumber: body.invoiceNumber, carrier: { id: body.carrierId }, amount: '500.00' }),
+    patch: { status: 'flagged' },
+    writeRoles: FINANCIAL_WRITERS,
+    readRoles: FINANCIAL_READERS,
+    removeBody: { reason: 'Entered twice' },
   },
   {
     path: 'invoices',
     entityType: 'invoice',
     table: schema.invoices as SoftDeletable,
-    pageSize: 50,
+    pageSize: 10,
     setup: async () => {
+      // Each invoice is for an order of its own, billed by a carrier invoice.
       const client = await createClient();
-      const order = await createOrder(client.id);
-      return () => ({ clientId: client.id, orderId: order.id, amount: '900.00', status: 'draft' });
+      const address = await createShippingAddress(client.id);
+      const item = await createItem(client.id);
+      const carrier = await createCarrier();
+      const bill = await createCarrierInvoice(carrier.id, { amount: '1000.00' });
+      const orders = await Promise.all(
+        Array.from({ length: 15 }, async () => {
+          const order = await createOrder(client.id, { deliveryAddressId: address.id });
+          await createShipmentFor(order, item.id, { carrierId: carrier.id, carrierInvoiceId: bill.id });
+          return order;
+        }),
+      );
+      return (n) => ({ orderId: orders[(n - 1) % orders.length].id });
     },
-    patch: { status: 'sent' },
+    created: (body) => ({ order: { id: body.orderId } }),
+    // A status that changes nothing else; sending or paying an invoice notes when it happened.
+    patch: { status: 'flagged' },
+    writeRoles: FINANCIAL_WRITERS,
+    readRoles: FINANCIAL_READERS,
+    removeBody: { reason: 'Entered twice' },
   },
   {
     path: 'documents',

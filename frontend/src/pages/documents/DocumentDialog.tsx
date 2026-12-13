@@ -72,7 +72,6 @@ export function DocumentDialog({ document, readOnly, onClose, onSaved }: Props) 
       title={document?.code ?? 'Add document'}
       caption={document ? 'Document' : undefined}
       submitLabel={readOnly ? undefined : document ? 'Save changes' : 'Add document'}
-      footnote="Changes apply when you save."
       busy={busy}
       error={failure}
       onSubmit={() => void submit()}

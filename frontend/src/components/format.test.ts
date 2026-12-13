@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { contentsLabel, dateLabel, dateTimeLabel, fromInputValue, toInputValue, unitsLabel } from './format.ts'
+import { contentsLabel, dateLabel, dueLabel, dateTimeLabel, fromInputValue, toInputValue, unitsLabel } from './format.ts'
 
 const TOKYO = 'Asia/Tokyo'
 const NEW_YORK = 'America/New_York'
@@ -67,5 +67,21 @@ describe('wording what a shipment carries', () => {
     [24, 'alone', 'Oak side table', '24 Oak side table'],
   ])('puts %i of %s with %s as "%s"', (count, container, name, expected) => {
     expect(contentsLabel(count, container, name)).toBe(expected)
+  })
+})
+
+describe('saying how far off a deadline is', () => {
+  const NOW = new Date('2026-11-17T12:00:00.000Z')
+
+  it.each([
+    ['2026-12-15T12:00:00.000Z', 'in 28 days'],
+    ['2026-11-18T12:00:00.000Z', 'in 1 day'],
+    ['2026-11-17T20:00:00.000Z', 'due today'],
+    ['2026-11-17T12:00:00.000Z', 'due today'],
+    ['2026-11-17T11:00:00.000Z', 'Overdue by less than a day'],
+    ['2026-11-16T12:00:00.000Z', 'Overdue by 1 day'],
+    ['2026-11-10T12:00:00.000Z', 'Overdue by 7 days'],
+  ])('puts a deadline of %s as "%s"', (deadline, expected) => {
+    expect(dueLabel(deadline, NOW)).toBe(expected)
   })
 })

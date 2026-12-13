@@ -31,7 +31,13 @@ export const PAGE_SIZE = 10;
 const CACHE_GROUP = 'shipment';
 
 /** What `CrudService` needs for the writes it does for shipments: the update and the delete with a reason. */
-export const SHIPMENTS: CrudConfig = { entityType: 'shipment', table: shipments as SoftDeletable, pageSize: PAGE_SIZE };
+// An invoice's carrier cost, and a carrier invoice's list of shipments, follow the shipments.
+export const SHIPMENTS: CrudConfig = {
+  entityType: 'shipment',
+  table: shipments as SoftDeletable,
+  pageSize: PAGE_SIZE,
+  alsoClears: ['invoice', 'carrier-invoice'],
+};
 
 const shipmentCode = sql<string>`'ORD-' || ${shipments.orderId} || '-' || ${shipments.id}`;
 const orderCode = sql<string>`'ORD-' || ${shipments.orderId}`;
