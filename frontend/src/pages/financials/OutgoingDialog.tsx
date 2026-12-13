@@ -27,6 +27,13 @@ export function OutgoingDialog({ invoice, canWrite, onClose, onSaved }: Props) {
   const { api } = useAuth()
   const [details, setDetails] = useState<OutgoingInvoice | null>(null)
   const [failed, setFailed] = useState(false)
+  /** Adjustments and communications save as they are made, so once one is, the list behind needs reading again. */
+  const [savedInPlace, setSavedInPlace] = useState(false)
+  const changedInPlace = (next: OutgoingInvoice) => {
+    setDetails(next)
+    setSavedInPlace(true)
+  }
+  const close = savedInPlace ? () => void onSaved() : onClose
 
   useEffect(() => {
     let current = true
@@ -46,7 +53,7 @@ export function OutgoingDialog({ invoice, canWrite, onClose, onSaved }: Props) {
       </Modal>
     )
   }
-  return <OutgoingForm details={details} onDetails={setDetails} canWrite={canWrite} onClose={onClose} onSaved={onSaved} />
+  return <OutgoingForm details={details} onDetails={changedInPlace} canWrite={canWrite} onClose={close} onSaved={onSaved} />
 }
 
 type FormProps = {
