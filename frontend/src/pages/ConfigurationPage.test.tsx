@@ -336,6 +336,18 @@ describe('configuration page', () => {
       expect(api.calls('PATCH', '/warehouse-codes/1')[0].body).toEqual({ name: 'Central Distribution' })
       await noDialog()
     })
+
+    it('saves a changed value without the spaces around it, as adding a site does', async () => {
+      const { api, user } = await open()
+      const form = await openDialog(user, 'Edit Central DC')
+
+      await user.clear(form.getByLabelText(/^site name/i))
+      await user.type(form.getByLabelText(/^site name/i), '  Central Distribution  ')
+      await submit(user, 'Save')
+
+      await noDialog()
+      expect(api.calls('PATCH', '/warehouse-codes/1')[0].body).toEqual({ name: 'Central Distribution' })
+    })
   })
 
   describe('buildings table', () => {
@@ -416,6 +428,7 @@ describe('configuration page', () => {
       // By value: user-event matches visible text against innerHTML, which escapes the ampersand.
       await user.selectOptions(form.getByLabelText(/^client/i), 'c-harbor')
       await user.type(form.getByLabelText(/^sku/i), 'HAR-200')
+      await user.selectOptions(form.getByLabelText(/^ships in/i), 'Pallet')
       await user.type(form.getByLabelText(/^weight/i), '12.5')
       await user.type(form.getByLabelText(/^length/i), '30')
       await user.type(form.getByLabelText(/^width/i), '20')
@@ -426,6 +439,7 @@ describe('configuration page', () => {
       name: 'Camp Chair',
       clientId: 'c-harbor',
       sku: 'HAR-200',
+      container: 'pallet',
       weightLbs: '12.5',
       lengthIn: '30',
       widthIn: '20',
@@ -445,6 +459,28 @@ describe('configuration page', () => {
         'Central DC · Building B · Aisle 1 · Rack A · Shelf 1',
         'Add new location…',
       ])
+    })
+
+    it('asks what the item ships in: a box, crate or pallet, or alone', async () => {
+      const { user } = await open()
+
+      const form = await openDialog(user, 'Add item')
+
+      const select = form.getByLabelText(/^ships in/i)
+      expect(select).toBeRequired()
+      expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['Select container', 'Box', 'Crate', 'Pallet', 'Alone'])
+    })
+
+    it('given no container, marks it and sends nothing', async () => {
+      const { api, user } = await open()
+      const form = await openDialog(user, 'Add item')
+      await fillItem(form, user)
+      await user.selectOptions(form.getByLabelText(/^ships in/i), 'Select container')
+
+      await submit(user, 'Add item')
+
+      expect(await form.findByText('Ships in is required.')).toBeInTheDocument()
+      expect(api.calls('POST', '/items')).toHaveLength(0)
     })
 
     it('given no location, creates only the item', async () => {
@@ -561,6 +597,18 @@ describe('configuration page', () => {
       expect(await within(region('Item locations')).findByText('Alpine Tent')).toBeInTheDocument()
       expect(api.calls('PATCH', '/items/1')[0].body).toEqual({ name: 'Alpine Tent' })
       expect(api.calls('PATCH', '/item-locations/1')).toHaveLength(0)
+    })
+
+    it('shows what the item ships in and saves a new container', async () => {
+      const { api, user } = await open()
+      const form = await openDialog(user, 'Edit Alpine 2-Person Tent')
+      expect(form.getByLabelText(/^ships in/i)).toHaveDisplayValue('Box')
+
+      await user.selectOptions(form.getByLabelText(/^ships in/i), 'Crate')
+      await submit(user, 'Save')
+
+      await noDialog()
+      expect(api.calls('PATCH', '/items/1')[0].body).toEqual({ container: 'crate' })
     })
 
     it('moves the item to a free location, freeing the old one', async () => {

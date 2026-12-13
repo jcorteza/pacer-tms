@@ -444,6 +444,30 @@ describe('shipments page', () => {
       expect(api.saves.map((save) => save.body)).toEqual([{ carrierId: 2 }, { carrierId: null }])
     })
 
+    it('given a new mode its carrier does not offer, shows the carrier as not assigned and saves it that way', async () => {
+      const { api, user } = await open()
+      await openShipment(user, 'ORD-12-35')
+
+      await user.selectOptions(field('Mode'), 'Road FTL')
+      expect(field('Carrier')).toHaveDisplayValue('Not assigned')
+      await press(user, 'Save changes')
+
+      await noDialog()
+      expect(api.saves[0].body).toEqual({ mode: 'Road FTL', carrierId: null })
+    })
+
+    it('given a new mode its carrier also offers, keeps the carrier', async () => {
+      const { api, user } = await open()
+      await openShipment(user, 'ORD-14-36')
+      await user.selectOptions(field('Carrier'), '2')
+
+      await user.selectOptions(field('Mode'), 'Air')
+      await press(user, 'Save changes')
+
+      await noDialog()
+      expect(api.saves[0].body).toEqual({ mode: 'Air', carrierId: 2 })
+    })
+
     it('edits the stops: add, change, remove, then saves them in order', async () => {
       const { api, user } = await open()
       await openShipment(user)

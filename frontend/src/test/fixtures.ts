@@ -71,9 +71,9 @@ export const clients = [
 
 const dims = { weightLbs: '8.50', lengthIn: '24.00', widthIn: '8.00', heightIn: '8.00', cost: '89.00', stock: 40, description: null }
 export const items = [
-  { id: 1, clientId: 'c-summit', sku: 'SUM-100', name: 'Alpine 2-Person Tent', ...dims },
-  { id: 2, clientId: 'c-summit', sku: 'SUM-101', name: 'Trail Backpack 45L', ...dims },
-  { id: 3, clientId: 'c-harbor', sku: 'HAR-100', name: 'Oak Dining Table', ...dims },
+  { id: 1, clientId: 'c-summit', sku: 'SUM-100', name: 'Alpine 2-Person Tent', container: 'box', ...dims },
+  { id: 2, clientId: 'c-summit', sku: 'SUM-101', name: 'Trail Backpack 45L', container: 'box', ...dims },
+  { id: 3, clientId: 'c-harbor', sku: 'HAR-100', name: 'Oak Dining Table', container: 'alone', ...dims },
 ]
 
 /** Item 1 is in Building A, item 2 in Main building, item 3 has none; location 3 is free. */

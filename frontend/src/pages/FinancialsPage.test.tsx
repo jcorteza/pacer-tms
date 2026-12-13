@@ -404,6 +404,24 @@ describe('financials page', () => {
         expect(await section('Amounts').findByText('Could not add the adjustment. Try again.')).toBeInTheDocument()
         expect(field('Adjustment description')).toHaveValue('Early payment')
       })
+
+      it.each([
+        ['Close', (user: User) => press(user, 'Close')],
+        ['Escape', (user: User) => user.keyboard('{Escape}')],
+      ])('given one was added, reads the list again on closing with %s, as its amount has changed', async (_how, close) => {
+        const { api, user } = await open()
+        await openInvoice(user)
+        await user.type(field('Adjustment description'), 'Early payment')
+        await user.type(field('Amount'), '25')
+        await user.click(section('Amounts').getByRole('button', { name: 'Add adjustment' }))
+        await section('Amounts').findByText('Early payment')
+        const listReads = api.queries.length
+
+        await close(user)
+
+        await noDialog()
+        await waitFor(() => expect(api.queries.length).toBeGreaterThan(listReads))
+      })
     })
 
     describe('the deadline', () => {
@@ -698,6 +716,18 @@ describe('financials page', () => {
       expect(api.saves).toEqual([
         { method: 'PATCH', path: '/carrier-invoices/3', body: { status: 'validated', deadline: '2026-12-20T12:00:00.000Z' } },
       ])
+    })
+
+    it('given the deadline is emptied, says it is required, saves nothing and stays open', async () => {
+      const { api, user } = await open()
+      await openInvoice(user, 'NL-88213')
+
+      await user.clear(field('Deadline'))
+      await press(user, 'Save changes')
+
+      expect(await dialog().findByText('Deadline is required.')).toBeInTheDocument()
+      expect(api.saves).toEqual([])
+      expect(screen.getByRole('dialog')).toBeInTheDocument()
     })
 
     it('says that files are not available in the demo, and otherwise links the file', async () => {

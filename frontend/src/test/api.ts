@@ -16,6 +16,9 @@ export const pageOf = <T>(data: T[], page = 1, pageSize = 50, total = data.lengt
 
 type Row = Record<string, unknown> & { id: number | string }
 
+/** What the backend accepts as an item's container. */
+const ITEM_CONTAINERS = ['box', 'crate', 'pallet', 'alone']
+
 /**
  * A stand-in for the backend's resources, kept in memory so a POST or PATCH shows up
  * in the next GET. `log` records every call (with the session header it carried).
@@ -63,6 +66,8 @@ export function serveConfiguration({ pageSize = 50 }: { pageSize?: number } = {}
       const body = await record(request, true)
       const failure = failureFor('POST', resource)
       if (failure) return failure
+      // Like the backend: an item must say what it ships in.
+      if (resource === 'items' && !ITEM_CONTAINERS.includes(body.container as string)) return new HttpResponse(null, { status: 400 })
       const row = { id: nextId++, code: `N${nextId}`, ...body } as Row
       tables[resource].push(row)
       return HttpResponse.json(row, { status: 201 })
