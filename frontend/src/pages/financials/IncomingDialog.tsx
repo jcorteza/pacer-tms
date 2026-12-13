@@ -59,13 +59,14 @@ function IncomingForm({ details, canWrite, onClose, onSaved }: FormProps) {
   const [status, setStatus] = useState<IncomingStatus>(details.status)
   const [notes, setNotes] = useState(details.notes ?? '')
   const [reason, setReason] = useState('')
-  const [errors, setErrors] = useState<{ amount?: string; reason?: string }>({})
+  const [errors, setErrors] = useState<{ amount?: string; reason?: string; deadline?: string }>({})
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const amountChanged = isAmount(amount) && cents(amount) !== cents(details.amount)
 
   const submit = async () => {
     if (!isAmount(amount)) return setErrors({ amount: 'Enter an amount of zero or more.' })
+    if (!date) return setErrors({ deadline: 'Deadline is required.' })
     if (amountChanged && !reason.trim()) return setErrors({ reason: 'Reason for correction is required.' })
     const changes: CarrierInvoiceChanges = {}
     if (amountChanged) {
@@ -126,7 +127,16 @@ function IncomingForm({ details, canWrite, onClose, onSaved }: FormProps) {
                 setErrors({})
               }}
             />
-            <TextField label="Deadline" type="date" value={date} onChange={setDate} />
+            <TextField
+              label="Deadline"
+              type="date"
+              value={date}
+              error={errors.deadline}
+              onChange={(next) => {
+                setDate(next)
+                setErrors({})
+              }}
+            />
           </div>
           {amountChanged && (
             // Straight under the amount it belongs to, set apart so it reads as part of it.
