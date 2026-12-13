@@ -72,7 +72,8 @@ describe('configuration page', () => {
         expect(screen.queryByRole('link', { name })).not.toBeInTheDocument()
       }
       await new Promise((resolve) => setTimeout(resolve, 50)) // long enough for a stray request to show up
-      expect(api.log).toHaveLength(0)
+      // The nav's own alerts request is not the page's.
+      expect(api.log.filter((request) => request.path !== '/alerts')).toHaveLength(0)
     })
 
     it('given Warehouse Management, shows no Billing section', async () => {

@@ -562,3 +562,33 @@ export function serveBilling() {
     },
   }
 }
+
+export type Alerts = { financials?: number; shipments?: number; orders?: number }
+
+/** A stand-in for `GET /alerts`, counting each request and letting a test change the answer or make one fail. */
+export function serveAlerts(initial: Alerts = {}) {
+  let counts = initial
+  let failures = 0
+  const requests = { count: 0 }
+
+  server.use(
+    http.get('*/api/alerts', () => {
+      requests.count += 1
+      if (failures > 0) {
+        failures -= 1
+        return new HttpResponse(null, { status: 500 })
+      }
+      return HttpResponse.json(counts)
+    }),
+  )
+
+  return {
+    requests,
+    set: (next: Alerts) => {
+      counts = next
+    },
+    failNext: () => {
+      failures += 1
+    },
+  }
+}
