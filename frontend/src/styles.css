@@ -499,3 +499,8 @@ textarea.input { padding: 10px 12px; resize: vertical; }
 .extend-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 24px; }
 .extend-row > .field { flex: 0 0 auto; }
 .extend-row > .field.date-field { width: 12rem; }
+
+/* The nav's alert: a dot at the corner of the icon, ringed so it reads on the rail and on the current page. */
+.nav-icon { position: relative; display: inline-flex; }
+.nav-dot { position: absolute; top: -3px; right: -4px; width: 11px; height: 11px; border-radius: 50%; background: var(--ink); border: 2px solid var(--surface-card); box-sizing: border-box; }
+.nav-item[aria-current="page"] .nav-dot { background: var(--surface-card); border-color: var(--brand); }

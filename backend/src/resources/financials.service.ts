@@ -61,6 +61,17 @@ export class FinancialsService {
     return rows[0];
   }
 
+  /**
+   * How many invoices need attention: flagged, blocked or disputed, or past their deadline. Each counts once, whichever
+   * of those it is, and paid ones never do.
+   */
+  async needingAttention() {
+    const { rows } = await this.db.execute<{ total: number }>(sql`
+      select count(*)::int as total from ${COMBINED}
+      where status <> 'paid' and (status in ('flagged', 'blocked', 'disputed') or deadline < ${new Date()})`);
+    return rows[0].total;
+  }
+
   /** The orders ready to bill: they have a carrier cost and no invoice. Each says what its invoice would be. */
   async billable() {
     const { markupPercent } = await this.billing.get();

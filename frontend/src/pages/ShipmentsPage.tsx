@@ -5,6 +5,7 @@ import type { Page } from '../api/client.ts'
 import type { ShipmentCounts, ShipmentRow, UnplannedOrder } from '../api/types.ts'
 import { hasAnyRole, SHIPMENT_PLANNERS } from '../auth/roles.ts'
 import { useAuth } from '../auth/useAuth.ts'
+import { useAlerts } from '../shell/useAlerts.ts'
 import { SelectField } from '../components/fields.tsx'
 import { Message } from '../components/Message.tsx'
 import { Pagination } from '../components/Pagination.tsx'
@@ -74,10 +75,13 @@ export function ShipmentsPage() {
     if (id) navigate('/shipments', { replace: true })
   }, [id, navigate])
 
+  const { refresh: refreshAlerts } = useAlerts()
   const closeAndReload = useCallback(async () => {
     setVersion((v) => v + 1)
     closeDialog()
-  }, [closeDialog])
+    // A save may have flagged or cleared a shipment, so the nav's dot is read again.
+    void refreshAlerts()
+  }, [closeDialog, refreshAlerts])
 
   const isFiltered = Boolean(query.status || query.mode)
 

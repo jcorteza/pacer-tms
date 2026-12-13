@@ -8,6 +8,7 @@ import type { Page } from '../api/client.ts'
 import type { OrderRow } from '../api/types.ts'
 import { CLIENT_WRITERS, hasAnyRole, ORDER_READERS, ORDER_ROLES } from '../auth/roles.ts'
 import { useAuth } from '../auth/useAuth.ts'
+import { useAlerts } from '../shell/useAlerts.ts'
 import { Icon } from '../components/Icon.tsx'
 import { Message } from '../components/Message.tsx'
 import { NoAccess } from '../components/NoAccess.tsx'
@@ -84,10 +85,13 @@ function Orders({ canAdd, canAddClients }: { canAdd: boolean; canAddClients: boo
     if (id) navigate('/orders', { replace: true })
   }, [id, navigate])
 
+  const { refresh: refreshAlerts } = useAlerts()
   const closeAndReload = useCallback(async () => {
     setVersion((v) => v + 1)
     closeDialog()
-  }, [closeDialog])
+    // A save may have flagged or cleared an order, so the nav's dot is read again.
+    void refreshAlerts()
+  }, [closeDialog, refreshAlerts])
 
   /** What the Add order dialog offers, read when it opens so it is current. */
   const openAdd = async () => {

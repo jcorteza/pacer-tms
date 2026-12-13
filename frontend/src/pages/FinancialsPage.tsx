@@ -4,6 +4,7 @@ import { getFinancialCounts, listFinancials } from '../api/financials.ts'
 import type { FinancialCounts, FinancialRow } from '../api/types.ts'
 import { FINANCIAL_READERS, FINANCIAL_WRITERS, hasAnyRole } from '../auth/roles.ts'
 import { useAuth } from '../auth/useAuth.ts'
+import { useAlerts } from '../shell/useAlerts.ts'
 import { Icon } from '../components/Icon.tsx'
 import { Message } from '../components/Message.tsx'
 import { NoAccess } from '../components/NoAccess.tsx'
@@ -79,10 +80,13 @@ function Financials({ canWrite }: { canWrite: boolean }) {
     }
   }, [api, query.direction, query.company, version])
 
+  const { refresh: refreshAlerts } = useAlerts()
   const closeAndReload = useCallback(async () => {
     setVersion((v) => v + 1)
     setDialog(null)
-  }, [])
+    // A save may have flagged, disputed or cleared an invoice, so the nav's dot is read again.
+    void refreshAlerts()
+  }, [refreshAlerts])
 
   const isFiltered = Boolean(query.direction || query.company || query.focus)
   /** A direction is a click, not typing, so it applies at once. */

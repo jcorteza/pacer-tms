@@ -92,6 +92,15 @@ export class ShipmentsService {
     return row;
   }
 
+  /** How many are delayed or flagged. */
+  async needingAttention() {
+    const [{ total }] = await this.db
+      .select({ total: count() })
+      .from(shipments)
+      .where(and(isNull(shipments.deletedAt), inArray(shipments.status, ['delayed', 'flagged'])));
+    return total;
+  }
+
   /** One shipment in full, cached with its status read as it is now. */
   async get(id: number) {
     const core = await cache.getOrLoad(CACHE_GROUP, `one:${id}`, TTL.reference, () => this.loadOne(id));

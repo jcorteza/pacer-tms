@@ -9,13 +9,15 @@ export type NavItem = {
   icon: IconName
   /** Only users holding one of these roles see the item. Left out, everyone does. */
   roles?: readonly string[]
+  /** The alerts count that puts a dot on this item. */
+  alert?: 'financials' | 'shipments' | 'orders'
 }
 
 /** The nav bar, in order. The app opens on the first entry the user can see. */
 export const NAV_ITEMS: NavItem[] = [
-  { path: '/financials', label: 'Financials', icon: 'financials', roles: FINANCIAL_READERS },
-  { path: '/shipments', label: 'Shipments', icon: 'shipments' },
-  { path: '/orders', label: 'Orders', icon: 'orders', roles: ORDER_READERS },
+  { path: '/financials', label: 'Financials', icon: 'financials', roles: FINANCIAL_READERS, alert: 'financials' },
+  { path: '/shipments', label: 'Shipments', icon: 'shipments', alert: 'shipments' },
+  { path: '/orders', label: 'Orders', icon: 'orders', roles: ORDER_READERS, alert: 'orders' },
   { path: '/documents', label: 'Documents', icon: 'documents' },
   { path: '/schedule', label: 'Schedule', icon: 'schedule', roles: SCHEDULE_ROLES },
   { path: '/team', label: 'Team', icon: 'team', roles: TEAM_ROLES },

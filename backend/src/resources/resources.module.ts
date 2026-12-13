@@ -12,6 +12,8 @@ import { CarrierInvoicesService } from './carrier-invoices.service.js';
 import { FinancialsService } from './financials.service.js';
 import { InvoicesService } from './invoices.service.js';
 import { BillingSettingsController } from './billing-settings.controller.js';
+import { AlertsController } from './alerts.controller.js';
+import { AlertsService } from './alerts.service.js';
 import { FinancialsController } from './financials.controller.js';
 import { ClientsController } from './clients.controller.js';
 import { CarriersController } from './carriers.controller.js';
@@ -35,6 +37,7 @@ import { StatusChangeLogController } from './status-change-log.controller.js';
     ShipmentsController,
     FinancialsController,
     BillingSettingsController,
+    AlertsController,
     CarrierInvoicesController,
     InvoicesController,
     DocumentsController,
@@ -45,6 +48,6 @@ import { StatusChangeLogController } from './status-change-log.controller.js';
     ItemLocationsController,
     StatusChangeLogController,
   ],
-  providers: [OrdersService, ShipmentsService, BillingSettingsService, CarrierInvoicesService, FinancialsService, InvoicesService, DocumentsService, CarrierShipmentsService, ClientActivityService, CrudService, StatusChangeLogService, SessionGuard],
+  providers: [OrdersService, ShipmentsService, AlertsService, BillingSettingsService, CarrierInvoicesService, FinancialsService, InvoicesService, DocumentsService, CarrierShipmentsService, ClientActivityService, CrudService, StatusChangeLogService, SessionGuard],
 })
 export class ResourcesModule {}

@@ -50,6 +50,12 @@ export class OrdersService {
     return this.addLiveFigures(await this.selectOrders(eq(orders.status, 'flagged')));
   }
 
+  /** How many orders are flagged. */
+  async needingAttention() {
+    const [{ total }] = await this.db.select({ total: count() }).from(orders).where(and(isNull(orders.deletedAt), eq(orders.status, 'flagged')));
+    return total;
+  }
+
   /** One order in full: its details, items and shipments. The items are cached with it; the shipments are not. */
   async getOrder(id: number) {
     const core = await cache.getOrLoad(CACHE_GROUP, `one:${id}`, TTL.reference, async () => {
