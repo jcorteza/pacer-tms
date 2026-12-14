@@ -203,7 +203,7 @@ function ShiftPanel({ week, draft, selection, onChange, canCopy, onCopied, onClo
       </div>
       {date >= draft.today && (
         <div className="panel-section">
-          <div className="add-person">
+          <div className="row add-person">
             <SelectField
               label="Add person"
               placeholder={available.length ? 'Choose a person' : 'No one else is available'}

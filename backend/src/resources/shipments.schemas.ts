@@ -37,6 +37,7 @@ export const shipmentChanges = z
     pickupWarehouseId: z.number().int().nullable(),
     estimatedDeliveryAt: moment.nullable(),
     carrierInvoiceId: z.number().int().nullable(),
+    notes: z.string().trim().min(1).nullable(),
     /** Why, for the audit log only. Needed to take a delivered shipment back to being active. */
     reason: z.string().trim().min(1).max(100),
   })

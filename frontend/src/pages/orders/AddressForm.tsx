@@ -3,6 +3,7 @@ import { createShippingAddress } from '../../api/shipping-addresses.ts'
 import type { ShippingAddress } from '../../api/types.ts'
 import { useAuth } from '../../auth/useAuth.ts'
 import { SelectField, TextField } from '../../components/fields.tsx'
+import { Message } from '../../components/Message.tsx'
 import { hasErrors, requiredErrors, useForm } from '../../components/form.ts'
 import { STATES } from '../configuration/states.ts'
 
@@ -51,7 +52,7 @@ export function AddressForm({ clientId, onSaved }: Props) {
         <SelectField label="State" required placeholder="Select state" options={STATES} value={values.state} onChange={set('state')} error={errors.state} />
         <TextField label="ZIP code" required inputMode="numeric" value={values.zip} onChange={set('zip')} error={errors.zip} />
       </div>
-      {failure && <p className="caption" role="alert">{failure}</p>}
+      {failure && <Message tone="alert">{failure}</Message>}
       <div>
         <button type="button" className="btn-secondary" disabled={busy} onClick={() => void save()}>
           Save address

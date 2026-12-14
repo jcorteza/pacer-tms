@@ -5,7 +5,7 @@ import type { Carrier, CarrierMode, ShipmentChanges, ShipmentDetails, ShipmentSt
 import { listSites } from '../../api/warehouse-codes.ts'
 import { hasAnyRole, ORDER_READERS, SHIPMENT_INVOICE_LINKERS, SHIPMENT_PLANNERS } from '../../auth/roles.ts'
 import { useAuth } from '../../auth/useAuth.ts'
-import { SelectField, TextField } from '../../components/fields.tsx'
+import { SelectField, TextAreaField, TextField } from '../../components/fields.tsx'
 import { contentsLabel, fromInputValue, toInputValue } from '../../components/format.ts'
 import { Message } from '../../components/Message.tsx'
 import { RecordLink } from '../../components/RecordLink.tsx'
@@ -24,6 +24,7 @@ type Values = {
   pickupId: string
   estimatedAt: string
   invoiceId: string
+  notes: string
   stops: StopValues[]
   /** Why a delivered shipment is active again; only the audit log keeps it. */
   reason: string
@@ -36,6 +37,7 @@ const valuesOf = (shipment: ShipmentDetails): Values => ({
   pickupId: shipment.pickup ? String(shipment.pickup.id) : '',
   estimatedAt: shipment.estimatedDeliveryAt ? toInputValue(shipment.estimatedDeliveryAt) : '',
   invoiceId: shipment.carrierInvoice ? String(shipment.carrierInvoice.id) : '',
+  notes: shipment.notes ?? '',
   stops: stopsFrom(shipment.stops),
   reason: '',
 })
@@ -52,6 +54,7 @@ function changesTo(values: Values, initial: Values): ShipmentChanges {
   if (values.pickupId !== initial.pickupId) changes.pickupWarehouseId = values.pickupId ? Number(values.pickupId) : null
   if (values.estimatedAt !== initial.estimatedAt) changes.estimatedDeliveryAt = values.estimatedAt ? fromInputValue(values.estimatedAt) : null
   if (values.invoiceId !== initial.invoiceId) changes.carrierInvoiceId = values.invoiceId ? Number(values.invoiceId) : null
+  if (values.notes.trim() !== initial.notes.trim()) changes.notes = values.notes.trim() || null
   if (isReopening(values, initial)) changes.reason = values.reason.trim()
   return changes
 }
@@ -210,6 +213,12 @@ function ShipmentForm({ details, carriers, sites, onClose, onSaved }: FormProps)
       <fieldset className="modal-fields" disabled={!canPlan}>
         <StopsEditor stops={values.stops} errors={showErrors ? stopErrors : []} canEdit={canPlan} onChange={set('stops')} />
       </fieldset>
+      <section className="modal-section">
+        <h3>Notes</h3>
+        <fieldset className="modal-fields titled-field" disabled={!canPlan}>
+          <TextAreaField label="Notes" value={values.notes} onChange={set('notes')} />
+        </fieldset>
+      </section>
     </Modal>
   )
 }

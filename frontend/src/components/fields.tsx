@@ -56,8 +56,11 @@ export function TextField({
   )
 }
 
-/** A field's error: an icon beside the words, so the message never relies on the border or colour alone. */
-function FieldError({ id, error }: { id: string; error?: string }) {
+/**
+ * A field's error: an icon beside the words, so the message never relies on the border or colour alone. On its own,
+ * it is for an error about several fields together.
+ */
+export function FieldError({ id, error }: { id?: string; error?: string }) {
   if (!error) return null
   return (
     <span className="error" id={id}>

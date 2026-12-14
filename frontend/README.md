@@ -43,7 +43,7 @@ Built for desktop and tablet widths. Phones are not a target: below 760px the la
 - **Content width:** pages are capped at `90rem`, so tables and forms don't stretch edge to edge on a very wide screen. Single-column forms (Account settings) are capped at `45rem` for readability.
 - **Tables** sit in a horizontally scrolling wrapper, so a wide table scrolls inside its card and not the whole page.
 - **Schedule calendar** also scrolls sideways inside its card (its week controls and legend stay put). Its side panel wraps below it when there isn't room beside it.
-- **Forms:** fields stack in one column. Fields placed together in a row wrap onto the next line once each would be narrower than `10rem`.
+- **Forms:** fields stack in one column. Fields placed together in a row wrap onto the next line once each would be narrower than `10rem`. Anything side by side with a field goes in a `.row`, which keeps labels, inputs, buttons and messages level; a layout with its own column widths adds a class that sets only `grid-template-columns` (such as `row stop-line`).
 - **Dialogs** are at most `35rem` wide and shrink with the window. A tall dialog scrolls inside the dimmed overlay, and its top margin shrinks on short windows.
 - **Login:** the title and the card's padding scale with the window (`clamp`).
 

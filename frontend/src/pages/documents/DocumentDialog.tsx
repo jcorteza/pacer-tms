@@ -6,7 +6,7 @@ import { createDocument, updateDocument } from '../../api/documents.ts'
 import type { Carrier, Client, DocumentRow, DocumentStatus, DocumentType } from '../../api/types.ts'
 import { isDemoMode } from '../../auth/demo.ts'
 import { useAuth } from '../../auth/useAuth.ts'
-import { FileField, SelectField, TextField } from '../../components/fields.tsx'
+import { FileField, SelectField, TextAreaField, TextField } from '../../components/fields.tsx'
 import { Modal } from '../../components/Modal.tsx'
 import { RecordLink } from '../../components/RecordLink.tsx'
 import { shipmentPath } from '../../components/paths.ts'
@@ -143,7 +143,7 @@ export function DocumentDialog({ document, readOnly, onClose, onSaved }: Props) 
             />
           )}
         </section>
-        <section className="modal-section">
+        <section className="modal-section titled-field">
           <h3>Status</h3>
           <SelectField
             label="Status"
@@ -151,6 +151,10 @@ export function DocumentDialog({ document, readOnly, onClose, onSaved }: Props) 
             value={values.status}
             onChange={(status) => setValue('status', status as DocumentStatus)}
           />
+        </section>
+        <section className="modal-section titled-field">
+          <h3>Notes</h3>
+          <TextAreaField label="Notes" value={values.notes} onChange={(notes) => setValue('notes', notes)} />
         </section>
       </fieldset>
     </Modal>
