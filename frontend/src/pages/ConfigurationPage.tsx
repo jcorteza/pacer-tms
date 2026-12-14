@@ -35,8 +35,10 @@ export function ConfigurationPage() {
           ))}
         </div>
       </div>
-      {warehouse && <WarehouseSections />}
-      {billing && <BillingSection canEdit={hasAnyRole(session!.user, BILLING_EDITORS)} />}
+      <div className="config-sections">
+        {warehouse && <WarehouseSections />}
+        {billing && <BillingSection canEdit={hasAnyRole(session!.user, BILLING_EDITORS)} />}
+      </div>
     </>
   )
 }

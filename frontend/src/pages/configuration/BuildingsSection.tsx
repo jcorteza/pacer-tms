@@ -83,33 +83,25 @@ export function BuildingsSection({ data, reload }: SectionProps) {
         addLabel="Add building"
         onAdd={() => setDialog(true)}
       >
-        <table className="table">
+        <table className="table config-table">
           <thead>
             <tr>
               <th>Site</th>
               <th>Building</th>
               <th>Type</th>
-              <th>
-                <span className="visually-hidden">Actions</span>
-              </th>
             </tr>
           </thead>
           <tbody>
             {data.buildings.map((building) => (
-              <tr key={building.id}>
+              // The name's button gives keyboards and screen readers the same action as a click on the row.
+              <tr key={building.id} className="clickable" onClick={() => setDialog(building)}>
                 <td className="strong">{siteName(building.warehouseId)}</td>
-                <td>{building.name}</td>
-                <td>{typeLabel(building.type)}</td>
-                <td className="end">
-                  <button
-                    className="link-btn"
-                    type="button"
-                    aria-label={`Edit ${siteName(building.warehouseId)} ${building.name}`}
-                    onClick={() => setDialog(building)}
-                  >
-                    Edit
+                <td>
+                  <button type="button" className="row-btn row-btn-plain" aria-label={`Edit ${siteName(building.warehouseId)} ${building.name}`}>
+                    {building.name}
                   </button>
                 </td>
+                <td>{typeLabel(building.type)}</td>
               </tr>
             ))}
           </tbody>

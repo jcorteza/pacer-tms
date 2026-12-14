@@ -48,6 +48,42 @@ describe('configuration page', () => {
     })
   })
 
+  describe('opening a row', () => {
+    const rows = [
+      ['Sites', /Central DC/, 'Edit Central DC', 'Edit site', ['Site', 'Address', 'City', 'State', 'ZIP', 'Buildings']],
+      ['Buildings', /Building A/, 'Edit Central DC Building A', 'Edit building', ['Site', 'Building', 'Type']],
+      ['Item locations', /Alpine 2-Person Tent/, 'Edit Alpine 2-Person Tent', 'Edit item', ['Item', 'Site', 'Building', 'Spot or rack']],
+    ] as const
+
+    it.each(rows)('in %s, opens from anywhere on the row', async (section, row, _button, title) => {
+      const { user } = await open()
+
+      await user.click(within(within(region(section)).getByRole('row', { name: row })).getAllByRole('cell').at(-1)!)
+
+      expect(await screen.findByRole('dialog', { name: title })).toBeInTheDocument()
+    })
+
+    it.each(rows)('in %s, opens from the keyboard, and focus comes back to the row', async (section, _row, button, title) => {
+      const { user } = await open()
+      const opener = within(region(section)).getByRole('button', { name: button })
+
+      opener.focus()
+      await user.keyboard('{Enter}')
+      expect(await screen.findByRole('dialog', { name: title })).toBeInTheDocument()
+      await user.keyboard('{Escape}')
+
+      await noDialog()
+      expect(opener).toHaveFocus()
+    })
+
+    it.each(rows)('in %s, has no column for an Edit button', async (section, _row, _button, _title, headings) => {
+      await open()
+
+      expect(within(region(section)).getAllByRole('columnheader').map((heading) => heading.textContent)).toEqual(headings)
+      expect(within(region(section)).queryByText('Edit')).not.toBeInTheDocument()
+    })
+  })
+
   describe('who sees what', () => {
     it.each([
       ['Operations Management', operationsManagerSession],

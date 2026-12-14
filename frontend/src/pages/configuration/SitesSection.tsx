@@ -106,7 +106,7 @@ export function SitesSection({ data, reload }: SectionProps) {
   return (
     <>
       <SectionCard id="sites" title="Sites" caption="Warehouse sites and compounds." addLabel="Add site" onAdd={() => setDialog(true)}>
-        <table className="table">
+        <table className="table config-table sites-table">
           <thead>
             <tr>
               <th>Site</th>
@@ -115,25 +115,22 @@ export function SitesSection({ data, reload }: SectionProps) {
               <th>State</th>
               <th>ZIP</th>
               <th>Buildings</th>
-              <th>
-                <span className="visually-hidden">Actions</span>
-              </th>
             </tr>
           </thead>
           <tbody>
             {data.sites.map((site) => (
-              <tr key={site.id}>
-                <td className="strong">{site.name}</td>
+              // The name's button gives keyboards and screen readers the same action as a click on the row.
+              <tr key={site.id} className="clickable" onClick={() => setDialog(site)}>
+                <td>
+                  <button type="button" className="row-btn" aria-label={`Edit ${site.name}`}>
+                    {site.name}
+                  </button>
+                </td>
                 <td>{site.address}</td>
                 <td>{site.city}</td>
                 <td>{site.state}</td>
                 <td className="num">{site.zip}</td>
                 <td className="num">{buildingCount(site.id)}</td>
-                <td className="end">
-                  <button className="link-btn" type="button" aria-label={`Edit ${site.name}`} onClick={() => setDialog(site)}>
-                    Edit
-                  </button>
-                </td>
               </tr>
             ))}
           </tbody>
