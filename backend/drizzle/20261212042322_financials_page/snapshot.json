@@ -1,0 +1,1167 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "172ef841-8d33-47ed-92f6-f40b7f48e2d6",
+  "prevIds": [
+    "f090da0c-bc9f-476e-8f34-e94307e86ad0"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "billing_settings"
+      ],
+      "writes": [
+        "s|tbl|public.billing_settings",
+        "n|tbl|public.billing_settings",
+        "e|tbl|public.billing_settings",
+        "n|rel|public.billing_settings",
+        "n|type|public.billing_settings",
+        "n|rel|public.billing_settings_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_adjustments"
+      ],
+      "writes": [
+        "s|tbl|public.invoice_adjustments",
+        "n|tbl|public.invoice_adjustments",
+        "e|tbl|public.invoice_adjustments",
+        "n|rel|public.invoice_adjustments",
+        "n|type|public.invoice_adjustments",
+        "n|rel|public.invoice_adjustments_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_communications"
+      ],
+      "writes": [
+        "s|tbl|public.invoice_communications",
+        "n|tbl|public.invoice_communications",
+        "e|tbl|public.invoice_communications",
+        "n|rel|public.invoice_communications",
+        "n|type|public.invoice_communications",
+        "n|rel|public.invoice_communications_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "carriers",
+        "accounting_contact_name"
+      ],
+      "writes": [
+        "s|col|public.carriers.accounting_contact_name",
+        "n|col|public.carriers.accounting_contact_name",
+        "e|col|public.carriers.accounting_contact_name"
+      ],
+      "reads": [
+        "n|tbl|public.carriers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "carriers",
+        "accounting_contact_email"
+      ],
+      "writes": [
+        "s|col|public.carriers.accounting_contact_email",
+        "n|col|public.carriers.accounting_contact_email",
+        "e|col|public.carriers.accounting_contact_email"
+      ],
+      "reads": [
+        "n|tbl|public.carriers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "carriers",
+        "accounting_contact_phone"
+      ],
+      "writes": [
+        "s|col|public.carriers.accounting_contact_phone",
+        "n|col|public.carriers.accounting_contact_phone",
+        "e|col|public.carriers.accounting_contact_phone"
+      ],
+      "reads": [
+        "n|tbl|public.carriers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoices",
+        "number"
+      ],
+      "writes": [
+        "s|col|public.invoices.number",
+        "n|col|public.invoices.number",
+        "e|col|public.invoices.number"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoices",
+        "deadline"
+      ],
+      "writes": [
+        "s|col|public.invoices.deadline",
+        "n|col|public.invoices.deadline",
+        "e|col|public.invoices.deadline"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoices",
+        "markup_percent"
+      ],
+      "writes": [
+        "s|col|public.invoices.markup_percent",
+        "n|col|public.invoices.markup_percent",
+        "e|col|public.invoices.markup_percent"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoices",
+        "url"
+      ],
+      "writes": [
+        "s|col|public.invoices.url",
+        "n|col|public.invoices.url",
+        "e|col|public.invoices.url"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "carrier_invoices",
+        "url"
+      ],
+      "writes": [
+        "s|colprop|public.carrier_invoices.url.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.carrier_invoices",
+        "n|sch|public",
+        "n|col|public.carrier_invoices.url"
+      ],
+      "sqlHash": "55fdccb36d7f499b"
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoices"
+      ],
+      "writes": [
+        "s|uq|public.invoices.invoices_number_key",
+        "n|uq|public.invoices.invoices_number_key",
+        "e|uq|public.invoices.invoices_number_key",
+        "n|con|public.invoices.invoices_number_key",
+        "n|rel|public.invoices_number_key"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "n|col|public.invoices.number"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "carrier_invoices",
+        "carrier_invoices_live_number"
+      ],
+      "writes": [
+        "s|idx|public.carrier_invoices_live_number",
+        "n|idx|public.carrier_invoices_live_number",
+        "e|idx|public.carrier_invoices_live_number",
+        "n|rel|public.carrier_invoices_live_number"
+      ],
+      "reads": [
+        "n|tbl|public.carrier_invoices",
+        "n|sch|public",
+        "n|col|public.carrier_invoices.carrier_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "invoices",
+        "invoices_live_order"
+      ],
+      "writes": [
+        "s|idx|public.invoices_live_order",
+        "n|idx|public.invoices_live_order",
+        "e|idx|public.invoices_live_order",
+        "n|rel|public.invoices_live_order"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "n|col|public.invoices.order_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_adjustments"
+      ],
+      "writes": [
+        "s|fk|public.invoice_adjustments.invoice_adjustments_invoice_id_invoices_id_fkey",
+        "n|fk|public.invoice_adjustments.invoice_adjustments_invoice_id_invoices_id_fkey",
+        "e|fk|public.invoice_adjustments.invoice_adjustments_invoice_id_invoices_id_fkey",
+        "n|con|public.invoice_adjustments.invoice_adjustments_invoice_id_invoices_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_adjustments",
+        "n|sch|public",
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "n|col|public.invoice_adjustments.invoice_id",
+        "n|col|public.invoices.id",
+        "e|uniqueness|public.invoices.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_communications"
+      ],
+      "writes": [
+        "s|fk|public.invoice_communications.invoice_communications_invoice_id_invoices_id_fkey",
+        "n|fk|public.invoice_communications.invoice_communications_invoice_id_invoices_id_fkey",
+        "e|fk|public.invoice_communications.invoice_communications_invoice_id_invoices_id_fkey",
+        "n|con|public.invoice_communications.invoice_communications_invoice_id_invoices_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_communications",
+        "n|sch|public",
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "n|col|public.invoice_communications.invoice_id",
+        "n|col|public.invoices.id",
+        "e|uniqueness|public.invoices.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_communications"
+      ],
+      "writes": [
+        "s|fk|public.invoice_communications.invoice_communications_user_id_users_id_fkey",
+        "n|fk|public.invoice_communications.invoice_communications_user_id_users_id_fkey",
+        "e|fk|public.invoice_communications.invoice_communications_user_id_users_id_fkey",
+        "n|con|public.invoice_communications.invoice_communications_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_communications",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.invoice_communications.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "carrier_invoices"
+      ],
+      "writes": [
+        "s|ck|public.carrier_invoices.carrier_invoices_status",
+        "n|ck|public.carrier_invoices.carrier_invoices_status",
+        "e|ck|public.carrier_invoices.carrier_invoices_status",
+        "n|con|public.carrier_invoices.carrier_invoices_status"
+      ],
+      "reads": [
+        "n|tbl|public.carrier_invoices",
+        "n|sch|public",
+        "n|col|public.carrier_invoices.status"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "carrier_invoices"
+      ],
+      "writes": [
+        "s|ck|public.carrier_invoices.carrier_invoices_amount_not_negative",
+        "n|ck|public.carrier_invoices.carrier_invoices_amount_not_negative",
+        "e|ck|public.carrier_invoices.carrier_invoices_amount_not_negative",
+        "n|con|public.carrier_invoices.carrier_invoices_amount_not_negative"
+      ],
+      "reads": [
+        "n|tbl|public.carrier_invoices",
+        "n|sch|public",
+        "n|col|public.carrier_invoices.amount"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "carriers"
+      ],
+      "writes": [
+        "s|ck|public.carriers.carriers_accounting_contact",
+        "n|ck|public.carriers.carriers_accounting_contact",
+        "e|ck|public.carriers.carriers_accounting_contact",
+        "n|con|public.carriers.carriers_accounting_contact"
+      ],
+      "reads": [
+        "n|tbl|public.carriers",
+        "n|sch|public",
+        "n|col|public.carriers.accounting_contact_name",
+        "n|col|public.carriers.accounting_contact_email",
+        "n|col|public.carriers.accounting_contact_phone"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoices"
+      ],
+      "writes": [
+        "s|ck|public.invoices.invoices_status",
+        "n|ck|public.invoices.invoices_status",
+        "e|ck|public.invoices.invoices_status",
+        "n|con|public.invoices.invoices_status"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "n|col|public.invoices.status"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoices"
+      ],
+      "writes": [
+        "s|ck|public.invoices.invoices_amount_not_negative",
+        "n|ck|public.invoices.invoices_amount_not_negative",
+        "e|ck|public.invoices.invoices_amount_not_negative",
+        "n|con|public.invoices.invoices_amount_not_negative"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "n|col|public.invoices.amount"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoices"
+      ],
+      "writes": [
+        "s|ck|public.invoices.invoices_markup_not_negative",
+        "n|ck|public.invoices.invoices_markup_not_negative",
+        "e|ck|public.invoices.invoices_markup_not_negative",
+        "n|con|public.invoices.invoices_markup_not_negative"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "n|col|public.invoices.markup_percent"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "billing_settings",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "invoice_adjustments",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "invoice_communications",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "carriers",
+        "name": "accounting_contact_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "carriers",
+        "name": "accounting_contact_email",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "carriers",
+        "name": "accounting_contact_phone",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "billing_settings",
+        "name": "id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "billing_settings",
+        "name": "markup_percent",
+        "type": "numeric(5,2)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "billing_settings",
+        "name": "late_fee_monthly_percent",
+        "type": "numeric(5,2)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_adjustments",
+        "name": "id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": {
+          "type": "always",
+          "name": "invoice_adjustments_id_seq",
+          "increment": "1",
+          "startWith": "1",
+          "minValue": "1",
+          "maxValue": "2147483647",
+          "cache": 1,
+          "cycle": false
+        },
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_adjustments",
+        "name": "invoice_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_adjustments",
+        "name": "kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_adjustments",
+        "name": "description",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_adjustments",
+        "name": "amount",
+        "type": "numeric(12,2)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_adjustments",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_communications",
+        "name": "id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": {
+          "type": "always",
+          "name": "invoice_communications_id_seq",
+          "increment": "1",
+          "startWith": "1",
+          "minValue": "1",
+          "maxValue": "2147483647",
+          "cache": 1,
+          "cycle": false
+        },
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_communications",
+        "name": "invoice_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_communications",
+        "name": "channel",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_communications",
+        "name": "occurred_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_communications",
+        "name": "note",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_communications",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_communications",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "number",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "deadline",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "markup_percent",
+        "type": "numeric(5,2)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "url",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "carrier_invoices",
+        "name": "carrier_invoices_live_number",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "carrier_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "lower(\"invoice_number\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"deleted_at\" is null",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "invoices_live_order",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "order_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"deleted_at\" is null",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_adjustments",
+        "name": "invoice_adjustments_invoice_id_invoices_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "invoice_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "invoices",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_communications",
+        "name": "invoice_communications_invoice_id_invoices_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "invoice_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "invoices",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_communications",
+        "name": "invoice_communications_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "billing_settings",
+        "name": "billing_settings_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_adjustments",
+        "name": "invoice_adjustments_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_communications",
+        "name": "invoice_communications_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "invoices_number_key",
+        "nameExplicit": false,
+        "columns": [
+          "number"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "carrier_invoices",
+        "name": "carrier_invoices_status",
+        "value": "\"status\" in ('unprocessed', 'blocked', 'flagged', 'validated', 'disputed', 'paid')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "carrier_invoices",
+        "name": "carrier_invoices_amount_not_negative",
+        "value": "\"amount\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "carriers",
+        "name": "carriers_accounting_contact",
+        "value": "(\"accounting_contact_name\" is null) = (\"accounting_contact_email\" is null) and (\"accounting_contact_name\" is null) = (\"accounting_contact_phone\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "billing_settings",
+        "name": "billing_settings_one_row",
+        "value": "\"id\" = 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "billing_settings",
+        "name": "billing_settings_markup",
+        "value": "\"markup_percent\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "billing_settings",
+        "name": "billing_settings_late_fee",
+        "value": "\"late_fee_monthly_percent\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_adjustments",
+        "name": "invoice_adjustments_kind",
+        "value": "\"kind\" in ('charge', 'discount')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_adjustments",
+        "name": "invoice_adjustments_amount",
+        "value": "\"amount\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_communications",
+        "name": "invoice_communications_channel",
+        "value": "\"channel\" in ('Email', 'Phone', 'Portal message', 'In person')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "invoices_status",
+        "value": "\"status\" in ('drafted', 'finalized', 'sent', 'blocked', 'flagged', 'partial payment received', 'disputed', 'paid')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "invoices_amount_not_negative",
+        "value": "\"amount\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "invoices_markup_not_negative",
+        "value": "\"markup_percent\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"carrier_invoices\",\"url\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

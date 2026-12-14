@@ -17,23 +17,25 @@ const SERVER_SET = ['id', 'deletedAt', 'createdAt', 'at', 'trackingCode'];
 type BodySchema = z.ZodObject<z.ZodRawShape>;
 
 /** The `pick` mask of every column a client may write. */
-const clientWritable = (table: SoftDeletable) =>
+const clientWritable = (table: SoftDeletable, serverSet: string[]) =>
   Object.fromEntries(
     Object.keys(getTableColumns(table))
-      .filter((k) => !SERVER_SET.includes(k))
+      .filter((k) => !SERVER_SET.includes(k) && !serverSet.includes(k))
       .map((k) => [k, true as const]),
   );
 
 /** Body schemas for POST (all required fields) and PATCH (any non-empty subset); unknown keys are rejected. */
-export function crudSchemas(table: SoftDeletable, { generatedCode = false } = {}) {
-  const keep = clientWritable(table);
+export function crudSchemas(table: SoftDeletable, { generatedCode = false, fields = {} as z.ZodRawShape, serverSet = [] as string[] } = {}) {
+  const keep = clientWritable(table, serverSet);
   const insertBase = createInsertSchema(table as never) as unknown as BodySchema;
   const updateBase = createUpdateSchema(table as never) as unknown as BodySchema;
 
-  const picked = insertBase.pick(keep);
+  /** `fields` tightens individual columns beyond what their type says. */
+  const picked = insertBase.pick(keep).extend(fields);
   const insert = (generatedCode ? picked.partial({ code: true }) : picked).strict();
   const update = updateBase
     .pick(keep)
+    .extend(z.object(fields).partial().shape)
     .strict()
     .refine((body) => Object.keys(body).length > 0, 'Provide at least one field to update');
   return { insert, update };

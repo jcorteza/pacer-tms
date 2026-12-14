@@ -44,6 +44,7 @@ describe('warehouse codes', () => {
         city: 'c',
         state: 'NV',
         zip: '89501',
+        timezone: 'America/Los_Angeles',
       }),
       '23503',
     );
@@ -102,6 +103,7 @@ describe('site and building names', () => {
     await expectPgError(
       db.insert(warehouseCodes).values({
         code: 'WH03', managerId: manager.id, phone: '1', address: 'a', city: 'c', state: 'NV', zip: '89501',
+        timezone: 'America/Los_Angeles',
       } as never),
       '23502',
     );
@@ -142,7 +144,7 @@ describe('item locations', () => {
     const manager = await createUser();
     const [warehouse] = await db
       .insert(warehouseCodes)
-      .values({ code: 'WH09', name: 'Site WH09', managerId: manager.id, phone: '1', address: 'a', city: 'c', state: 'NV', zip: '89501' })
+      .values({ code: 'WH09', name: 'Site WH09', managerId: manager.id, phone: '1', address: 'a', city: 'c', state: 'NV', zip: '89501', timezone: 'America/Los_Angeles' })
       .returning();
     expect(warehouse.managerId).toBe(manager.id);
   });

@@ -1,4 +1,4 @@
-import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { count, eq, sql } from 'drizzle-orm';
 import { isDemoMode } from '../common/demo-mode.js';
@@ -28,21 +28,6 @@ export class UsersService {
     return buildPage(rows.map(toPublic), { total, page, pageSize });
   }
 
-  async create(body: { firstName: string; lastName: string; email: string; password: string; roles: Role[] }) {
-    const { password, roles, ...profile } = body;
-    const [user] = await this.db
-      .insert(users)
-      .values({ ...profile, roles: [...new Set(roles)], passwordHash: await hashPassword(password) })
-      .returning();
-    return toPublic(user);
-  }
-
-  async update(id: string, body: Partial<Pick<UserRow, 'firstName' | 'lastName' | 'email'>>) {
-    const [user] = await this.db.update(users).set(body).where(eq(users.id, id)).returning();
-    if (!user) throw new NotFoundException();
-    return toPublic(user);
-  }
-
   async changePassword(id: string, currentPassword: string, newPassword: string) {
     if (isDemoMode()) throw new ForbiddenException('Password changes are disabled in demo mode');
     const user = await this.find(id);
@@ -61,33 +46,6 @@ export class UsersService {
       .returning();
     if (!user) throw new NotFoundException();
     return toPublic(user);
-  }
-
-  /** Adding a role the user already has changes nothing. */
-  async addRole(id: string, role: Role) {
-    const [user] = await this.db
-      .update(users)
-      .set({ roles: sql`case when ${role} = any(${users.roles}) then ${users.roles} else array_append(${users.roles}, ${role}) end` })
-      .where(eq(users.id, id))
-      .returning();
-    if (!user) throw new NotFoundException();
-    return toPublic(user);
-  }
-
-  /** A user always keeps at least one role. */
-  removeRole(id: string, role: Role) {
-    return this.db.transaction(async (tx) => {
-      const [user] = await tx.select().from(users).where(eq(users.id, id)).for('update');
-      if (!user) throw new NotFoundException();
-      if (!user.roles.includes(role)) return toPublic(user);
-      if (user.roles.length === 1) throw new ConflictException('A user must keep at least one role');
-      const [updated] = await tx
-        .update(users)
-        .set({ roles: user.roles.filter((r) => r !== role) })
-        .where(eq(users.id, id))
-        .returning();
-      return toPublic(updated);
-    });
   }
 
   private async find(id: string) {

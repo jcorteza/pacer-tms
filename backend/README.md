@@ -46,7 +46,7 @@ Run any of these with `pnpm <script>`.
 | `lint` | Type-aware lint with oxlint over `src/` and `test/`. |
 | `typecheck` | Type-check with `tsc --noEmit`. |
 | `format` | Rewrite `src/` and `test/` with Prettier. |
-| `db:seed` | Fill an empty database with the Larkspur Freight sample data. `pnpm db:seed --reset` wipes it first. Uses `DATABASE_URL`. |
+| `db:seed` | Fill an empty database with the Larkspur Freight sample data. `pnpm db:seed --reset` wipes it first. Uses `DATABASE_URL`. With `DEMO_MODE=true`, **every new demo session also wipes and reseeds `DATABASE_URL`**, so only turn it on against a database you can lose. |
 | `test` | All three suites below, in order: `test:unit`, `test:db`, `test:e2e`. |
 | `test:unit` | Unit specs (`vitest run`). No database needed. |
 | `test:db` | Database specs against the throwaway `pacer_test` database (derived from `DATABASE_URL`, so dev data is never touched). |

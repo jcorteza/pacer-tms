@@ -27,6 +27,7 @@ const ITEM_LOCATIONS: CrudConfig = {
   table: itemLocations as SoftDeletable,
   pageSize: 50,
   generatedCode: true,
+  cached: true,
 };
 const { insert: createBody, update: updateBody } = crudSchemas(ITEM_LOCATIONS.table, { generatedCode: true });
 

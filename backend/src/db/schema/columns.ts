@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import { integer, numeric, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 /** Integer identity primary key (uuid is reserved for tables whose id is a credential or public-facing). */
@@ -14,3 +15,7 @@ export const exactDecimal = (name: string) => numeric(name, { precision: 12, sca
 
 /** Soft delete: set instead of removing the row; null means live. */
 export const deletedAt = () => timestamptz('deleted_at');
+
+/** For a check constraint on a column that takes one of a fixed set of values. */
+export const isOneOf = (column: string, values: readonly string[]) =>
+  sql`${sql.identifier(column)} in (${sql.raw(values.map((v) => `'${v}'`).join(', '))})`;

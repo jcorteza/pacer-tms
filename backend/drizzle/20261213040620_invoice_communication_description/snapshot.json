@@ -1,0 +1,64 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "89dd9c62-c615-49f3-97f9-6e725429fa45",
+  "prevIds": [
+    "172ef841-8d33-47ed-92f6-f40b7f48e2d6"
+  ],
+  "footprints": [
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoice_communications",
+        "note"
+      ],
+      "writes": [
+        "s|col|public.invoice_communications.note",
+        "n|col|public.invoice_communications.note",
+        "s|col|public.invoice_communications.description",
+        "n|col|public.invoice_communications.description"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_communications",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_communications"
+      ],
+      "writes": [
+        "s|ck|public.invoice_communications.invoice_communications_channel"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_communications",
+        "n|sch|public",
+        "n|col|public.invoice_communications.channel",
+        "e|col|public.invoice_communications.channel"
+      ],
+      "sqlHash": "f9057d0e3a78336b"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"invoice_communications\",\"note\"]",
+      "set": {
+        "name": "description"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"invoice_communications\",\"invoice_communications_channel\"]",
+      "set": {
+        "value": "\"channel\" in ('Email', 'Phone', 'In person')"
+      }
+    }
+  ]
+}

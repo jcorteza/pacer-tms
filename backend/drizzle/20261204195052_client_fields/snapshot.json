@@ -1,0 +1,247 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "0d34cba6-d5e4-4953-a280-e60e8468e6c6",
+  "prevIds": [
+    "62332b02-c5f5-4494-9d64-0872070d3a13"
+  ],
+  "footprints": [
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "clients",
+        "billing_address"
+      ],
+      "writes": [
+        "s|col|public.clients.billing_address",
+        "n|col|public.clients.billing_address",
+        "s|col|public.clients.address",
+        "n|col|public.clients.address"
+      ],
+      "reads": [
+        "n|tbl|public.clients",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "clients",
+        "city"
+      ],
+      "writes": [
+        "s|col|public.clients.city",
+        "n|col|public.clients.city",
+        "e|col|public.clients.city"
+      ],
+      "reads": [
+        "n|tbl|public.clients",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "clients",
+        "state"
+      ],
+      "writes": [
+        "s|col|public.clients.state",
+        "n|col|public.clients.state",
+        "e|col|public.clients.state"
+      ],
+      "reads": [
+        "n|tbl|public.clients",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "clients",
+        "zip"
+      ],
+      "writes": [
+        "s|col|public.clients.zip",
+        "n|col|public.clients.zip",
+        "e|col|public.clients.zip"
+      ],
+      "reads": [
+        "n|tbl|public.clients",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "clients",
+        "payment_terms"
+      ],
+      "writes": [
+        "s|col|public.clients.payment_terms",
+        "n|col|public.clients.payment_terms",
+        "e|col|public.clients.payment_terms"
+      ],
+      "reads": [
+        "n|tbl|public.clients",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "clients",
+        "clients_live_name"
+      ],
+      "writes": [
+        "s|idx|public.clients_live_name",
+        "n|idx|public.clients_live_name",
+        "e|idx|public.clients_live_name",
+        "n|rel|public.clients_live_name"
+      ],
+      "reads": [
+        "n|tbl|public.clients",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "clients"
+      ],
+      "writes": [
+        "s|ck|public.clients.clients_payment_terms",
+        "n|ck|public.clients.clients_payment_terms",
+        "e|ck|public.clients.clients_payment_terms",
+        "n|con|public.clients.clients_payment_terms"
+      ],
+      "reads": [
+        "n|tbl|public.clients",
+        "n|sch|public",
+        "n|col|public.clients.payment_terms"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"clients\",\"billing_address\"]",
+      "set": {
+        "name": "address"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clients",
+        "name": "city",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clients",
+        "name": "state",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clients",
+        "name": "zip",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clients",
+        "name": "payment_terms",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'net_30'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clients",
+        "name": "clients_live_name",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "lower(\"name\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"deleted_at\" is null",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clients",
+        "name": "clients_payment_terms",
+        "value": "\"payment_terms\" in ('due_on_receipt', 'net_15', 'net_30', 'net_45')",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

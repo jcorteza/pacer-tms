@@ -8,6 +8,8 @@ const repoRoot = fileURLToPath(new URL('..', import.meta.url))
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
+    // Tests run far from the warehouses, so code that leans on the machine's time zone fails.
+    if (process.env.VITEST) process.env.TZ = 'Asia/Tokyo'
     // The '' prefix reads every variable for this config only; the browser bundle still gets just VITE_*.
     const env = loadEnv(mode, repoRoot, '')
     // The backend requires this key on every route. Adding it here keeps it out of the browser.

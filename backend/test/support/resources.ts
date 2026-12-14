@@ -4,9 +4,12 @@ import type { Role } from '../../src/users/roles.js';
 import {
   createBuilding,
   createCarrier,
+  createCarrierInvoice,
   createClient,
   createItem,
   createOrder,
+  createOrderItem,
+  createShipmentFor,
   createShippingAddress,
   createUser,
   createWarehouse,
@@ -24,16 +27,51 @@ export type Resource = {
   pageSize: number;
   /** Creates the rows this resource points at; returns a body factory (n keeps unique keys unique). */
   setup: () => Promise<(n: number) => Record<string, unknown>>;
-  /** A valid partial update. */
-  patch: Record<string, unknown>;
+  /** A valid partial update; append-only resources have none. */
+  patch?: Record<string, unknown>;
+  /** Rows can be added and read, never changed or removed. */
+  appendOnly?: true;
+  /** There is no delete route. */
+  noRemove?: true;
   /** The status-change log doesn't log itself. */
   logsWrites?: false;
-  /** Roles allowed to create, update and delete. Left out, any signed-in user may. Reads are open either way. */
+  /** Roles allowed to create, update and delete. Left out, any signed-in user may. */
   writeRoles?: readonly Role[];
+  /** Roles allowed to read, when not every signed-in user may. */
+  readRoles?: readonly Role[];
+  /** What a delete must say for itself, such as its reason. */
+  removeBody?: Record<string, unknown>;
+  /** What a created row must hold, when the row isn't the body itself: an invoice is made from an order and returned in full. */
+  created?: (body: Record<string, unknown>) => Record<string, unknown>;
 };
 
 /** The configuration resources are edited from the Configuration page's sections. */
 const CONFIGURATION_WRITERS: readonly Role[] = ['Warehouse Management', 'Operations Management'];
+
+const CLIENT_WRITERS: readonly Role[] = [
+  'Operations Management',
+  'Customer Service',
+  'Accounting Operations',
+  'Accounting Management',
+];
+
+const CARRIER_WRITERS: readonly Role[] = ['Operations Management', 'Dispatcher'];
+
+/** Who reads invoices, and who of them writes. */
+const FINANCIAL_READERS: readonly Role[] = ['Operations Management', 'Accounting Operations', 'Accounting Management'];
+const FINANCIAL_WRITERS: readonly Role[] = ['Accounting Operations', 'Accounting Management'];
+
+/** The operations department, who may change documents. Every role may read them. */
+const DOCUMENT_ROLES: readonly Role[] = [
+  'Operations Management',
+  'Warehouse Management',
+  'Warehouse',
+  'Dispatcher',
+  'Customer Service',
+];
+
+/** Who sees and adds orders. */
+const ORDER_ROLES: readonly Role[] = ['Operations Management', 'Dispatcher', 'Customer Service'];
 
 const code = (prefix: string, n: number) => `${prefix}${String(n).padStart(2, '0')}`;
 const at = '2027-01-10T00:00:00.000Z';
@@ -46,11 +84,16 @@ export const resources: Resource[] = [
     pageSize: 20,
     setup: async () => (n) => ({
       name: `Client ${n}`,
-      billingAddress: '1 Billing St',
+      address: '1 Billing St',
+      city: 'Reno',
+      state: 'NV',
+      zip: '89502',
       billingContact: { name: 'Bill', email: 'bill@c.test', phone: '555-0100' },
       shippingContact: { name: 'Ship', email: 'ship@c.test', phone: '555-0101' },
     }),
     patch: { name: 'Renamed client' },
+    writeRoles: CLIENT_WRITERS,
+    noRemove: true,
   },
   {
     path: 'carriers',
@@ -59,96 +102,111 @@ export const resources: Resource[] = [
     pageSize: 20,
     setup: async () => (n) => ({
       name: `Carrier ${n}`,
+      scac: 'ABCD',
       contactName: 'Casey',
       contactPhone: '555-0102',
       contactEmail: 'casey@carrier.test',
-      carrierNumber: `${1000000 + n}`,
-      carrierNumberType: 'usdot',
-      serviceLevels: ['ground'],
+      fmcsaNumber: `${1000000 + n}`,
+      fmcsaType: 'usdot',
+      serviceLevels: ['Standard'],
     }),
-    patch: { serviceLevels: ['ground', 'air'] },
+    patch: { serviceLevels: ['Standard', 'Express'] },
+    writeRoles: CARRIER_WRITERS,
+    noRemove: true,
   },
   {
     path: 'orders',
     entityType: 'order',
     table: schema.orders as SoftDeletable,
-    pageSize: 50,
+    pageSize: 10,
     setup: async () => {
       const client = await createClient();
-      return (n) => ({ po: `PO-${n}`, clientId: client.id, status: 'open', requestedDeliveryAt: at });
+      const address = await createShippingAddress(client.id);
+      const item = await createItem(client.id);
+      return () => ({
+        clientId: client.id,
+        deliveryAddressId: address.id,
+        requestedDeliveryAt: at,
+        items: [{ itemId: item.id, quantity: 5 }],
+      });
     },
-    patch: { status: 'closed' },
+    patch: { status: 'flagged' },
+    writeRoles: ORDER_ROLES,
+    readRoles: [...ORDER_ROLES, 'Accounting Operations', 'Accounting Management'],
+    removeBody: { reason: 'Entered by mistake' },
   },
   {
     path: 'shipments',
     entityType: 'shipment',
     table: schema.shipments as SoftDeletable,
-    pageSize: 50,
+    pageSize: 10,
     setup: async () => {
       const client = await createClient();
       const address = await createShippingAddress(client.id);
       const item = await createItem(client.id);
-      const order = await createOrder(client.id);
-      return () => ({
-        orderId: order.id,
-        clientId: client.id,
-        itemId: item.id,
-        itemCount: 2000,
-        deliveryAddressId: address.id,
-        container: 'pallet',
-        weight: '1500.00',
-        status: 'pending',
-      });
+      const order = await createOrder(client.id, { deliveryAddressId: address.id });
+      await createOrderItem(order.id, item.id, 100);
+      return () => ({ orderId: order.id, itemId: item.id, itemCount: 2, mode: 'Road FTL' });
     },
     patch: { status: 'in transit' },
+    writeRoles: ['Operations Management', 'Dispatcher'],
+    removeBody: { reason: 'Planned in error' },
   },
   {
     path: 'carrier-invoices',
     entityType: 'carrier-invoice',
     table: schema.carrierInvoices as SoftDeletable,
-    pageSize: 50,
+    pageSize: 10,
     setup: async () => {
       const carrier = await createCarrier();
-      return (n) => ({
-        receivedAt: at,
-        deadline: at,
-        carrierId: carrier.id,
-        invoiceNumber: `CI-${n}`,
-        amount: '500.00',
-        status: 'received',
-        url: 'https://files.test/ci.pdf',
-      });
+      return (n) => ({ carrierId: carrier.id, invoiceNumber: `CI-${n}`, amount: 500, deadline: '2027-01-01T12:00:00Z' });
     },
-    patch: { status: 'paid' },
+    created: (body) => ({ invoiceNumber: body.invoiceNumber, carrier: { id: body.carrierId }, amount: '500.00' }),
+    patch: { status: 'flagged' },
+    writeRoles: FINANCIAL_WRITERS,
+    readRoles: FINANCIAL_READERS,
+    removeBody: { reason: 'Entered twice' },
   },
   {
     path: 'invoices',
     entityType: 'invoice',
     table: schema.invoices as SoftDeletable,
-    pageSize: 50,
+    pageSize: 10,
     setup: async () => {
+      // Each invoice is for an order of its own, billed by a carrier invoice.
       const client = await createClient();
-      const order = await createOrder(client.id);
-      return () => ({ clientId: client.id, orderId: order.id, amount: '900.00', status: 'draft' });
+      const address = await createShippingAddress(client.id);
+      const item = await createItem(client.id);
+      const carrier = await createCarrier();
+      const bill = await createCarrierInvoice(carrier.id, { amount: '1000.00' });
+      const orders = await Promise.all(
+        Array.from({ length: 15 }, async () => {
+          const order = await createOrder(client.id, { deliveryAddressId: address.id });
+          await createShipmentFor(order, item.id, { carrierId: carrier.id, carrierInvoiceId: bill.id });
+          return order;
+        }),
+      );
+      return (n) => ({ orderId: orders[(n - 1) % orders.length].id });
     },
-    patch: { status: 'sent' },
+    created: (body) => ({ order: { id: body.orderId } }),
+    // A status that changes nothing else; sending or paying an invoice notes when it happened.
+    patch: { status: 'flagged' },
+    writeRoles: FINANCIAL_WRITERS,
+    readRoles: FINANCIAL_READERS,
+    removeBody: { reason: 'Entered twice' },
   },
   {
     path: 'documents',
     entityType: 'document',
     table: schema.documents as SoftDeletable,
-    pageSize: 50,
+    pageSize: 10,
     setup: async () => {
       const carrier = await createCarrier();
-      return () => ({
-        type: 'carrier insurance',
-        metadata: { expiration: '2027-06-01' },
-        carrierId: carrier.id,
-        url: 'https://files.test/insurance.pdf',
-        status: 'valid',
-      });
+      return () => ({ type: 'carrier insurance', carrierId: carrier.id, status: 'requested' });
     },
-    patch: { status: 'expired' },
+    patch: { status: 'flagged' },
+    writeRoles: DOCUMENT_ROLES,
+    removeBody: { reason: 'Entered by mistake' },
   },
   {
     path: 'items',
@@ -162,6 +220,7 @@ export const resources: Resource[] = [
         sku: `SKU-${n}`,
         stock: 10,
         name: 'Steel pipe',
+        container: 'alone',
         weightLbs: '25.00',
         lengthIn: '120.00',
         widthIn: '4.00',
@@ -199,6 +258,7 @@ export const resources: Resource[] = [
         city: 'Reno',
         state: 'NV',
         zip: '89502',
+        timezone: 'America/Los_Angeles',
       });
     },
     patch: { phone: '555-0199' },
@@ -234,16 +294,13 @@ export const resources: Resource[] = [
     table: schema.statusChangeLog as SoftDeletable,
     pageSize: 50,
     logsWrites: false,
-    setup: async () => {
-      const user = await createUser();
-      return (n) => ({
-        entityType: 'item',
-        entityId: `${n}`,
-        action: 'update',
-        description: 'stock adjusted',
-        userId: user.id,
-      });
-    },
-    patch: { description: 'stock adjusted after recount' },
+    appendOnly: true,
+    // No userId: the entry is always recorded as the signed-in user.
+    setup: async () => (n) => ({
+      entityType: 'item',
+      entityId: `${n}`,
+      action: 'update',
+      description: 'stock adjusted',
+    }),
   },
 ];

@@ -8,6 +8,7 @@ import { ApiKeyGuard } from './auth/api-key.guard.js';
 import { DEFAULT_WINDOW, defaultLimit } from './auth/rate-limits.js';
 import { throttleTracker } from './auth/throttle-tracker.js';
 import { ResourcesModule } from './resources/resources.module.js';
+import { ScheduleModule } from './schedule/schedule.module.js';
 import { SessionsModule } from './sessions/sessions.module.js';
 import { UsersModule } from './users/users.module.js';
 
@@ -25,6 +26,7 @@ import { UsersModule } from './users/users.module.js';
     ResourcesModule,
     SessionsModule,
     UsersModule,
+    ScheduleModule,
   ],
   controllers: [AppController],
   // Global guards run before controller guards, so the key is checked before any session.

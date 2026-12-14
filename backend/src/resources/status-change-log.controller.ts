@@ -1,24 +1,13 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  HttpCode,
-  Inject,
-  Param,
-  ParseIntPipe,
-  Patch,
-  Post,
-  Query,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Get, Inject, Param, ParseIntPipe, Post, Query, UseGuards } from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
+import { z } from 'zod';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { SessionGuard } from '../auth/session.guard.js';
 import type { CrudConfig, SoftDeletable } from '../common/crud/crud.config.js';
 import { crudSchemas, pageQuery } from '../common/crud/crud.schemas.js';
 import { CrudService } from '../common/crud/crud.service.js';
 import { statusChangeLog } from '../db/schema.js';
+import { AUDIT_ACTIONS, AUDIT_ENTITY_TYPES } from '../status-change-log/status-change-log.service.js';
 
 const STATUS_CHANGE_LOG: CrudConfig = {
   entityType: 'status-change-log',
@@ -26,9 +15,20 @@ const STATUS_CHANGE_LOG: CrudConfig = {
   pageSize: 50,
   logsWrites: false,
 };
-const { insert: createBody, update: updateBody } = crudSchemas(STATUS_CHANGE_LOG.table);
+// Who did it is always the signed-in user, never something the request says.
+const { insert: createBody } = crudSchemas(STATUS_CHANGE_LOG.table, {
+  serverSet: ['userId'],
+  fields: {
+    action: z.enum(AUDIT_ACTIONS),
+    entityType: z.enum(AUDIT_ENTITY_TYPES),
+    reason: z.string().trim().min(1).max(100).nullish(),
+  },
+});
 
-/** Every route needs a signed-in session, and each user's requests to a route are rate limited. */
+/**
+ * The audit trail: entries can be added and read, never changed or removed.
+ * Every route needs a signed-in session, and each user's requests to a route are rate limited.
+ */
 @Controller('status-change-log')
 @UseGuards(SessionGuard, ThrottlerGuard)
 export class StatusChangeLogController {
@@ -49,21 +49,6 @@ export class StatusChangeLogController {
     @Body({ schema: createBody }) body: Record<string, unknown>,
     @CurrentUser() userId: string,
   ) {
-    return this.crud.create(STATUS_CHANGE_LOG, userId, body);
-  }
-
-  @Patch(':id')
-  updateStatusChangeLogEntry(
-    @Param('id', ParseIntPipe) id: number,
-    @Body({ schema: updateBody }) body: Record<string, unknown>,
-    @CurrentUser() userId: string,
-  ) {
-    return this.crud.update(STATUS_CHANGE_LOG, userId, id, body);
-  }
-
-  @Delete(':id')
-  @HttpCode(204)
-  deleteStatusChangeLogEntry(@Param('id', ParseIntPipe) id: number, @CurrentUser() userId: string) {
-    return this.crud.remove(STATUS_CHANGE_LOG, userId, id);
+    return this.crud.create(STATUS_CHANGE_LOG, userId, { ...body, userId });
   }
 }

@@ -1,0 +1,161 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "0ba48633-5b07-47d5-8e07-c11e85b08e46",
+  "prevIds": [
+    "c0c38e97-dfcf-4681-a6d4-45ad88179ff4"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "documents",
+        "created_at"
+      ],
+      "writes": [
+        "s|col|public.documents.created_at",
+        "n|col|public.documents.created_at",
+        "e|col|public.documents.created_at"
+      ],
+      "reads": [
+        "n|tbl|public.documents",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "documents",
+        "url"
+      ],
+      "writes": [
+        "s|colprop|public.documents.url.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.documents",
+        "n|sch|public",
+        "n|col|public.documents.url"
+      ],
+      "sqlHash": "8b70ee2ff9bd5aac"
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "documents"
+      ],
+      "writes": [
+        "s|ck|public.documents.documents_type",
+        "n|ck|public.documents.documents_type",
+        "e|ck|public.documents.documents_type",
+        "n|con|public.documents.documents_type"
+      ],
+      "reads": [
+        "n|tbl|public.documents",
+        "n|sch|public",
+        "n|col|public.documents.type"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "documents"
+      ],
+      "writes": [
+        "s|ck|public.documents.documents_status",
+        "n|ck|public.documents.documents_status",
+        "e|ck|public.documents.documents_status",
+        "n|con|public.documents.documents_status"
+      ],
+      "reads": [
+        "n|tbl|public.documents",
+        "n|sch|public",
+        "n|col|public.documents.status"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "documents"
+      ],
+      "writes": [
+        "s|ck|public.documents.documents_has_owner",
+        "n|ck|public.documents.documents_has_owner",
+        "e|ck|public.documents.documents_has_owner",
+        "n|con|public.documents.documents_has_owner"
+      ],
+      "reads": [
+        "n|tbl|public.documents",
+        "n|sch|public",
+        "n|col|public.documents.type",
+        "n|col|public.documents.carrier_id",
+        "n|col|public.documents.client_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "documents",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "documents",
+        "name": "documents_type",
+        "value": "\"type\" in ('bill of lading', 'proof of delivery', 'carrier insurance', 'shipping label', 'packing list', 'custom paperwork')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "documents",
+        "name": "documents_status",
+        "value": "\"status\" in ('requested', 'on file', 'flagged', 'blocked')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "documents",
+        "name": "documents_has_owner",
+        "value": "(\"type\" in ('bill of lading', 'proof of delivery', 'carrier insurance') and \"carrier_id\" is not null) or (\"type\" in ('shipping label', 'packing list', 'custom paperwork') and \"client_id\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"documents\",\"url\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

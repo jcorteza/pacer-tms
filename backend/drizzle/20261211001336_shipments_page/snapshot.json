@@ -1,0 +1,674 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "f090da0c-bc9f-476e-8f34-e94307e86ad0",
+  "prevIds": [
+    "ea761371-fe4b-47c6-bd1d-08803dc03dfc"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "shipment_stops"
+      ],
+      "writes": [
+        "s|tbl|public.shipment_stops",
+        "n|tbl|public.shipment_stops",
+        "e|tbl|public.shipment_stops",
+        "n|rel|public.shipment_stops",
+        "n|type|public.shipment_stops",
+        "n|rel|public.shipment_stops_pkey",
+        "n|rel|public.shipment_stops_position"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "shipments"
+      ],
+      "writes": [
+        "s|fk|public.shipments.shipments_carrier_invoice_id_carrier_invoices_id_fkey",
+        "n|fk|public.shipments.shipments_carrier_invoice_id_carrier_invoices_id_fkey",
+        "e|fk|public.shipments.shipments_carrier_invoice_id_carrier_invoices_id_fkey",
+        "n|con|public.shipments.shipments_carrier_invoice_id_carrier_invoices_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.shipments",
+        "n|sch|public",
+        "e|col|public.shipments.carrier_invoice_id"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "items",
+        "container"
+      ],
+      "writes": [
+        "s|col|public.items.container",
+        "n|col|public.items.container",
+        "e|col|public.items.container"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "shipments",
+        "mode"
+      ],
+      "writes": [
+        "s|col|public.shipments.mode",
+        "n|col|public.shipments.mode",
+        "e|col|public.shipments.mode"
+      ],
+      "reads": [
+        "n|tbl|public.shipments",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "shipments",
+        "pickup_warehouse_id"
+      ],
+      "writes": [
+        "s|col|public.shipments.pickup_warehouse_id",
+        "n|col|public.shipments.pickup_warehouse_id",
+        "e|col|public.shipments.pickup_warehouse_id"
+      ],
+      "reads": [
+        "n|tbl|public.shipments",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "carrier_invoices"
+      ],
+      "writes": [
+        "s|uq|public.carrier_invoices.carrier_invoices_carrier_id",
+        "n|uq|public.carrier_invoices.carrier_invoices_carrier_id",
+        "e|uq|public.carrier_invoices.carrier_invoices_carrier_id",
+        "n|con|public.carrier_invoices.carrier_invoices_carrier_id",
+        "n|rel|public.carrier_invoices_carrier_id"
+      ],
+      "reads": [
+        "n|tbl|public.carrier_invoices",
+        "n|sch|public",
+        "n|col|public.carrier_invoices.carrier_id",
+        "n|col|public.carrier_invoices.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "shipment_stops"
+      ],
+      "writes": [
+        "s|fk|public.shipment_stops.shipment_stops_shipment_id_shipments_id_fkey",
+        "n|fk|public.shipment_stops.shipment_stops_shipment_id_shipments_id_fkey",
+        "e|fk|public.shipment_stops.shipment_stops_shipment_id_shipments_id_fkey",
+        "n|con|public.shipment_stops.shipment_stops_shipment_id_shipments_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.shipment_stops",
+        "n|sch|public",
+        "n|tbl|public.shipments",
+        "n|sch|public",
+        "n|col|public.shipment_stops.shipment_id",
+        "n|col|public.shipments.id",
+        "e|uniqueness|public.shipments.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "shipments"
+      ],
+      "writes": [
+        "s|fk|public.shipments.shipments_pickup_warehouse_id_warehouse_codes_id_fkey",
+        "n|fk|public.shipments.shipments_pickup_warehouse_id_warehouse_codes_id_fkey",
+        "e|fk|public.shipments.shipments_pickup_warehouse_id_warehouse_codes_id_fkey",
+        "n|con|public.shipments.shipments_pickup_warehouse_id_warehouse_codes_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.shipments",
+        "n|sch|public",
+        "n|tbl|public.warehouse_codes",
+        "n|sch|public",
+        "n|col|public.shipments.pickup_warehouse_id",
+        "n|col|public.warehouse_codes.id",
+        "e|uniqueness|public.warehouse_codes.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "shipments"
+      ],
+      "writes": [
+        "s|fk|public.shipments.shipments_carrier_invoice_fkey",
+        "n|fk|public.shipments.shipments_carrier_invoice_fkey",
+        "e|fk|public.shipments.shipments_carrier_invoice_fkey",
+        "n|con|public.shipments.shipments_carrier_invoice_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.shipments",
+        "n|sch|public",
+        "n|tbl|public.carrier_invoices",
+        "n|sch|public",
+        "n|col|public.shipments.carrier_id",
+        "n|col|public.shipments.carrier_invoice_id",
+        "n|col|public.carrier_invoices.carrier_id",
+        "n|col|public.carrier_invoices.id",
+        "e|uniqueness|public.carrier_invoices.carrier_id.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "items"
+      ],
+      "writes": [
+        "s|ck|public.items.items_container",
+        "n|ck|public.items.items_container",
+        "e|ck|public.items.items_container",
+        "n|con|public.items.items_container"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.items.container"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "shipments"
+      ],
+      "writes": [
+        "s|ck|public.shipments.shipments_status",
+        "n|ck|public.shipments.shipments_status",
+        "e|ck|public.shipments.shipments_status",
+        "n|con|public.shipments.shipments_status"
+      ],
+      "reads": [
+        "n|tbl|public.shipments",
+        "n|sch|public",
+        "n|col|public.shipments.status"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "shipments"
+      ],
+      "writes": [
+        "s|ck|public.shipments.shipments_mode",
+        "n|ck|public.shipments.shipments_mode",
+        "e|ck|public.shipments.shipments_mode",
+        "n|con|public.shipments.shipments_mode"
+      ],
+      "reads": [
+        "n|tbl|public.shipments",
+        "n|sch|public",
+        "n|col|public.shipments.mode"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "shipments"
+      ],
+      "writes": [
+        "s|ck|public.shipments.shipments_container",
+        "n|ck|public.shipments.shipments_container",
+        "e|ck|public.shipments.shipments_container",
+        "n|con|public.shipments.shipments_container"
+      ],
+      "reads": [
+        "n|tbl|public.shipments",
+        "n|sch|public",
+        "n|col|public.shipments.container"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "shipments"
+      ],
+      "writes": [
+        "s|ck|public.shipments.shipments_item_count",
+        "n|ck|public.shipments.shipments_item_count",
+        "e|ck|public.shipments.shipments_item_count",
+        "n|con|public.shipments.shipments_item_count"
+      ],
+      "reads": [
+        "n|tbl|public.shipments",
+        "n|sch|public",
+        "n|col|public.shipments.item_count"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "shipments"
+      ],
+      "writes": [
+        "s|ck|public.shipments.shipments_invoice_has_carrier",
+        "n|ck|public.shipments.shipments_invoice_has_carrier",
+        "e|ck|public.shipments.shipments_invoice_has_carrier",
+        "n|con|public.shipments.shipments_invoice_has_carrier"
+      ],
+      "reads": [
+        "n|tbl|public.shipments",
+        "n|sch|public",
+        "n|col|public.shipments.carrier_invoice_id",
+        "n|col|public.shipments.carrier_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "shipment_stops",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "container",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shipment_stops",
+        "name": "id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": {
+          "type": "always",
+          "name": "shipment_stops_id_seq",
+          "increment": "1",
+          "startWith": "1",
+          "minValue": "1",
+          "maxValue": "2147483647",
+          "cache": 1,
+          "cycle": false
+        },
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shipment_stops",
+        "name": "shipment_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shipment_stops",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shipment_stops",
+        "name": "label",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shipment_stops",
+        "name": "latitude",
+        "type": "numeric(9,6)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shipment_stops",
+        "name": "longitude",
+        "type": "numeric(9,6)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shipments",
+        "name": "mode",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shipments",
+        "name": "pickup_warehouse_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shipment_stops",
+        "name": "shipment_stops_shipment_id_shipments_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "shipment_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "shipments",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shipments",
+        "name": "shipments_pickup_warehouse_id_warehouse_codes_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "pickup_warehouse_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "warehouse_codes",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shipments",
+        "name": "shipments_carrier_invoice_fkey",
+        "nameExplicit": true,
+        "columns": [
+          "carrier_id",
+          "carrier_invoice_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "carrier_invoices",
+        "columnsTo": [
+          "carrier_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shipment_stops",
+        "name": "shipment_stops_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "carrier_invoices",
+        "name": "carrier_invoices_carrier_id",
+        "nameExplicit": true,
+        "columns": [
+          "carrier_id",
+          "id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shipment_stops",
+        "name": "shipment_stops_position",
+        "nameExplicit": true,
+        "columns": [
+          "shipment_id",
+          "position"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "items_container",
+        "value": "\"container\" in ('box', 'crate', 'pallet', 'alone')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shipment_stops",
+        "name": "shipment_stops_position_from_one",
+        "value": "\"position\" >= 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shipment_stops",
+        "name": "shipment_stops_latitude",
+        "value": "\"latitude\" between -90 and 90",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shipment_stops",
+        "name": "shipment_stops_longitude",
+        "value": "\"longitude\" between -180 and 180",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shipments",
+        "name": "shipments_status",
+        "value": "\"status\" in ('pending', 'incoming', 'in transit', 'arrived', 'delayed', 'flagged', 'delivered')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shipments",
+        "name": "shipments_mode",
+        "value": "\"mode\" in ('Road FTL', 'Road LTL', 'Reefer', 'Drayage', 'Rail intermodal', 'Ocean FCL', 'Ocean LCL', 'Air')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shipments",
+        "name": "shipments_container",
+        "value": "\"container\" in ('box', 'crate', 'pallet', 'alone')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shipments",
+        "name": "shipments_item_count",
+        "value": "\"item_count\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shipments",
+        "name": "shipments_invoice_has_carrier",
+        "value": "\"carrier_invoice_id\" is null or \"carrier_id\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"shipments\",\"shipments_carrier_invoice_id_carrier_invoices_id_fkey\"]"
+    }
+  ]
+}

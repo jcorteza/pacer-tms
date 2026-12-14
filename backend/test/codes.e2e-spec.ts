@@ -30,6 +30,7 @@ const siteBody = async (name = 'Central DC') => ({
   city: 'Columbus',
   state: 'OH',
   zip: '43228',
+  timezone: 'America/New_York',
 });
 
 describe('generated codes', () => {

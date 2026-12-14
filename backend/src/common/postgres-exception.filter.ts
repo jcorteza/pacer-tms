@@ -11,16 +11,28 @@ const STATUS_BY_SQLSTATE: Record<string, () => Error> = {
   '22P02': () => new BadRequestException('A value has an invalid format'),
 };
 
-type DriverError = { code?: string; cause?: { code?: string } };
+/** Rules a person can break by what they type, so the message says which. These take priority over the above. */
+const ERROR_BY_CONSTRAINT: Record<string, () => Error> = {
+  carriers_live_name: () => new ConflictException('A carrier with this name already exists'),
+  carrier_invoices_live_number: () => new ConflictException('That carrier has already sent an invoice with this number'),
+  invoices_live_order: () => new ConflictException('This order already has an invoice'),
+  clients_live_name: () => new ConflictException('A client with this name already exists'),
+  users_email_key: () => new ConflictException('Email is already used by another user'),
+  users_not_own_manager: () => new BadRequestException('Manager cannot be the user themselves'),
+};
 
-/** Drizzle wraps the driver error, so the SQLSTATE is on `cause` when present. */
-const sqlState = (error: DriverError) => error.cause?.code ?? error.code;
+type PostgresError = { code?: string; constraint?: string };
+type DriverError = PostgresError & { cause?: PostgresError };
+
+/** Drizzle wraps the driver error, so Postgres's details are on `cause` when present. */
+const postgresError = (error: DriverError): PostgresError => error.cause ?? error;
 
 /** Turns known database failures into 4xx responses; everything else keeps Nest's default handling. */
 @Catch()
 export class PostgresExceptionFilter extends BaseExceptionFilter {
   override catch(error: unknown, host: ArgumentsHost) {
-    const toHttp = STATUS_BY_SQLSTATE[sqlState(error as DriverError) ?? ''];
+    const { code = '', constraint = '' } = postgresError(error as DriverError) ?? {};
+    const toHttp = ERROR_BY_CONSTRAINT[constraint] ?? STATUS_BY_SQLSTATE[code];
     super.catch(toHttp ? toHttp() : error, host);
   }
 }

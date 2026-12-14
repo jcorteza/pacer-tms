@@ -24,6 +24,8 @@ const SHIPPING_ADDRESSES: CrudConfig = {
   entityType: 'shipping-address',
   table: shippingAddresses as SoftDeletable,
   pageSize: 50,
+  // Orders show where they're going.
+  alsoClears: ['order', 'shipment'],
 };
 const { insert: createBody, update: updateBody } = crudSchemas(SHIPPING_ADDRESSES.table);
 

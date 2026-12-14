@@ -1,0 +1,1 @@
+ALTER TABLE "status_change_log" ADD COLUMN "reason" text;

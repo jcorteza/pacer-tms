@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "62332b02-c5f5-4494-9d64-0872070d3a13",
+  "prevIds": [
+    "692f5819-f3cc-47bb-814e-92e9091a9953"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "status_change_log",
+        "reason"
+      ],
+      "writes": [
+        "s|col|public.status_change_log.reason",
+        "n|col|public.status_change_log.reason",
+        "e|col|public.status_change_log.reason"
+      ],
+      "reads": [
+        "n|tbl|public.status_change_log",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "status_change_log",
+        "name": "reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

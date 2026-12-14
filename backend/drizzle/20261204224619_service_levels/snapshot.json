@@ -1,0 +1,38 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "c0c38e97-dfcf-4681-a6d4-45ad88179ff4",
+  "prevIds": [
+    "b6a9b40f-6d5f-4ae0-8fe7-c3490ae4add1"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "carriers"
+      ],
+      "writes": [
+        "s|ck|public.carriers.carriers_service_levels"
+      ],
+      "reads": [
+        "n|tbl|public.carriers",
+        "n|sch|public",
+        "n|col|public.carriers.service_levels",
+        "e|col|public.carriers.service_levels"
+      ],
+      "sqlHash": "af5fe68b2c7a9ef0"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"carriers\",\"carriers_service_levels\"]",
+      "set": {
+        "value": "\"service_levels\" <@ array['Standard', 'Expedited', 'Same-day', 'Threshold', 'White glove', 'Deferred', 'Express', 'Express direct']::text[]"
+      }
+    }
+  ]
+}
