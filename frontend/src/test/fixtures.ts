@@ -222,6 +222,7 @@ const documentRow = (id: number, type: string, status: string, company: string, 
     orderId: null,
     shipmentId: null,
     url: null as string | null,
+    notes: null as string | null,
     createdAt: '2026-11-12T12:00:00.000Z',
     ...over,
   }
@@ -307,6 +308,7 @@ const shipmentRow = (id: number, status: string, over: Record<string, unknown> =
   // 09:00 in Portland on the 18th: 02:00 on the 19th, 17:00Z, for the viewer in Tokyo.
   estimatedDeliveryAt: null as string | null,
   carrierInvoiceId: null as number | null,
+  notes: null as string | null,
   ...over,
 })
 

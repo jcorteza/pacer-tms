@@ -69,7 +69,7 @@ export function CarrierForm({ values, errors, onChange }: Props) {
         <h3>Routes covered</h3>
         {values.routes.map((route, i) => (
           // The list has no ids, and rows are only added at the end or removed.
-          <div key={i} className="route-row">
+          <div key={i} className="row route-row">
             <TextField
               label={`Route ${i + 1}`}
               value={route}

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { createOrder } from '../../api/orders.ts'
 import type { Client, Item, ShippingAddress } from '../../api/types.ts'
 import { useAuth } from '../../auth/useAuth.ts'
-import { SelectField, TextField } from '../../components/fields.tsx'
+import { FieldError, SelectField, TextField } from '../../components/fields.tsx'
 import { Icon } from '../../components/Icon.tsx'
 import { Modal } from '../../components/Modal.tsx'
 import { ClientDialog } from '../clients/ClientDialog.tsx'
@@ -143,7 +143,7 @@ export function AddOrderDialog({ lookups, canAddClients, onLookupsChange, onClos
             const weight = lineWeight(line, items)
             const number = index + 1
             return (
-              <div key={index} className="item-line">
+              <div key={index} className="row item-line">
                 <SelectField
                   label={`Item ${number}`}
                   required
@@ -173,7 +173,7 @@ export function AddOrderDialog({ lookups, canAddClients, onLookupsChange, onClos
               </div>
             )
           })}
-          {errors.lines && <p className="error-text">{errors.lines}</p>}
+          <FieldError error={errors.lines} />
           <div>
             <button
               type="button"

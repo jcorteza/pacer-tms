@@ -63,6 +63,7 @@ export type DocumentRow = {
   shipmentId: number | null
   /** Where the file is stored; null when there is none. */
   url: string | null
+  notes: string | null
   createdAt: string
 }
 
@@ -76,6 +77,7 @@ export type DocumentChanges = {
   status?: DocumentStatus
   carrierId?: number
   clientId?: string
+  notes?: string | null
   file?: DocumentFile
 }
 
@@ -294,6 +296,7 @@ export type ShipmentRow = {
 export type RouteStop = { label: string; latitude: number; longitude: number }
 export type ShipmentDetails = ShipmentRow & {
   client: string
+  notes: string | null
   stops: (RouteStop & { position: number })[]
   carrierInvoice: { id: number; invoiceNumber: string } | null
   /** The invoices of the shipment's carrier, which it may be linked to. */
@@ -307,6 +310,7 @@ export type ShipmentChanges = {
   pickupWarehouseId?: number | null
   estimatedDeliveryAt?: string | null
   carrierInvoiceId?: number | null
+  notes?: string | null
   /** Why, for the audit log only. Needed to take a delivered shipment back to being active. */
   reason?: string
 }

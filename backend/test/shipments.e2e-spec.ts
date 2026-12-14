@@ -373,6 +373,25 @@ describe('changing a shipment', () => {
     expect(res.body).toMatchObject({ status: 'delayed', mode: 'Road LTL', pickup: { id: warehouse.id }, estimatedDeliveryAt: '2026-11-21T01:00:00.000Z' });
   });
 
+  it('keeps notes, without the spaces around them, and clears them', async () => {
+    const { shipment } = await booked();
+    expect((await get(`/shipments/${shipment.id}`)).body.notes).toBeNull();
+
+    await patch(shipment.id, { notes: '  Dock closes at 4  ' }, 200);
+    expect((await get(`/shipments/${shipment.id}`)).body.notes).toBe('Dock closes at 4');
+
+    await patch(shipment.id, { notes: null }, 200);
+    expect((await get(`/shipments/${shipment.id}`)).body.notes).toBeNull();
+  });
+
+  it.each(ACCOUNTING)('refuses %s changing the notes', async (role) => {
+    const { shipment } = await booked();
+
+    await patch(shipment.id, { notes: 'Dock closes at 4' }, 403, role);
+
+    expect((await get(`/shipments/${shipment.id}`)).body.notes).toBeNull();
+  });
+
   it('assigns a carrier that offers the shipment’s mode, and clears it again', async () => {
     const { shipment, carrier } = await booked();
 
@@ -398,6 +417,7 @@ describe('changing a shipment', () => {
     ['a count of its own', { itemCount: 3 }],
     ['an item of its own', { itemId: 1 }],
     ['an estimate with no offset', { estimatedDeliveryAt: '2026-11-20' }],
+    ['blank notes', { notes: '  ' }],
     ['nothing at all', {}],
   ])('given %s, responds 400 and changes nothing', async (_case, change) => {
     const { shipment } = await booked();
@@ -528,6 +548,46 @@ describe('changing a shipment', () => {
 
       await patch(shipment.id, { status: 'delivered' }, 403, role);
       await patch(shipment.id, { status: 'delivered', carrierInvoiceId: invoice.id }, 403, role);
+
+      expect((await db.select().from(shipments).where(eq(shipments.id, shipment.id)))[0]).toMatchObject({ carrierInvoiceId: null, status: 'pending' });
+    });
+
+    describe('given someone who both plans and links invoices', () => {
+      const patchAsBoth = async (id: number, change: object, status: number) =>
+        api().patch(`/shipments/${id}`).set((await signedIn({ roles: ['Dispatcher', 'Accounting Operations'] })).header).send(change).expect(status);
+
+      it('saves the link together with other changes', async () => {
+        const { shipment, invoice } = await invoiced();
+
+        const res = await patchAsBoth(shipment.id, { carrierInvoiceId: invoice.id, status: 'delayed', notes: 'Dock closes at 4' }, 200);
+
+        expect(res.body).toMatchObject({ carrierInvoice: { id: invoice.id }, status: 'delayed', notes: 'Dock closes at 4' });
+      });
+
+      it("keeps the new carrier's invoice when both are set at once", async () => {
+        const { shipment, invoiceFor } = await invoiced();
+        const second = await createCarrier({ name: 'Second', modes: ['Road FTL'] });
+        const theirs = await invoiceFor(second.id);
+
+        const res = await patchAsBoth(shipment.id, { carrierId: second.id, carrierInvoiceId: theirs.id }, 200);
+
+        expect(res.body).toMatchObject({ carrier: { id: second.id }, carrierInvoice: { id: theirs.id } });
+      });
+
+      it("refuses the old carrier's invoice with a new carrier, changing nothing", async () => {
+        const { shipment, carrier, invoice } = await invoiced();
+        const second = await createCarrier({ name: 'Second', modes: ['Road FTL'] });
+
+        await patchAsBoth(shipment.id, { carrierId: second.id, carrierInvoiceId: invoice.id }, 400);
+
+        expect((await db.select().from(shipments).where(eq(shipments.id, shipment.id)))[0]).toMatchObject({ carrierId: carrier.id, carrierInvoiceId: null });
+      });
+    });
+
+    it.each(PLANNERS)('refuses %s linking one along with a change they may make', async (role) => {
+      const { shipment, invoice } = await invoiced();
+
+      await patch(shipment.id, { status: 'delayed', carrierInvoiceId: invoice.id }, 403, role);
 
       expect((await db.select().from(shipments).where(eq(shipments.id, shipment.id)))[0]).toMatchObject({ carrierInvoiceId: null, status: 'pending' });
     });

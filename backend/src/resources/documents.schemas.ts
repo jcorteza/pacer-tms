@@ -7,6 +7,7 @@ export const documentFields = {
   status: z.enum(DOCUMENT_STATUSES),
   carrierId: z.number().int().nullish(),
   clientId: z.uuid().nullish(),
+  notes: z.string().trim().min(1).nullish(),
   // Not a column: the file's name and type, until files are stored (see document-storage.ts).
   file: z.strictObject({ name: z.string().trim().min(1), type: z.enum(['application/pdf', 'image/png', 'image/jpeg']) }).optional(),
 };

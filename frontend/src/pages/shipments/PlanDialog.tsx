@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { planShipments } from '../../api/shipments.ts'
 import type { CarrierMode, UnplannedOrder } from '../../api/types.ts'
 import { useAuth } from '../../auth/useAuth.ts'
-import { SelectField, TextField } from '../../components/fields.tsx'
+import { FieldError, SelectField, TextField } from '../../components/fields.tsx'
 import { unitsLabel } from '../../components/format.ts'
 import { Modal } from '../../components/Modal.tsx'
 import { MODE_OPTIONS } from '../carriers/form.ts'
@@ -90,7 +90,7 @@ export function PlanDialog({ order, onClose, onPlanned }: Props) {
               // Numbered across the whole order: the lines are kept grouped by item, so their place is their number.
               <fieldset className="plan-shipment" key={index} aria-label={`${item.name}, shipment ${index + 1}`}>
                 <legend>{`Shipment ${index + 1}`}</legend>
-                <div className="plan-line">
+                <div className="row plan-line">
                   <TextField
                     label="Count"
                     inputMode="numeric"
@@ -107,7 +107,7 @@ export function PlanDialog({ order, onClose, onPlanned }: Props) {
                 </div>
               </fieldset>
             ))}
-            {shown && found.byItem[item.itemId] && <p className="error">{found.byItem[item.itemId]}</p>}
+            <FieldError error={shown ? found.byItem[item.itemId] : undefined} />
             <div>
               <button type="button" className="btn-secondary" onClick={() => split(item.itemId)}>
                 Split into more shipments

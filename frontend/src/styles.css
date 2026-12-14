@@ -118,10 +118,16 @@ h1, h2 { margin: 0; }
  * The spacing is margins, as a row gap would also open space under empty tracks.
  */
 .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); column-gap: 12px; margin-bottom: -12px; }
-.row > .field { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 0; margin-bottom: 12px; }
+.row > .field { display: grid; grid-row: span 4; grid-template: subgrid / minmax(0, 1fr); row-gap: 0; margin-bottom: 12px; }
 .row > .field > * + * { margin-top: 6px; }
 .row > .field > .label { align-self: end; }
 .row > .field > .error { align-self: start; }
+/*
+ * A line of fields that ends in a button or a figure: give it `.row` and a class that sets only its columns.
+ * Whatever isn't a field sits level with the inputs, however long the messages under them are.
+ */
+.row:has(> :not(.field)) > .field { grid-row: 1 / span 4; }
+.row > :not(.field) { grid-row: 2; margin-top: 6px; align-self: center; }
 .label { font-size: 13px; line-height: 18px; font-weight: 600; }
 .hint { font-size: 12px; line-height: 16px; color: var(--ink-muted); }
 .error { display: flex; gap: 6px; align-items: flex-start; font-size: 13px; line-height: 18px; font-weight: 700; color: var(--ink); }
@@ -374,8 +380,7 @@ span.open-slot { margin-bottom: 2px; padding: 0 4px; border: 1px dashed currentC
 .day-picks legend { margin-bottom: 6px; padding: 0; font-size: 13px; font-weight: 700; }
 .preset-btn { display: flex; flex-direction: column; align-items: flex-start; padding: 6px 12px; }
 .preset-btn:disabled, .btn-secondary:disabled { background: var(--disabled-bg); border-color: var(--disabled-border); color: var(--disabled-ink); cursor: not-allowed; }
-.add-person { display: flex; align-items: flex-end; gap: 8px; }
-.add-person .field { flex: 1; }
+.add-person { grid-template-columns: minmax(0, 1fr) auto; }
 .audit-preview { padding: 10px; border-radius: var(--radius-md); background: var(--msg-info-bg); font-size: 12px; line-height: 16px; }
 
 /* Tables whose rows open something. */
@@ -419,11 +424,10 @@ textarea.input { padding: 10px 12px; resize: vertical; }
 .detail { flex: 1 1 12rem; }
 .detail dd { margin: 0; }
 .plain-list { margin: 0; padding: 0; list-style: none; }
-.route-row { display: flex; align-items: flex-end; gap: 8px; }
-.route-row > .field { flex: 1; }
+.route-row { grid-template-columns: minmax(0, 1fr) auto; }
 /* The $ sits inside the box, so the box is drawn around both. */
 .money { display: flex; align-items: center; gap: 6px; padding-left: 12px; border: 1px solid var(--control-border); border-radius: var(--radius-md); background: var(--surface-card); color: var(--ink-muted); }
-.money .input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; text-align: right; }
+.money .input { flex: 1; min-width: 0; min-height: calc(var(--control) - 2px); border: 0; outline: 0; background: transparent; text-align: right; }
 .money:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
 .money:has([aria-invalid="true"]) { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
 .money .input[aria-invalid="true"] { box-shadow: none; }
@@ -452,10 +456,9 @@ textarea.input { padding: 10px 12px; resize: vertical; }
 /* Orders: the page's actions, and the Add order dialog's item lines and address form. */
 .header-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .dashed { border-style: dashed; display: inline-flex; align-items: center; gap: 8px; }
-.item-line { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto auto; gap: 12px; align-items: end; }
-.item-weight { min-width: 5rem; text-align: right; padding-bottom: 12px; color: var(--ink-muted); }
+.item-line { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto auto; }
+.item-weight { min-width: 5rem; text-align: right; color: var(--ink-muted); }
 .address-form { display: flex; flex-direction: column; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-subtle); }
-.error-text { margin: 0; color: var(--ink); font-weight: 600; }
 .modal-section .table { margin: 0; }
 
 /* Any button or link that holds an icon lines it up with its words, whatever its other styling. */
@@ -467,8 +470,11 @@ textarea.input { padding: 10px 12px; resize: vertical; }
 .reopen-reason { margin: 0 0 12px 4px; padding-left: 14px; border-left: 3px solid var(--brand); }
 .plan-shipment { margin: 0; padding: 0; border: 0; min-width: 0; }
 .plan-shipment legend { padding: 0; margin-bottom: 6px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--ink-muted); }
-.plan-line { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; gap: 12px; align-items: end; }
-.stop-line { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 12px; align-items: end; }
+.plan-line { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; }
+.stop-line { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; }
+/* With no button to remove the line, the fields reach the edge. */
+.plan-line:not(:has(> button)) { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.stop-line:not(:has(> button)) { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); }
 
 /* A link from one record to another. */
 .record-link { color: var(--brand); font-weight: 700; text-decoration: underline; }
@@ -493,10 +499,11 @@ textarea.input { padding: 10px 12px; resize: vertical; }
 /* A toggle group sits at its own width in a field, not the width of the row. */
 .field > .toggle-group { align-self: flex-start; }
 /* Filters that sit at the left at their own widths, not stretched across the card. */
-.filters-left { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 24px; }
+.filters-left { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px 24px; }
 .filters-left > .field { flex: 0 0 auto; }
 .filters-left > .field:last-child { width: 20rem; max-width: 100%; }
-.extend-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 24px; }
+/* Lined up from the top, so an error under the date leaves the buttons beside it where they are. */
+.extend-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 24px; }
 .extend-row > .field { flex: 0 0 auto; }
 .extend-row > .field.date-field { width: 12rem; }
 

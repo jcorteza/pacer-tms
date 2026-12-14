@@ -109,12 +109,12 @@ export class ShipmentsService {
     return live;
   }
 
-  /** The shipment's client, route and carrier invoice, and the invoices its carrier could be linked to. */
+  /** The shipment's client, notes, route and carrier invoice, and the invoices its carrier could be linked to. */
   private async loadOne(id: number) {
     const [row] = await this.selectRows(and(isNull(shipments.deletedAt), eq(shipments.id, id)));
     if (!row) return undefined;
-    const [{ client }] = await this.db
-      .select({ client: clients.name })
+    const [{ client, notes }] = await this.db
+      .select({ client: clients.name, notes: shipments.notes })
       .from(shipments)
       .innerJoin(clients, eq(shipments.clientId, clients.id))
       .where(eq(shipments.id, id));
@@ -133,6 +133,7 @@ export class ShipmentsService {
     return {
       ...row,
       client,
+      notes,
       stops: stops.map((stop) => ({ ...stop, latitude: Number(stop.latitude), longitude: Number(stop.longitude) })),
       carrierInvoice: invoiceOptions.find((invoice) => invoice.id === row.carrierInvoiceId) ?? null,
       invoiceOptions,
@@ -239,17 +240,16 @@ export class ShipmentsService {
   }
 
   /**
-   * Changes a shipment. Planners change everything but the carrier invoice, which only accounting links, and nothing
-   * else. A carrier must offer the shipment's mode, and its invoice must be that carrier's, so changing the carrier
-   * drops the link.
+   * Changes a shipment. Only accounting links the carrier invoice and only planners change the rest, so a change to
+   * both needs both roles. A carrier must offer the shipment's mode, and its invoice must be that carrier's, so
+   * changing the carrier drops the link unless one of the new carrier's invoices comes with it.
    */
   async update(userId: string, id: number, { reason, ...changes }: ShipmentChanges) {
     const roles = await rolesOf(this.db, userId);
-    if ('carrierInvoiceId' in changes) {
-      if (!hasAnyRole(roles, SHIPMENT_INVOICE_LINKERS) || Object.keys(changes).length > 1) throw new ForbiddenException('Your role cannot make this change');
-    } else if (!hasAnyRole(roles, SHIPMENT_PLANNERS)) {
-      throw new ForbiddenException('Your role cannot change shipments');
-    }
+    const linksInvoice = 'carrierInvoiceId' in changes;
+    const changesShipment = Object.keys(changes).some((key) => key !== 'carrierInvoiceId');
+    if (linksInvoice && !hasAnyRole(roles, SHIPMENT_INVOICE_LINKERS)) throw new ForbiddenException('Your role cannot link carrier invoices');
+    if (changesShipment && !hasAnyRole(roles, SHIPMENT_PLANNERS)) throw new ForbiddenException('Your role cannot change shipments');
 
     const [current] = await this.db
       .select({ status: shipments.status, mode: shipments.mode, carrierId: shipments.carrierId, carrierInvoiceId: shipments.carrierInvoiceId })
@@ -281,7 +281,7 @@ export class ShipmentsService {
         .where(and(eq(carrierInvoices.id, changes.carrierInvoiceId), eq(carrierInvoices.carrierId, carrierId), isNull(carrierInvoices.deletedAt)));
       if (!invoice) throw new BadRequestException("That is not one of the shipment's carrier's invoices");
     }
-    if ('carrierId' in changes && changes.carrierId !== current.carrierId) values.carrierInvoiceId = null;
+    if (carrierId !== current.carrierId && !linksInvoice) values.carrierInvoiceId = null;
 
     await this.crud.update(SHIPMENTS, userId, id, values, reason);
     return this.get(id);

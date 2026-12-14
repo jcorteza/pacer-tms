@@ -247,6 +247,7 @@ describe('saving a document', () => {
     ['a company of the wrong kind', { type: 'shipping label' }],
     ['a company that does not exist', { carrierId: 999 }],
     ['a link of its own', { url: 'https://elsewhere.test/x.pdf' }],
+    ['blank notes', { notes: '  ' }],
     ['a file that is not a PDF or image', { file: { name: 'a.docx', type: 'application/msword' } }],
   ])('given %s, responds 400', async (_case, change) => {
     const { carrierId } = await parties();
@@ -267,6 +268,18 @@ describe('saving a document', () => {
       .expect(201);
 
     expect(res.body).toMatchObject({ status: 'on file', url: null });
+  });
+
+  it('keeps notes, without the spaces around them, and clears them', async () => {
+    const { carrierId } = await parties();
+    const doc = await createDocument({ carrierId });
+    const save = async (notes: string | null) => api().patch(`/documents/${doc.id}`).set(await writer()).send({ notes }).expect(200);
+
+    await save('  Page 2 is unreadable  ');
+    expect((await list()).data[0].notes).toBe('Page 2 is unreadable');
+
+    await save(null);
+    expect((await list()).data[0].notes).toBeNull();
   });
 
   it('shows an edit on the next read, including a change of type and company', async () => {

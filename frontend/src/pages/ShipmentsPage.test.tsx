@@ -522,6 +522,39 @@ describe('shipments page', () => {
       expect(field('Status')).toHaveValue('flagged')
     })
 
+    it('has a section for notes, apart from the status', async () => {
+      const { user } = await open()
+      await openShipment(user)
+
+      expect(dialog().getByRole('heading', { level: 3, name: 'Notes' })).toBeInTheDocument()
+      expect(field('Notes').closest('.titled-field')).not.toBeNull()
+      expect(field('Notes').closest('section')).not.toBe(field('Status').closest('section'))
+    })
+
+    it('adds notes, shows them when it is opened again, and clears them', async () => {
+      const { api, user } = await open()
+      await openShipment(user, 'ORD-14-36')
+      expect(field('Notes')).toHaveValue('')
+
+      await user.type(field('Notes'), '  Dock closes at 4  ')
+      await press(user, 'Save changes')
+      await noDialog()
+      await openShipment(user, 'ORD-14-36')
+      expect(field('Notes')).toHaveValue('Dock closes at 4')
+      await user.clear(field('Notes'))
+      await press(user, 'Save changes')
+
+      await noDialog()
+      expect(api.saves.map((save) => save.body)).toEqual([{ notes: 'Dock closes at 4' }, { notes: null }])
+    })
+
+    it('shows the notes to accounting without letting them change', async () => {
+      const { user } = await open({}, accounting)
+      await openShipment(user)
+
+      expect(field('Notes')).toBeDisabled()
+    })
+
     it('is read-only for roles that may not plan, with nothing to save', async () => {
       const { user } = await open({}, warehouse)
       await openShipment(user)

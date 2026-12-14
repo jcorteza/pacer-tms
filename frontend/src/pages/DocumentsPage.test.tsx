@@ -58,6 +58,7 @@ describe('documents page', () => {
 
       expect(field('Type')).toBeDisabled()
       expect(field('Status')).toBeDisabled()
+      expect(field('Notes')).toBeDisabled()
       expect(dialog().queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument()
     })
   })
@@ -261,6 +262,34 @@ describe('documents page', () => {
       expect(options('Status')).toEqual(['Requested', 'On file', 'Flagged', 'Blocked'])
     })
 
+    it('names the status once, with the notes in a section of their own after it', async () => {
+      const { user } = await open()
+      await openRow(user, 'BOL-13')
+
+      const headings = dialog().getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)
+      expect(headings.slice(-2)).toEqual(['Status', 'Notes'])
+      // The heading is the visible title; the field's own label is kept for screen readers only.
+      for (const name of ['Status', 'Notes']) expect(field(name).closest('.titled-field')).not.toBeNull()
+      expect(field('Notes').closest('section')).not.toBe(field('Status').closest('section'))
+    })
+
+    it('adds notes, shows them when it is opened again, and clears them', async () => {
+      const { api, user } = await open()
+      await openRow(user, 'BOL-13')
+      expect(field('Notes')).toHaveValue('')
+
+      await user.type(field('Notes'), '  Page 2 is unreadable  ')
+      await press(user, 'Save changes')
+      await noDialog()
+      await openRow(user, 'BOL-13')
+      await waitFor(() => expect(field('Notes')).toHaveValue('Page 2 is unreadable'))
+      await user.clear(field('Notes'))
+      await press(user, 'Save changes')
+
+      await noDialog()
+      expect(api.saves.map((save) => save.body)).toEqual([{ notes: 'Page 2 is unreadable' }, { notes: null }])
+    })
+
     it('opens from the keyboard', async () => {
       const { user } = await open()
 
@@ -358,6 +387,19 @@ describe('documents page', () => {
         { method: 'POST', path: '/documents', body: { type: 'packing list', status: 'requested', clientId: 'c-maple' } },
       ])
       expect(await screen.findByRole('row', { name: /PKL-99/ })).toBeInTheDocument()
+    })
+
+    it('sends the notes with a new document', async () => {
+      const { api, user } = await open()
+      await user.click(screen.getByRole('button', { name: 'Add document' }))
+      await user.selectOptions(field('Type'), 'Packing list')
+      await waitFor(() => expect(options('Client')).toContain('Maple & Birch Retail'))
+      await user.selectOptions(field('Client'), 'c-maple')
+      await user.type(field('Notes'), 'Asked for it by phone')
+      await press(user, 'Add document')
+
+      await noDialog()
+      expect(api.saves[0].body).toEqual({ type: 'packing list', status: 'requested', clientId: 'c-maple', notes: 'Asked for it by phone' })
     })
 
     it('asks for the type and company', async () => {

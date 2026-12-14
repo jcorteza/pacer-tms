@@ -13,7 +13,7 @@ export function StopsEditor({ stops, errors, canEdit, onChange }: Props) {
       <h3>Route stops</h3>
       {stops.length === 0 && <p className="caption">No stops yet.</p>}
       {stops.map((stop, index) => (
-        <div className="stop-line" key={index}>
+        <div className="row stop-line" key={index}>
           <TextField label={`Stop ${index + 1} label`} value={stop.label} error={errors[index]?.label} onChange={(label) => change(index, { label })} />
           <TextField
             label={`Stop ${index + 1} latitude`}
