@@ -251,33 +251,28 @@ export function ItemsSection({ data, reload }: SectionProps) {
         addLabel="Add item"
         onAdd={() => setDialog(true)}
       >
-        <table className="table">
+        <table className="table config-table">
           <thead>
             <tr>
               <th>Item</th>
               <th>Site</th>
               <th>Building</th>
               <th>Spot or rack</th>
-              <th>
-                <span className="visually-hidden">Actions</span>
-              </th>
             </tr>
           </thead>
           <tbody>
             {rows.map(({ item, location, building, site }) => (
-              <tr key={item.id}>
+              // The name's button gives keyboards and screen readers the same action as a click on the row.
+              <tr key={item.id} className="clickable" onClick={() => setDialog(item)}>
                 <td>
-                  <span className="strong">{item.name}</span>
+                  <button type="button" className="row-btn" aria-label={`Edit ${item.name}`}>
+                    {item.name}
+                  </button>
                   <div className="caption num">{item.sku}</div>
                 </td>
                 <td>{site?.name ?? 'Not assigned'}</td>
                 <td>{building?.name ?? 'Not assigned'}</td>
                 <td>{location ? (location.description ?? location.code) : 'No location'}</td>
-                <td className="end">
-                  <button className="link-btn" type="button" aria-label={`Edit ${item.name}`} onClick={() => setDialog(item)}>
-                    Edit
-                  </button>
-                </td>
               </tr>
             ))}
           </tbody>

@@ -29,7 +29,7 @@ Signed-in pages share one shell ([`Shell.tsx`](./src/shell/Shell.tsx)):
 - **Nav rail:** the entries and their order live in [`nav.ts`](./src/nav.ts). The first entry is also where the app opens, so there is no separate home page.
 - **Account menu:** the button in the header opens a menu with **Sign out**.
 - **Login** is outside the shell: a centred company name, a sign-in card, and a note that accounts come from an administrator.
-- **Pages** are a title plus cards. Configuration has one card per section (Sites, Buildings, Item locations), each a table with an Add button and per-row Edit buttons. Add and Edit open a dialog.
+- **Pages** are a title plus cards. Configuration has one card per section (Sites, Buildings, Item locations), each a table with an Add button. Add, or selecting a row, opens a dialog.
 
 ## Styling
 
